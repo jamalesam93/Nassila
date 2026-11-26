@@ -1,6 +1,7 @@
 import type { ClaimGroundingRow, ClaimSupportVerdict, EvidenceSnippet, LayerVerdict } from './types'
 import type { SourcePageBoundary } from '../../shared/source-artifact'
 import { parseGroundingJsonWithRepair } from './grounding-json-repair'
+import { foldArabicIndicDigits } from './intext'
 
 import { buildPriorRunSystemContext } from './prior-runs'
 import type { AuditRunProvenance } from './types'
@@ -149,9 +150,9 @@ export function buildGroundingSystemPrompt(): string {
     'For each claim, compare ONLY to source_excerpt (verbatim text from the cited work).',
     'Verdict per claim:',
     '- supported: source_excerpt contains clear support; you MUST copy 1–3 verbatim sourceQuotes from source_excerpt.',
-    '- weak: partial or vague alignment, OR the source hedges (may/might/suggest/preliminary/unclear). Do NOT use weak when the excerpt clearly supports a single passage claim (including paraphrase and \'associated with\' / \'significantly\' wording).',
+    '- weak: partial or vague alignment, an unstated modifying detail added inside one clause, OR an epistemic hedge in the source (may/might/suggest/aim/tend to/preliminary/unclear). Do NOT use weak when the excerpt clearly supports a single passage claim (including paraphrase and \'associated with\' / \'significantly\' wording).',
     '- not_in_source: not found in excerpt (excerpt may be incomplete).',
-    '- contradicted: excerpt clearly conflicts.',
+    '- contradicted: excerpt clearly conflicts — including when the claim erases an explicit quantifier, frequency, precision, or scope bound stated in the excerpt into an absolute (e.g., some/most/usually/among/conditional -> all/always/only/unconditional). Unstudied subgroups still follow the Scope-silence rule below (not_in_source, never contradicted).',
     '- insufficient_evidence: cannot tell from excerpt.',
     'Compound passages: when the passage bundles multiple claims (e.g., joined by "and"), split into one claim per conjunct and evaluate each independently. A conjunct may be supported if source_excerpt directly supports it with matching meaning and numbers — but NOT if the passage asserts a specific number that differs from the source. On compound passages where the passage asserts parity or equality across subgroups (e.g., "equally well in adults and children") and the source addresses only one subgroup, the studied subgroup receives weak (not supported), and the unstudied subgroup receives not_in_source.',
     'Scope-silence rule: if the passage asserts a claim about specific subgroups (e.g., adults and children, men and women) and source_excerpt addresses one subgroup but states or implies the other was not studied / not collected / not enrolled, split into one claim per subgroup. The unstudied subgroup receives not_in_source, never contradicted. The studied subgroup receives weak (not supported) when the passage asserts parity or equality across those subgroups.',
@@ -247,17 +248,40 @@ export function normalizeWhitespaceForQuoteMatch(text: string): string {
   return text.replace(/\s+/g, ' ').trim()
 }
 
+function unescapeBasicXmlEntities(text: string): string {
+  return text.replace(/&(?:amp|lt|gt|quot|apos|#39|#x27);/gi, (match) => {
+    switch (match.toLowerCase()) {
+      case '&amp;':
+        return '&'
+      case '&lt;':
+        return '<'
+      case '&gt;':
+        return '>'
+      case '&quot;':
+        return '"'
+      default:
+        return "'"
+    }
+  })
+}
+
 /**
- * Extraction-tolerant normalization for quote checks: Unicode NFKC, soft-hyphen
- * removal, line-break dehyphenation, and whitespace collapse. Applied identically
- * to quote and excerpt — not fuzzy/semantic matching.
+ * Extraction-tolerant normalization for quote checks: XML entity unescaping,
+ * Unicode NFKC, soft-hyphen removal, line-break dehyphenation, interior dash
+ * and quote normalization, and whitespace collapse. Applied identically to
+ * quote and excerpt — not fuzzy/semantic matching. MUST stay in lockstep with
+ * NassilaT `training/scripts/validate_dataset.py :: _normalize_quote_text`.
  */
 export function normalizeForQuoteMatch(text: string): string {
-  return text
+  return unescapeBasicXmlEntities(text)
+    .replace(/\u2033/g, '"')
     .normalize('NFKC')
     .replace(/\u00ad/g, '')
     .replace(/(\p{L})-\r?\n(\p{L})/gu, '$1$2')
     .replace(/(\p{L})-\s+(\p{L})/gu, '$1$2')
+    .replace(/[\u2010-\u2015\u2212]/g, '-')
+    .replace(/[\u201c\u201d\u201e\u00ab\u00bb\u2033]/g, '"')
+    .replace(/[\u2018\u2019\u201a\u2032]/g, "'")
     .replace(/\s+/g, ' ')
     .trim()
 }
@@ -453,9 +477,14 @@ export function downgradeInvalidSupportedClaims(
   })
 }
 
-/** Helper to extract all numbers, percentages, and years from text. */
+/**
+ * Helper to extract all numbers, percentages, and years from text.
+ * Arabic-Indic and Eastern Arabic-Indic digits are folded first. JS `\d` is
+ * ASCII-only, and rubric §3 treats `8` and `٨` as the same number. Lockstep
+ * with `foldArabicIndicDigits` and NassilaT `ar_corpus.fold_digits`.
+ */
 export function extractNumbersFromText(text: string): number[] {
-  const matches = text.match(/\b\d+(?:\.\d+)?%?\b/g)
+  const matches = foldArabicIndicDigits(text).match(/\b\d+(?:\.\d+)?%?\b/g)
   if (!matches) return []
   return matches.map((m) => parseFloat(m.replace('%', '')))
 }
@@ -478,9 +507,12 @@ export function stripInTextCitationMarkers(text: string): string {
 
 /** Check if claim numbers are missing or contradict source excerpt numbers. */
 export function hasContradictoryNumbers(claimText: string, excerptText: string): boolean {
-  const claimNums = extractNumbersFromText(stripInTextCitationMarkers(claimText))
+  // Fold before citation stripping so `[١]` is a cite marker, not a statistic.
+  const claim = foldArabicIndicDigits(claimText)
+  const excerpt = foldArabicIndicDigits(excerptText)
+  const claimNums = extractNumbersFromText(stripInTextCitationMarkers(claim))
   if (claimNums.length === 0) return false
-  const excerptNums = extractNumbersFromText(stripInTextCitationMarkers(excerptText))
+  const excerptNums = extractNumbersFromText(stripInTextCitationMarkers(excerpt))
   if (excerptNums.length === 0) return true
 
   for (const cn of claimNums) {
@@ -548,28 +580,35 @@ export function passageVerdictFromGroundingClaims(
     return { status: 'warn', reasons }
   }
 
-  if (claims.every((c) => c.verdict === 'insufficient_evidence')) {
+  if (evaluatedClaims.every((c) => c.verdict === 'insufficient_evidence')) {
     return {
       status: 'insufficient_evidence',
       reason: 'LLM could not assess claims against excerpt'
     }
   }
 
-  if (claims.some((c) => c.verdict === 'weak')) {
-    for (const c of claims.filter((x) => x.verdict === 'weak').slice(0, 3)) {
+  if (evaluatedClaims.some((c) => c.verdict === 'weak')) {
+    for (const c of evaluatedClaims.filter((x) => x.verdict === 'weak').slice(0, 3)) {
       reasons.push(`Weak support: ${c.claim}`)
     }
     return { status: 'warn', reasons }
   }
 
-  const supported = claims.filter((c) => c.verdict === 'supported')
+  if (evaluatedClaims.some((c) => c.verdict === 'insufficient_evidence')) {
+    for (const c of evaluatedClaims.filter((x) => x.verdict === 'insufficient_evidence').slice(0, 3)) {
+      reasons.push(`Insufficient evidence in source excerpt: ${c.claim}`)
+    }
+    return { status: 'warn', reasons }
+  }
+
+  const supported = evaluatedClaims.filter((c) => c.verdict === 'supported')
   for (const c of supported) {
     if (!c.sourceQuotes?.length) {
       reasons.push(`Supported claim missing verbatim quote: ${c.claim}`)
     }
   }
   if (sourceExcerpt !== undefined) {
-    for (const { claim, quote } of findInvalidSourceQuotes(claims, sourceExcerpt)) {
+    for (const { claim, quote } of findInvalidSourceQuotes(evaluatedClaims, sourceExcerpt)) {
       const preview = quote.length > 80 ? `${quote.slice(0, 80)}…` : quote
       reasons.push(`Quote not found in source excerpt for "${claim}": "${preview}"`)
     }

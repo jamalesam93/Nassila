@@ -1,6 +1,6 @@
 # Features & Tweaks — Nassila app
 
-**Status:** 2026-10-27 — **2.1.2 Arabic localization & security hardening shipped** (comprehensive Arabic audit, CLDR 6-form plurals, 0 dependency vulnerabilities, Electron 42, PDF.js 6). Next cut **2.2.0 Sanad Arabic** is **paused for budget** (FT-7 and FT-7b NO-GO; FT-7c frozen, not started). Companion to NassilaT [`OUROBOROS_OPERATOR_MAP.md`](../../NassilaT/training/OUROBOROS_OPERATOR_MAP.md) and the [website docs](https://nassila-web.vercel.app/en/docs/sanad-setup) (now canonical). Scope is the **desktop app** ([Nassila](https://github.com/jamalesam93/Nassila)). Items are grouped by priority and each has an effort, a blast radius, and acceptance checks so they can be picked off independently.
+**Status:** 2026-10-27 — **2.1.2 Arabic localization & security hardening shipped** (comprehensive Arabic audit, CLDR 6-form plurals, 0 dependency vulnerabilities, Electron 42, PDF.js 6). Next cut **2.2.0 Sanad Arabic** is **still open** (FT-7 through FT-7e NO-GO; FT-7e v124 seed-42 read unsigned, NassilaT memo §8.10). Next is FT-7f, not another rule-built train file. Companion to NassilaT [`OUROBOROS_OPERATOR_MAP.md`](../../NassilaT/training/OUROBOROS_OPERATOR_MAP.md) and the [website docs](https://nassila-web.vercel.app/en/docs/sanad-setup) (now canonical). Scope is the **desktop app** ([Nassila](https://github.com/jamalesam93/Nassila)). Items are grouped by priority and each has an effort, a blast radius, and acceptance checks so they can be picked off independently.
 
 > **Version streams:** App releases (**Nassila 2.1.2** shipped; next planned cut **2.2.0 Sanad Arabic** paused for budget) and Sanad checkpoints **SNN** / **FT-N** (**9B FT-6/v119** sole published Hub tier until FT-7 GO; 4B S15 / 12B S14 retired) are independent — see NassilaT [`OUROBOROS_OPERATOR_MAP.md`](../../NassilaT/training/OUROBOROS_OPERATOR_MAP.md) § App release train.
 
@@ -577,7 +577,7 @@ Do not pull these into a tweak batch outside the **2.0.0 freeze contract** (`#22
 16. **P1 #21 → 1.10.1 Packaged network parity** — Keep-my-title / DOI lookup / autocorrect online / input-Resolve through main IPC + renderer network-boundary guard. ✅ **Shipped 2026-08-23.**
 17. **P1 #22 → 2.0.0 MaktabOCR + Shahid** — Firecrawl native pdf-inspector + pretrained Arabic adapter; Shahid table/figure evidence; Tier 3 + multimodal gates (see #22 freeze contract). ✅ **Shipped 2026-09-06** — installer `Nassila Setup 2.0.0.exe`.
 18. **P0 #23 → 2.1.0 Maktab Arabic** — production Maktab AR OCR + Arabic-aware mapping (see #23). ✅ **Shipped 2026-09-18.**
-19. **P0 #24 → 2.2.0 Sanad Arabic** — Sanad FT-7 (see #24). FT-7 **NO-GO 2026-10-14**; FT-7b **NO-GO 2026-10-16**; FT-7c train-data fixes next.
+19. **P0 #24 → 2.2.0 Sanad Arabic** — Sanad FT-7 (see #24). FT-7 through FT-7d NO-GO. **FT-7e (v124) seed-42 read is an unsigned NO-GO** (memo §8.10). Next is FT-7f.
 
 **Red-line check before each merge:** no training/corpus/eval content surfaces in app UI or copy (see top of file).
 
@@ -603,9 +603,9 @@ Do not pull these into a tweak batch outside the **2.0.0 freeze contract** (`#22
 
 **Problem.** Sanad train JSONL has ~zero Arabic rows in published FT-6. UI AR ≠ model AR.
 
-**Ship rule:** Do not bump to 2.2.0, publish FT-7 Hub sole-tier, or claim Arabic L3 until Track B GO. FT-7 **NO-GO 2026-10-14** (invalid AR holdout); FT-7b **NO-GO 2026-10-16** (AR verdict 0.776 vs 0.90; EN v2 0.945 vs 0.950) — see NassilaT `EVAL_GONOGO_FT7_MEMO.md` §8. Next: FT-7c train-data fixes, same gates. No laptop 9B QLoRA substitute. **Sanad languages:** English and Arabic **only** — do not add French (or any third language) as a train track, eval gate, or later cut.
+**Ship rule:** Do not bump to 2.2.0, publish FT-7 Hub sole-tier, or claim Arabic L3 until Track B GO. FT-7 **NO-GO 2026-10-14** (invalid AR holdout); FT-7b **NO-GO 2026-10-16** (AR verdict 0.776 vs 0.90; EN v2 0.945 vs 0.950) — see NassilaT `EVAL_GONOGO_FT7_MEMO.md` §8. FT-7c (v122) seed-42 read on Kaggle 2026-11-13: AR verdict 0.755 vs 0.90, unsigned (§8.7). FT-7d (v123) trained under the §1 clause rule (§8.8). **FT-7e (v124) seed-42 read is an unsigned NO-GO** (§8.9–§8.10). Next is FT-7f: hand-authored Arabic rows, a new blind test, and a separate answer-only-loss ablation of frozen v124. No laptop 9B QLoRA substitute. No quants until GO. **Sanad languages:** English and Arabic **only** — do not add French (or any third language) as a train track, eval gate, or later cut.
 
-**Track B — Sanad:** `FT7_ARABIC_PLAN.md`; FT-7b train v121 (1,719 EN + 953 AR) and owner-reviewed `eval_holdout_grounding_ar_v2.jsonl` (165 rows) frozen in `reports/ft7b_freeze_manifest.json`; contamination 0. Remaining: FT-7c train-data fixes + one Vast run.
+**Track B — Sanad:** `FT7_ARABIC_PLAN.md`; FT-7b train v121 (1,719 EN + 953 AR) and owner-reviewed `eval_holdout_grounding_ar_v2.jsonl` (165 rows) frozen in `reports/ft7b_freeze_manifest.json`; contamination 0. FT-7c train v122 ran on Kaggle (seed-42 read failed Arabic, §8.7). FT-7d (v123) and FT-7e (v124) both ran; both are NO-GO (§8.8–§8.10). Remaining: FT-7f data (hand-authored rows plus a new blind test) and the v124 answer-only-loss ablation. Do not start another rule-built train file.
 
 **Acceptance.**
 - [ ] FT-7 AR + EN gates PASS; contamination 0

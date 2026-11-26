@@ -4,7 +4,7 @@
 **Scope:** Nassila (app) · NassilaT (training) · nassila-web (docs)  
 **Sources reviewed:** `NassilaT/training/OUROBOROS_OPERATOR_MAP.md`, `Nassila/docs/FEATURES-AND-TWEAKS.md`, `STATE.md`, `PRODUCT.md`, `OUROBOROS_CONTEXT.md`, `CHANGELOG.md`, engine/renderer code, field notes, website release train
 
-**App baseline:** **2.1.2** (Arabic localization & security hardening, 2026-10-27; 2.1.1 Arabic OCR fidelity 2026-10-23; 2.1.0 Maktab Arabic 2026-09-18; 2.0.0 MaktabOCR + Shahid 2026-09-06). **Sanad model (Hub):** 9B **FT-6** (sole published tier, v119, 2026-08-21). **Next planned cut:** **2.2.0 Sanad Arabic** — FT-7 and FT-7b **NO-GO**; FT-7c frozen and **paused for budget**. Vast is the only training ground when it resumes. **Shahid deterministic LIVE in 2.0.0**. Arabic scan OCR: Indra when downloaded (2.1.1), Paddle otherwise (2.1.0 pack). **IA:** loop vs bibliography only.
+**App baseline:** **2.1.2** (Arabic localization & security hardening, 2026-10-27; 2.1.1 Arabic OCR fidelity 2026-10-23; 2.1.0 Maktab Arabic 2026-09-18; 2.0.0 MaktabOCR + Shahid 2026-09-06). **Sanad model (Hub):** 9B **FT-6** (sole published tier, v119, 2026-08-21). **Next planned cut:** **2.2.0 Sanad Arabic** — FT-7 and FT-7b **NO-GO**; FT-7c (v122) seed-42 read on Kaggle T4 x2 **failed Arabic** 2026-11-13 (verdict 0.755 vs 0.90; unsigned). **FT-7e (v124) seed-42 read is an unsigned NO-GO** (NassilaT memo §8.9–§8.10). Next is FT-7f: hand-authored Arabic rows, a new blind test, and a separate answer-only-loss ablation of frozen v124. FT-6 stays the sole published tier. **Shahid deterministic LIVE in 2.0.0**. Arabic scan OCR: Indra when downloaded (2.1.1), Paddle otherwise (2.1.0 pack). **IA:** loop vs bibliography only.
 
 ---
 
@@ -286,7 +286,7 @@ Suggested versions and worker-themed codenames. **Not dates, not public promises
 | **2.1.0** | **Maktab Arabic** | **مكتب عربي** | Maktab | Production Arabic scan OCR (Paddle) + Arabic-aware mapping | **Shipped 2026-09-18** |
 | **2.1.1** | **Arabic OCR fidelity** | **دقة OCR العربي** | Maktab | Per-line Arabic OCR order; legacy-encoded layers routed to OCR; Indra reads Arabic scans when downloaded, Paddle otherwise | **Shipped 2026-10-23** |
 | **2.1.2** | **Arabic localization & security hardening** | **تدقيق التعريب والتحصين الأمني** | Core / i18n | Comprehensive Arabic copy & CLDR 6-form plurals; 0 vulnerabilities; Electron 42; PDF.js 6; worker cleanup | **Shipped 2026-10-27** |
-| **2.2.0** | **Sanad Arabic** | **سند عربي** | Sanad | Native Arabic L3 + Hub label after GO | Planned — FT-7 and FT-7b **NO-GO**; FT-7c frozen, **paused for budget** |
+| **2.2.0** | **Sanad Arabic** | **سند عربي** | Sanad | Native Arabic L3 + Hub label after GO | Planned — FT-7 through FT-7e **NO-GO** (FT-7e v124 seed-42 unsigned, memo §8.10). Next: FT-7f |
 | **2.3.0** | **Masdar Auto** | **مصدر آلي** | Masdar / Maktab | Auto cited-PDF ingest; library proxy prefixes; page provenance; Zenodo/GitHub | Planned |
 | **2.4.0** | **Tasnif Risk** | **تصنيف المخاطر** | Tasnif | Retraction flags; preprint→version; citation-age / self-cite; predatory cadence | Planned |
 | **2.5.0** | **Projects Ledger** | **سجل المشروع** | Loop / projects | Action log; New Session; autosave journal; first-run checklist | Planned |
@@ -423,7 +423,7 @@ Trust and submission outputs — finish gaps that overlap 1.3.0 preflight but br
 
 #### 2.2.0 — Sanad Arabic · سند عربي (NO-GO — paused for budget)
 
-**Gate:** Track B FT-7 Vast QLoRA + 3-seed EN regression + AR holdout → sign `EVAL_GONOGO_FT7_MEMO.md` → Hub FT-7 label → installer. Freeze contract: app `FEATURES-AND-TWEAKS.md` #24. FT-7 NO-GO 2026-10-14; FT-7b NO-GO 2026-10-16. FT-7c v122 is frozen and **will not be trained** until budget returns. Vast is the only ground. No Colab. No laptop 9B QLoRA substitute.
+**Gate:** Track B FT-7 Vast QLoRA + 3-seed EN regression + AR holdout → sign `EVAL_GONOGO_FT7_MEMO.md` → Hub FT-7 label → installer. Freeze contract: app `FEATURES-AND-TWEAKS.md` #24. FT-7 NO-GO 2026-10-14; FT-7b NO-GO 2026-10-16. FT-7c v122 was trained on free Kaggle T4 x2 (fp16); its seed-42 read failed Arabic 2026-11-13 (verdict 0.755 vs 0.90; unsigned, 1 seed — NassilaT memo §8.7). FT-7d v123 trained under the §1 clause rule (memo §8.8). **FT-7e (v124) seed-42 read is an unsigned NO-GO** (memo §8.9–§8.10). Next is FT-7f, not another rule-built train file: hand-authored Arabic rows, a new blind test, and a separate answer-only-loss ablation of frozen v124. Grounds: Kaggle T4 x2 or Vast. No Colab. No laptop 9B QLoRA substitute. No quants until GO.
 
 **Data already frozen:** `l3_grounding_train_v120.jsonl` (1719 EN + 240 AR); `eval_holdout_grounding_ar_v1.jsonl` (56 rows); contamination 0.
 
@@ -554,7 +554,7 @@ Full multimodal Shahid: separate vision artifact + multimodal holdout + hardware
 | Track | Status | Notes |
 |-------|--------|-------|
 | **Sanad FT-6** | **SHIPPED on Hub** | GGUF + unquant + v119-lora (2026-08-21); **no 1.9.0 installer** |
-| **Sanad FT-7** | FT-7 and FT-7b **NO-GO**; FT-7c frozen | **Paused for budget.** Vast only, when cash returns. Ships as **2.2.0** after GO |
+| **Sanad FT-7** | FT-7 through FT-7e **NO-GO** (FT-7e v124 seed-42 unsigned, memo §8.10) | FT-7f: hand-authored rows, new blind test, v124 answer-only ablation. Ships as **2.2.0** after GO |
 | **NassilaT field notes / Tier 3 data** | Active curation | Never surfaces training/eval copy in app UI |
 | **nassila-web** | Ongoing | Changelog sync; roadmap aligned with this map |
 | **Website release train** | Near-term slots | **2.1.1** Arabic OCR fidelity is current; **2.2.0** Sanad Arabic paused; 2.3–5.0 on roadmap MDX |
@@ -869,7 +869,7 @@ Before retaining an unqualified Arabic model claim:
 |--------|--------|
 | **Shipped (2.0.0)** | Shipped 1.4.0–2.0.0. Hub Sanad = **9B FT-6** (2026-08-21). Native pdf-inspector + pretrained Arabic adapter LIVE; Shahid table/figure evidence LIVE; grey-lit confirm LIVE; Tier 3 + multimodal gates PASSED. |
 | **Shipped (2.1.2)** | Arabic localization & security hardening. Comprehensive copy audit, CLDR 6-form plurals, 0 vulnerabilities, Electron 42, PDF.js 6. |
-| **NO-GO** | **2.2.0 Sanad Arabic** — FT-7 and FT-7b NO-GO. FT-7c frozen and paused for budget. |
+| **NO-GO** | **2.2.0 Sanad Arabic** — FT-7 through FT-7e NO-GO. FT-7e (v124) seed-42 read unsigned (memo §8.10). |
 | **Then** | 2.3.0–2.5.0 deterministic loop; **3.0.0 Ouroboros**; 3.1–4.2 facets/surfaces; **5.0.0 One Nassila**. |
 | **Unversioned** | Cloud-default LLM, notification center, thesis generation, fuzzy auto-apply, cloud sync — non-goals or rejected. |
 
@@ -1016,7 +1016,7 @@ If Sanad validation metrics appear on the site, do not publish bare “accuracy.
 
 | Release | Codename (EN) | Codename (AR) | Status |
 |---------|---------------|---------------|--------|
-| 2.2.0 | Sanad Arabic | سند عربي | Planned — FT-7 and FT-7b **NO-GO**; FT-7c frozen, **paused for budget** |
+| 2.2.0 | Sanad Arabic | سند عربي | Planned — FT-7 through FT-7e **NO-GO** (FT-7e v124 seed-42 unsigned). Next: FT-7f |
 | 2.3.0 | Masdar Auto | مصدر آلي | Planned — auto cited-PDF; proxy prefixes; provenance |
 | 2.4.0 | Tasnif Risk | تصنيف المخاطر | Planned — retraction / version / predatory cadence |
 | 2.5.0 | Projects Ledger | سجل المشروع | Planned — action log; New Session; autosave |
@@ -1147,7 +1147,7 @@ An embedded authenticated browser should be the last option (**5.0.0**) because 
 | OCR first-use network dependency | Medium | **Mitigated** | Bundled packs; warn if fallback path triggers |
 | Project persistence gaps | Medium | **Partial 1.7** | `.nassila` live; dirty-close warning shipped 2026-08-10; crash recovery / action log remain → **2.5.0** then **3.0.0** |
 | Release automation thin | Medium | Partial | CI + local smoke exist; public tag / checksums / signing → **3.0.0** |
-| FT-7 Vast cash | High | **Paused** | FT-7 and FT-7b NO-GO; FT-7c frozen, not started; Vast only when cash returns; do not claim Arabic L3 |
+| FT-7 Vast cash | High | **Open** | FT-7 and FT-7b NO-GO; FT-7c ran on free Kaggle T4 x2, seed-42 read failed Arabic (unsigned); do not claim Arabic L3 |
 | Stale docs misleading agents | Medium | Open | §8 doc pass: stubs, `POST_V114` links, vision “stub” wording |
 
 ---
@@ -1164,7 +1164,7 @@ Nassila should spend the next cycles becoming more **trustworthy on Arabic inges
 
 **Next (§5 map):**
 
-1. **2.2.0 Sanad Arabic** — paused for budget. Do not start FT-7c. Vast is the only ground when cash returns.
+1. **2.2.0 Sanad Arabic** — FT-7e (v124) seed-42 read is an unsigned NO-GO (NassilaT memo §8.10). Do not run the 3-seed gate on v122 or v124. Next is FT-7f: hand-authored Arabic rows, a new blind test, and a separate answer-only-loss ablation of frozen v124.
 2. **2.3.0–2.5.0** — auto cited-PDF, Tasnif risk, projects ledger.
 3. **3.0.0 Ouroboros** — closed loop, signed installers, SEC-02b.
 4. **3.1–5.0** — trained facets, CLI, cross-platform, routed pack — as budget and gates allow.

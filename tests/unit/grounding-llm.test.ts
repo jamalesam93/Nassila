@@ -58,6 +58,38 @@ describe('isVerbatimQuoteSubstring', () => {
     )
   })
 
+  it('normalizes interior curly/guillemet quotes, dashes, XML entities, and NFKC ligatures', () => {
+    expect(
+      isVerbatimQuoteSubstring(
+        'Error reporting is confidential, "big stick," the society said.',
+        'Error reporting is con\ufb01dential, \u201cbig stick,\u201d the society said.'
+      )
+    ).toBe(true)
+    expect(
+      isVerbatimQuoteSubstring(
+        "The 'core' group (2010-2020) - a -5% shift - improved.",
+        'The \u2018core\u2019 group (2010\u20132020) \u2014 a \u22125% shift \u2015 improved.'
+      )
+    ).toBe(true)
+    expect(
+      isVerbatimQuoteSubstring(
+        'وصفه بأنه "أعظم إنجاز" بين القاهرة - الإسكندرية',
+        'وصفه بأنه «أعظم إنجاز» بين القاهرة — الإسكندرية'
+      )
+    ).toBe(true)
+    expect(isVerbatimQuoteSubstring('A &amp; B &lt; C', 'Threshold A & B < C holds.')).toBe(true)
+    expect(isVerbatimQuoteSubstring('لا يوجد خلاف', '\ufefb يوجد خلاف')).toBe(true)
+  })
+
+  it('rejects glued-word non-substring text instead of collapsing ASCII word spaces', () => {
+    expect(
+      isVerbatimQuoteSubstring(
+        'Pharmacy heterogeneity accounts for dispersion.',
+        'Pharmacyheterogeneityaccountsfor dispersion.'
+      )
+    ).toBe(false)
+  })
+
   it('rejects hallucinated quote', () => {
     expect(isVerbatimQuoteSubstring('invented text not in source', excerpt)).toBe(false)
   })
@@ -102,6 +134,50 @@ describe('passageVerdictFromGroundingClaims', () => {
       'some excerpt'
     )
     expect(v.status).toBe('warn')
+  })
+
+  it('warns on mixed [supported, insufficient_evidence] claims instead of passing', () => {
+    const excerpt = 'Nausea was reported by approximately 30% of patients during the first cycle.'
+    const v = passageVerdictFromGroundingClaims(
+      [
+        supportedClaim,
+        { claim: 'It also cured insomnia', verdict: 'insufficient_evidence' }
+      ],
+      'high',
+      excerpt
+    )
+    expect(v.status).toBe('warn')
+    if (v.status === 'warn') {
+      expect(v.reasons).toEqual(['Insufficient evidence in source excerpt: It also cured insomnia'])
+    }
+  })
+
+  it('returns insufficient_evidence only when every claim is insufficient_evidence', () => {
+    const v = passageVerdictFromGroundingClaims(
+      [
+        { claim: 'Claim A', verdict: 'insufficient_evidence' },
+        { claim: 'Claim B', verdict: 'insufficient_evidence' }
+      ],
+      'high',
+      'some excerpt'
+    )
+    expect(v.status).toBe('insufficient_evidence')
+  })
+
+  it('prioritizes numeric contradiction over mixed insufficient_evidence', () => {
+    const excerpt = 'Nausea was reported by approximately 30% of patients during the first cycle.'
+    const v = passageVerdictFromGroundingClaims(
+      [
+        { ...supportedClaim, claim: 'Around 85% reported nausea' },
+        { claim: 'It also cured insomnia', verdict: 'insufficient_evidence' }
+      ],
+      'high',
+      excerpt
+    )
+    expect(v.status).toBe('warn')
+    if (v.status === 'warn') {
+      expect(v.reasons[0]).toContain('Possible contradiction')
+    }
   })
 })
 
@@ -262,6 +338,16 @@ describe('buildGroundingLlmMessages', () => {
     const system = buildGroundingSystemPrompt()
     expect(system).not.toContain('never supported when the passage bundles multiple claims')
   })
+
+  it('codifies Path B bound-erasure -> contradicted while preserving weak hedges and scope-silence', () => {
+    const system = buildGroundingSystemPrompt()
+    expect(system).toContain('an unstated modifying detail added inside one clause')
+    expect(system).toContain('epistemic hedge in the source (may/might/suggest/aim/tend to/preliminary/unclear)')
+    expect(system).toContain(
+      'erases an explicit quantifier, frequency, precision, or scope bound stated in the excerpt into an absolute (e.g., some/most/usually/among/conditional -> all/always/only/unconditional)'
+    )
+    expect(system).toContain('Unstudied subgroups still follow the Scope-silence rule below (not_in_source, never contradicted)')
+  })
 })
 
 describe('selectSourceChunksForGroundingWithBoundaries', () => {
@@ -322,6 +408,21 @@ describe('applyNumericAndNegationGuard', () => {
     expect(
       hasContradictoryNumbers('Mortality was 54.2% in the cohort [1].', 'Mortality was 24.1% in the cohort.')
     ).toBe(true)
+  })
+
+  it('treats Arabic-Indic digits as the same number as ASCII', () => {
+    expect(
+      hasContradictoryNumbers('معدل درجة البرد 8 والحر 20 في الظل', 'فمعدل درجة البرد ٨ والحر ٢٠ في الظل')
+    ).toBe(false)
+    expect(hasContradictoryNumbers('البرد ٨', 'البرد ۸')).toBe(false)
+  })
+
+  it('still flags a real numeric conflict after digit folding', () => {
+    expect(hasContradictoryNumbers('معدل درجة البرد 54', 'فمعدل درجة البرد ٨')).toBe(true)
+  })
+
+  it('does not treat an Arabic-Indic citation marker as a claim statistic', () => {
+    expect(hasContradictoryNumbers('انخفضت الوفيات [١].', 'انخفضت الوفيات.')).toBe(false)
   })
 })
 
