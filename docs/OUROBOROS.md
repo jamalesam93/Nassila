@@ -1,6 +1,6 @@
 # Nassila Ouroboros — local model strategy
 
-Long-term vision for Nassila’s **local AI** and **post–references-tab UI**: one model identity (one LM Studio slot, one download story) refined over time. The app routes requests to **seven workers** — each a **loop stage** and code module with a deterministic core plus an optional trainable LLM facet. **v1 trains only the first worker facet: Sanad** (`l3_grounding`); v1.4a is an **adapter checkpoint**, not product ship (see [`OUROBOROS_CONTEXT.md` §5](./OUROBOROS_CONTEXT.md)).
+Long-term vision for Nassila’s **local AI** and **post–references-tab UI**: one model identity (one local `llama.cpp` slot, one download story) refined over time. The app routes requests to **seven workers** — each a **loop stage** and code module with a deterministic core plus an optional trainable LLM facet. **v1 trains only the first worker facet: Sanad** (`l3_grounding`); v1.4a is an **adapter checkpoint**, not product ship (see [`OUROBOROS_CONTEXT.md` §5](./OUROBOROS_CONTEXT.md)).
 
 This is a **north star**, not a v1 scope promise.
 
@@ -68,7 +68,7 @@ Stable **`task`** ids in JSONL and code. Seven workers = seven loop stages / cod
 | `doc_extract` | **Maktab** (مكتب) | Manuscript ingest | Planned | [`maktab/extract.ts`](../src/engine/maktab/extract.ts), [`pdf-extract.ts`](../src/engine/manuscript/pdf-extract.ts) |
 | `source_pdf_extract` | **Masdar** (مصدر) | Cited source text | Planned | Manuscript audit |
 | `table_figure_grounding` | **Shahid** (شاهد) | Table/figure evidence | Planned (12B) | Multimodal |
-| `webpage_metadata` | **Raqim** (رقيم) | Reference records + verify + export | Planned | [`WEBPAGE_ROADMAP.md`](./WEBPAGE_ROADMAP.md), verifier, citeproc |
+| `webpage_metadata` | **Raqim** (رقيم) | Reference records + verify + export | Planned | [`WEBPAGE_ROADMAP.md` (archived)](./archive/WEBPAGE_ROADMAP.md), verifier, citeproc |
 | `webpage_classify` | **Tasnif** (تصنيف) | Type, dedupe, predatory | Planned | Predatory, dedup |
 | `issue_explain` | **Sharh** (شرح) | User-facing explanations | Planned | Fetch / paywall errors |
 
@@ -93,12 +93,12 @@ Training pack: [`TRAINING.md`](./TRAINING.md) → [NassilaT `training/`](https:/
 
 | Stage | Artifact | Base | Notes |
 |-------|----------|------|-------|
-| **Sanad (sole tier)** | `nassila-sanad-9b` | Qwen 3.5 9B | 6 default + 6 MTP quants; **checkpoint FT-6** on model card |
+| **Sanad (sole active tier)** | `nassila-sanad-7b` | `inception42/Jais-3-7B` | `BF16`, `Q8_0`, `Q6_K` (default), `Q5_K_M` (8 GB), `Q4_K_M`; **checkpoint FT-7L (`v131`)** EN + AR |
 | **Sanad legacy** | `nassila-sanad-12b` / `nassila-sanad-4b` / `nassila-sanad-e4b` | Gemma 4 12B / Qwen 3.5 4B / Gemma 4 E4B | Retired — abstract-era trains; download only |
 
 **Non-goal (5.0.0):** merged Ouroboros GGUF (`nassila-agent-e12b-v1`). One Nassila is a **routed pack** of independently gated artifacts — do not merge workers into one weight file.
 
-**Rule:** Prefer independently gated artifacts in LM Studio (Sanad today; other facets only if they pass a task gate). Do **not** merge workers into a unified GGUF.
+**Rule:** Prefer independently gated artifacts in `llama.cpp` (Sanad today; other facets only if they pass a task gate). Do **not** merge workers into a unified GGUF.
 
 **Single-tier policy (recorded June 2026; sole published Hub tier = 9B FT-6 as of 2026-08-21):**
 
@@ -107,7 +107,7 @@ Training pack: [`TRAINING.md`](./TRAINING.md) → [NassilaT `training/`](https:/
 | **Sole tier** | Qwen 3.5 9B | Q2_K–Q8_0 (+ MTP variants) | FT-6 / v119 (footer-clean + multi-claim) | Product GO 2026-08-21 (FT-5 superseded) | Sanad ship |
 | Shahid (future) | Gemma 4 12B | Q4–Q8 ladder | — | — | Multimodal worker |
 
-**E4B (`nassila-sanad-e4b`, S12), 4B (`nassila-sanad-4b`, S15), and 12B (`nassila-sanad-12b`, S14) are retired** — the app ships `nassila-sanad-9b` (Qwen 3.5 9B, **FT-6** on Hub) as the **only** Sanad model. 9B is the **default** LM Studio download (Q4_K_M ~5.2 GB / Q6_K ~6.9 GB; 8–10 GB+ VRAM). Validate locally via NassilaT [`LAPTOP_SMOKE_TEST.md`](https://github.com/jamalesam93/NassilaT/blob/main/training/LAPTOP_SMOKE_TEST.md).
+**9B (`nassila-sanad-9b`, FT-6 English-only) is superseded; E4B (`nassila-sanad-e4b`, S12), 4B (`nassila-sanad-4b`, S15), and 12B (`nassila-sanad-12b`, S14) are retired** — the app ships `nassila-sanad-7b` (`inception42/Jais-3-7B`, **FT-7L / `v131`** on Hub, bilingual English & Arabic) as the **only** active Sanad model. Recommended `llama.cpp` download: **`Q6_K`** (`6.89 GiB` / `~7.4 GB`); **`Q5_K_M`** (`6.02 GiB`) for 8 GB VRAM; **`Q4_K_M`** compact fallback (reduced Arabic precision); `Q3_K_M` excluded.
 
 Full walkthrough + HF upload: [NassilaT `PHASE2_9_AB_PILOT_WALKTHROUGH.md`](https://github.com/jamalesam93/NassilaT/blob/main/training/PHASE2_9_AB_PILOT_WALKTHROUGH.md).
 
@@ -216,5 +216,5 @@ Each phase lands green on `npm test` + `npm run lint`.
 | [`TRAINING.md`](./TRAINING.md) | **Training redirect** — all corpus/QLoRA/Vast work in NassilaT |
 | [`OUROBOROS_CONTEXT.md`](./OUROBOROS_CONTEXT.md) | **Agent entry point** — workers, tiered ship gates, v1.5 planning |
 | [`training/ROADMAP.md`](https://github.com/jamalesam93/NassilaT/blob/main/training/ROADMAP.md) | Training phases (NassilaT) |
-| [`WEBPAGE_ROADMAP.md`](./WEBPAGE_ROADMAP.md) | Webpage + app work |
+| [`WEBPAGE_ROADMAP.md` (archived)](./archive/WEBPAGE_ROADMAP.md) | Webpage + app work |
 | [`BRAND.md`](./BRAND.md) | Product naming (sanad framing) |

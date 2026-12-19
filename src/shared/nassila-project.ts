@@ -57,7 +57,7 @@ export function createEmptyNassilaProject(): NassilaProjectV1 {
       selectedTemplateId: 'imrad',
       templateStrict: false,
       llmEnabled: true,
-      llmPresetId: 'lmstudio',
+      llmPresetId: 'llamacpp',
       llmBaseUrl: '',
       llmModel: '',
       promptContractVersion: PROJECT_PROMPT_CONTRACT_VERSION

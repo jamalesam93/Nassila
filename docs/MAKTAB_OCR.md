@@ -28,7 +28,7 @@ Upload PDF/DOCX
 
 Operator map: NassilaT [`training/OUROBOROS_OPERATOR_MAP.md`](../../NassilaT/training/OUROBOROS_OPERATOR_MAP.md) § Maktab OCR.  
 **2.1 execution:** NassilaT [`2.1_2.2_ARABIC_OPERATOR_INDEX.md`](../../NassilaT/training/2.1_2.2_ARABIC_OPERATOR_INDEX.md) · packaged smoke [`PACKAGED_OCR_SMOKE.md`](./PACKAGED_OCR_SMOKE.md) · Arabic [`ARABIC_OCR_ADAPTER.md`](./ARABIC_OCR_ADAPTER.md) · pack [`resources/arabic-ocr/README.md`](../resources/arabic-ocr/README.md)  
-**2.0 historical:** NassilaT [`2.0_OPERATOR_INDEX.md`](../../NassilaT/training/2.0_OPERATOR_INDEX.md) (stub → archive)
+**2.0 historical:** NassilaT `training/archive/legacy_docs/2.0_OPERATOR_INDEX.md` *(archived)*
 ---
 
 ## Firecrawl-first extraction (2.0 scaffolding)

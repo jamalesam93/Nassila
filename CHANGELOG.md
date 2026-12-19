@@ -2,38 +2,28 @@
 
 All notable changes to **Nassila** are documented here.
 
-## [2.1.2] — 2026-10-27 · Arabic localization & security hardening
+## [2.2.0] — 2026-12-19 · Sanad Arabic
 
-App version **2.1.2**. Combines comprehensive Arabic UI copy audit, native CLDR 6-form pluralization, zero-dependency Windows ICO generation, Electron and PDF.js major version upgrades, and complete dependency vulnerability remediation (0 vulnerabilities). Cut the Windows installer with `npm run build:win` when publishing the GitHub release.
+App version **2.2.0**. Ships bilingual English & Arabic L3 passage grounding powered by **`nassila-sanad-7b`** (**FT-7L / v131** on `inception42/Jais-3-7B`, published on Hugging Face), migrates the local LLM runner contract to **`llama.cpp` (`http://localhost:8080`)**, adds Jais `<ifm|think>` JSON repair and Path B grounding rubric parity (including Arabic-Indic numeral folding), and refines Arabic UI copy. Cut the Windows installer with `npm run build:win` when publishing the GitHub release.
 
 ### Added
 
-- **Full 6-form CLDR Arabic pluralization:**
-  - Added native Arabic plural grammar forms (`zero`, `one`, `two`, `few`, `many`, `other`) for citation counts, detected issues, and verification tallies in `src/renderer/i18n/locales/ar/translation.json`.
-  - Updated `tests/unit/i18n-key-parity.test.ts` to assert CLDR plural form compliance and 100% key parity with the English catalog.
-- **Zero-dependency ICO rasterization:**
-  - Implemented raw Device Independent Bitmap (DIB) stream encoding in `scripts/rasterize-icon.mjs` using `sharp`. The generated `resources/icon.ico` is bit-for-bit identical (361,102 bytes). Removed `to-ico` and eliminated 85 legacy transitive packages (including `jimp`, `request`, and obsolete image decoders).
-
-### Fixed
-
-- **Arabic translation & terminology audit:**
-  - Audited and corrected Arabic UI translations across all views, eliminating English calques and transliterations in favor of scholarly terminology.
-  - Standardized predatory journal terminology (`دوريات ومجلات وهمية / افتراسية / احتيالية`).
-  - Aligned native menu strings (`src/main/menu-i18n.ts`) with Arabic platform conventions and RTL typographical layout.
-- **PDF.js worker & resource lifecycle leaks:**
-  - Wrapped loading tasks with `loadingTask.destroy()` in `finally` blocks across all 5 extraction and OCR call sites (`src/engine/manuscript/pdf-extract.ts`, `src/engine/papers/match.ts`, `src/main/maktab/indra-ocr.ts`, `src/main/maktab/arabic-paddle-ocr.ts`, `src/main/maktab/tesseract-ocr.ts`) and evaluation scripts (`scripts/probe-ocr-golden.mjs`, `scripts/eval-arabic-ocr.mjs`).
-  - Prevents worker memory accumulation and dangling file locks during high-volume manuscript and folder-scan auditing.
-
-### Security
-
-- **Electron upgrade:** Upgraded `electron` to `^42.11.16` (`42.11.18`), resolving all 14 active Electron security advisories.
-- **PDF.js upgrade:** Upgraded `pdfjs-dist` to `^6.2.108` (`6.4.299`), resolving known PDF parser vulnerabilities and adapting to the v6 worker destruction API.
-- **0 dependency vulnerabilities:** Upgraded `sharp@^0.35.5`, pinned `onnxruntime-node@1.29.0`, and refreshed in-range transitive dependencies (`adm-zip@0.6.1`, `@xmldom/xmldom@0.8.15`, `postcss@8.5.32`, `vite@6.4.5`, `vitest@4.1.12`). Both `npm audit --omit=dev` and `npm audit` report 0 vulnerabilities.
+- **Bilingual English & Arabic Sanad 7B (`nassila-sanad-7b`, FT-7L / v131):**
+  - Wired `sanad7b: 'nassila-sanad-7b'` as the sole active Sanad tier (`sanad9b` retained as `@deprecated` for backwards config compatibility), supporting both English and Arabic full-text claim grounding.
+  - Published five GGUF quantizations (`Q4_K_M`, `Q5_K_M`, `Q6_K`, `Q8_0`, `BF16`) on Hugging Face (`QinEmPeRoR93/nassila-sanad-7b`): **`Q6_K`** (~7.4 GB) is the recommended default, **`Q5_K_M`** (~6.5 GB) is the safe 8 GB VRAM tier, **`Q4_K_M`** (~5.6 GB) is a compact fallback with reduced Arabic precision, and **`Q3_K_M`** and lower are excluded.
+- **`llama.cpp` local runner preset & automatic migration:**
+  - Replaced legacy LM Studio and Ollama presets with **`llama.cpp`** (`http://localhost:8080`, requires build `>= b13432` for `k2-horizon` architecture support), alongside `vLLM`, `Cloud API`, and `Custom`.
+  - Automatically migrates saved `lmstudio` / `ollama` presets and legacy `:1234` / `:11434` base URLs to `llamacpp` (`http://localhost:8080`) on load (`migrateLlmPresetId`, `migrateLegacyLlmBaseUrl`).
+- **Jais-3 `<ifm|think>` trace stripping (`stripJaisThinkingTraces`):**
+  - Strips Jais-3 thinking blocks (`<ifm|think*>` … `</ifm|think>` and orphan leading `</ifm|think>`) in `src/engine/manuscript/grounding-json-repair.ts` before JSON parsing, and sets `max_tokens: 2048` for `sanad7b` (and legacy `sanad9b`) in `src/main/ipc-llm.ts`.
 
 ### Changed
 
-- **CI workflow:** Added `ONNXRUNTIME_NODE_INSTALL: skip` to `.github/workflows/ci.yml` to prevent Linux GPU package installation hangs.
-- **Node runtime engines:** Updated `engines.node` in `package.json` to `>=22.13.0 || >=24`.
+- **Path B grounding prompt & Arabic-Indic numeral parity:**
+  - Updated `sanad-grounding-v1` (`src/engine/manuscript/grounding-llm.ts`) and golden prompt fixture with Path B rubric v2 rules (one independent clause per claim, clean handling of supported-plus-added compound passages, verbatim source quotes).
+  - `hasContradictoryNumbers` folds Arabic-Indic (`٠–٩`) and Eastern Arabic-Indic (`۰–۹`) digits via `foldArabicIndicDigits` before citation stripping and numeric comparison so `[١]` is treated as a citation marker and `8` vs `٨` is not flagged as a conflict.
+- **Arabic UI & Sanad setup polish:**
+  - Audited and refined Arabic Sanad setup and local-model copy across `src/renderer/i18n/locales/{en,ar}/translation.json` (and removed 18 dead `sanadSetup` keys), aligning UI terminology with `docs/AR_I18N_GLOSSARY.md`.
 
 ## [2.1.2] — 2026-10-27 · Arabic localization & security hardening
 

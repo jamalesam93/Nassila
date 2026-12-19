@@ -1,7 +1,7 @@
 # Packaged Windows OCR smoke checklist (Step 3)
 
 **Purpose:** Prove native pdf-inspector + fallbacks work on a **clean** Windows install before 2.0 GO.  
-**Index:** NassilaT [`2.0_OPERATOR_INDEX.md`](../../NassilaT/training/2.0_OPERATOR_INDEX.md)  
+**Index:** NassilaT [`2.1_2.2_ARABIC_OPERATOR_INDEX.md`](../../NassilaT/training/2.1_2.2_ARABIC_OPERATOR_INDEX.md) *(2.0 index archived)*  
 **Architecture:** [`MAKTAB_OCR.md`](./MAKTAB_OCR.md)
 
 ---

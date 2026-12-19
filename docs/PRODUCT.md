@@ -82,7 +82,7 @@ Seven workers map to stages in the loop. Maturity varies; honest gaps only — n
 | **Tasnif** | تصنيف | Risk | Dedupe, predatory, issue triage | Live — feeds loop + Raqim filters |
 | **Sharh** | شرح | Explain | Issue and mismatch explanations | Partial — deterministic copy |
 
-**Settings** holds the LM Studio slot: `nassila-sanad-9b` (**FT-6**, sole Sanad tier; 4B S15 / 12B S14 retired as abstract-era). Run laptop smoke ([`LAPTOP_SMOKE_TEST.md`](https://github.com/jamalesam93/NassilaT/blob/main/training/LAPTOP_SMOKE_TEST.md)) on downloaded GGUFs before treating release as verified.
+**Settings** holds the local LLM slot (`llama.cpp` `:8080`): `nassila-sanad-7b` (**FT-7L / v131**, sole active bilingual tier; `Q6_K` recommended default, `Q5_K_M` 8 GB VRAM tier; legacy `9B FT-6` superseded and `4B S15 / 12B S14` retired). Validate locally on downloaded GGUFs before cutting a release.
 
 ## Shipping UI (loop vs bibliography)
 
@@ -127,13 +127,13 @@ Seven workers map to stages in the loop. Maturity varies; honest gaps only — n
 
 - Full reference manager replacement (Zotero/Mendeley).
 - Open-ended thesis generation or drafting pillar.
-- Cloud LLM as default; local LM Studio remains the Sanad path.
+- Cloud LLM as default; local `llama.cpp` remains the Sanad path.
 - Restoring seven-worker navigation as the finished Ouroboros experience.
 
 ## Success criteria (product direction)
 
 - Docs and UI treat **Ouroboros loop** as primary IA; bibliography is the second mode only.
-- Sanad wired to `nassila-sanad-9b` (FT-6 on Hub) with Tier 2b guardrails (invalid quotes never show as pass).
+- Sanad wired to `nassila-sanad-7b` (FT-7L on Hub) with Tier 2b guardrails (invalid quotes never show as pass).
 - Raqim + Tasnif remain usable for bibliography-only users.
 - Copy distinguishes live deterministic Maktab/Masdar-lite (including local-PDF attach) from planned LLM facets; Tier 3 / **2.0.0** adds evaluated full-text + Shahid evidence.
 - RTL parity; no AI-template UI tells per `DESIGN.md`.

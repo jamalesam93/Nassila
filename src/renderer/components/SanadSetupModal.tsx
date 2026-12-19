@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import i18n from '../i18n/config'
 import {
-  SANAD_HF_9B_URL,
+  SANAD_HF_7B_URL,
   sanadSetupDocsUrl
 } from '../../shared/sanad-setup-links'
 import { Button } from './ui/button'
@@ -74,7 +74,7 @@ export default function SanadSetupModal() {
           <h3 className="text-xs font-semibold text-foreground">{t('sanadSetup.modelsTitle')}</h3>
           <ul className="mt-2 list-disc space-y-1 ps-4 text-sm leading-relaxed text-foreground">
             <li>
-              <ExternalLink href={SANAD_HF_9B_URL}>{t('sanadSetup.models.9b')}</ExternalLink>
+              <ExternalLink href={SANAD_HF_7B_URL}>{t('sanadSetup.models.7b')}</ExternalLink>
             </li>
           </ul>
         </section>

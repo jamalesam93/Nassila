@@ -21,18 +21,18 @@ Sanad checks manuscript claims against source excerpts using a local LLM and ret
 ### Setup
 
 1. Open **Settings → Passage grounding**.
-2. Choose a local runner (LM Studio, Ollama, vLLM, or Custom) or a **Cloud API**.
-3. Select the Sanad model: **9B** (sole tier; Q4_K_M ~5.2 GB / Q6_K ~6.9 GB, 8–10 GB+ VRAM).
-4. The model auto-defaults to `nassila-sanad-9b`.
+2. Choose a local runner (`llama.cpp`, `vLLM`, or Custom) or a **Cloud API**.
+3. Select the Sanad model: **7B** (sole active bilingual tier — English & Arabic; `Q6_K` ~7.4 GB recommended default, `Q5_K_M` ~6.5 GB safe for 8 GB VRAM).
+4. The model auto-defaults to `nassila-sanad-7b`.
 
-A **Set up Sanad** modal appears on first use with links to Hugging Face, runner downloads, and Ollama pull commands. Dismiss it after setup.
+A **Set up Sanad** modal appears on first use with a direct link to the Sanad 7B model on Hugging Face and the setup guide. Dismiss it after setup.
 
 ### Manuscript Sanad bar
 
 When editing a manuscript, a **Sanad bar** appears at the top with:
 
 - **Toggle** — enable/disable grounding for the current session
-- **Model chip** — Sanad 9B (sole supported tier)
+- **Model chip** — Sanad 7B (sole active bilingual tier)
 - **Setup / Configure** links — reopen the Sanad setup modal or Passage grounding settings
 
 ### Open-access source fetch (Unpaywall)
@@ -111,4 +111,4 @@ For scanned **Latin** PDFs, turn on **Enhanced OCR** in Settings (offline **eng/
 
 ## Network and privacy
 
-Outbound calls may include **Crossref**, **PubMed/NCBI**, **OpenAlex**, **Unpaywall** (when you save an email in Settings → General), and **Europe PMC** for manuscript source fetch. Local LLM grounding (Sanad) runs on your machine via LM Studio, Ollama, vLLM, or a cloud API you configure. Do not paste secrets into citation fields.
+Outbound calls may include **Crossref**, **PubMed/NCBI**, **OpenAlex**, **Unpaywall** (when you save an email in Settings → General), and **Europe PMC** for manuscript source fetch. Local LLM grounding (Sanad) runs on your machine via `llama.cpp`, `vLLM`, or a cloud API you configure. Do not paste secrets into citation fields.

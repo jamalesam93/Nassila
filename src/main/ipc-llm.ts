@@ -87,7 +87,9 @@ export async function executeLlmChat(
     throw new Error(error instanceof Error ? error.message : 'llm_url_not_allowed')
   }
 
-  const isSanadModel = config.model === NASSILA_MODEL_ARTIFACTS.sanad9b
+  const isSanadModel =
+    config.model === NASSILA_MODEL_ARTIFACTS.sanad7b ||
+    config.model === NASSILA_MODEL_ARTIFACTS.sanad9b
   const response = await fetch(url, {
     method: 'POST',
     headers: {
@@ -98,7 +100,7 @@ export async function executeLlmChat(
       model: config.model,
       messages,
       temperature: 0.2,
-      // Qwen3.5 thinking burns token budget → mid-JSON truncation.
+      // Keep max_tokens bounded for Sanad 7B (Jais-3) and legacy 9B (Qwen3.5 thinking budget).
       ...(isSanadModel ? { max_tokens: 2048 } : {})
     }),
     signal

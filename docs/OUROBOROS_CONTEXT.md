@@ -2,14 +2,14 @@
 
 > **For agents.** Single entry point for Nassila + NassilaT. Last updated: 2026-10-27.
 > **App:** **2.1.2** shipped (2026-10-27) · Arabic localization & security hardening. Comprehensive Arabic UI copy audit, CLDR 6-form plurals, zero dependency vulnerabilities, Electron 42, PDF.js 6. With Indra weights installed, Indra reads Arabic scan pages on onnxruntime-node (no Python); Paddle PP-OCRv5 re-reads a page that Indra cannot, and remains the path when Indra is not downloaded. Evidence: `reports/arabic_ocr_real_holdout_20261023.md` and `E:\Antigravity Projects\NassilaAGY\ocr-ab`. **Next cut:** **2.2.0 Sanad Arabic**, still open. **FT-7e (v124) seed-42 read is an unsigned NO-GO** (NassilaT memo §8.9–§8.10). Next is FT-7f: hand-authored Arabic rows, a new blind test, and a separate answer-only-loss ablation of frozen v124. Do not run the 3-seed gate on v122 or v124.
-> **Ship checkpoints:** `nassila-sanad-9b` **FT-6** (sole Hub tier until FT-7 GO) · 4B S15 / 12B S14 retired. **v1.13 NO-GO.** Operator map: NassilaT `OUROBOROS_OPERATOR_MAP.md`. FT-7 memo: `EVAL_GONOGO_FT7_MEMO.md` (NO-GO; paused for budget; Vast is the only ground when it resumes).
+> **Ship checkpoints:** `nassila-sanad-7b` **FT-7L (`v131`)** (`inception42/Jais-3-7B`, bilingual EN + AR, SIGNED GO & published 2026-12-18; `Q6_K` recommended default) · legacy `nassila-sanad-9b` FT-6 superseded · 4B S15 / 12B S14 retired. Operator map: NassilaT `OUROBOROS_OPERATOR_MAP.md`. FT-7 memo: `EVAL_GONOGO_FT7_MEMO.md` (§8.27–§8.28).
 > Training pack: [`TRAINING.md`](./TRAINING.md) → NassilaT repo. Do not read every historical walkthrough — use this brief, then drill into linked paths only.
 
 ## 1. Mission
 
 **Nassila** — Windows-first Electron app for bibliography quality (offline validate, format, dedup, registry verify, predatory flags).
 
-**Ouroboros** — one product identity in LM Studio over time; **seven workers** are **loop stages** and product modules, each with a deterministic core plus an optional independently gated LLM facet. **Do not merge facets into one GGUF** (5.0.0 non-goal). **v1 trains worker 1 only: Sanad.** Deterministic Maktab/Masdar ingest is live in **2.0.0**; production Arabic OCR is **2.1.0**.
+**Ouroboros** — one product identity in `llama.cpp` over time; **seven workers** are **loop stages** and product modules, each with a deterministic core plus an optional independently gated LLM facet. **Do not merge facets into one GGUF** (5.0.0 non-goal). **v1 trains worker 1 only: Sanad.** Deterministic Maktab/Masdar ingest is live in **2.0.0**; production Arabic OCR is **2.1.0**.
 
 **Rule:** Workers assist where LLM helps; **deterministic core** (APIs, citeproc, lists, parsers) stays authoritative and **lives inside worker boundaries** — never LLM-replaced.
 
@@ -79,7 +79,7 @@ Tier 2 completes Sanad on the abstract harness. Tier 3 needs Masdar even though 
 | Aligning | Sanad, Sharh, Tasnif | Schema, repair, explain mismatches, risk flags |
 | Refining | Sharh, Raqim | User-facing polish, formatted bibliography output |
 
-Full vision: [`OUROBOROS.md`](./OUROBOROS.md). Web path: [`WEBPAGE_ROADMAP.md`](./WEBPAGE_ROADMAP.md).
+Full vision: [`OUROBOROS.md`](./OUROBOROS.md). Web path: [`WEBPAGE_ROADMAP.md` (archived)](./archive/WEBPAGE_ROADMAP.md).
 
 ## 4. Architecture snapshot (Sanad path)
 
@@ -90,7 +90,7 @@ Full vision: [`OUROBOROS.md`](./OUROBOROS.md). Web path: [`WEBPAGE_ROADMAP.md`](
 - `src/engine/manuscript/grounding-llm.ts` — prompt + schema
 - `src/engine/manuscript/grounding-json-repair.ts` — repair layer
 - `src/shared/nassila-agent-tasks.ts` — task ids + worker codenames
-- `src/renderer/settings/llm-presets.ts` — LM Studio preset
+- `src/renderer/settings/llm-presets.ts` — `llama.cpp` preset
 
 Production manuscript UX is the Ouroboros loop above.
 
@@ -135,7 +135,7 @@ Production manuscript UX is the Ouroboros loop above.
 
 **HF adapter (checkpoint):** [`QinEmPeRoR93/nassila-grounding-e4b-v1.4a-adapter`](https://huggingface.co/QinEmPeRoR93/nassila-grounding-e4b-v1.4a-adapter) (legacy name; v1.4a only)
 
-**HF Sanad GGUF:** [`QinEmPeRoR93/nassila-sanad-9b`](https://huggingface.co/QinEmPeRoR93/nassila-sanad-9b) (9B, 6 default + 6 MTP quants, **checkpoint FT-6** — sole tier) · [`QinEmPeRoR93/nassila-sanad-9b-unquant`](https://huggingface.co/QinEmPeRoR93/nassila-sanad-9b-unquant) (bf16) · [`QinEmPeRoR93/nassila-sanad-9b-v119-lora`](https://huggingface.co/QinEmPeRoR93/nassila-sanad-9b-v119-lora) (FT-6 LoRA) · [`QinEmPeRoR93/nassila-sanad-9b-lora`](https://huggingface.co/QinEmPeRoR93/nassila-sanad-9b-lora) (FT-5 LoRA, legacy) · [`QinEmPeRoR93/nassila-sanad-4b`](https://huggingface.co/QinEmPeRoR93/nassila-sanad-4b) (4B Q6_K, **S15**, retired) · [`QinEmPeRoR93/nassila-sanad-12b`](https://huggingface.co/QinEmPeRoR93/nassila-sanad-12b) (12B Q6_K, **S14**, retired) · E4B S12 legacy. Upload: [`PHASE2_9_AB_PILOT_WALKTHROUGH.md`](https://github.com/jamalesam93/NassilaT/blob/main/training/PHASE2_9_AB_PILOT_WALKTHROUGH.md) Part 9 · Verify: [`HF_RELEASE_VERIFY.md`](https://github.com/jamalesam93/NassilaT/blob/main/training/HF_RELEASE_VERIFY.md)
+**HF Sanad GGUF:** [`QinEmPeRoR93/nassila-sanad-7b`](https://huggingface.co/QinEmPeRoR93/nassila-sanad-7b) (`Jais-3-7B`, **FT-7L / `v131`**, bilingual EN + AR — sole active tier; `Q6_K` default, `Q5_K_M` 8 GB, `Q4_K_M` compact, `Q3_K_M` excluded) · [`QinEmPeRoR93/nassila-sanad-7b-unquant`](https://huggingface.co/QinEmPeRoR93/nassila-sanad-7b-unquant) (`bf16` safetensors) · legacy English-only [`QinEmPeRoR93/nassila-sanad-9b`](https://huggingface.co/QinEmPeRoR93/nassila-sanad-9b) (FT-6, superseded) · retired `4b` (S15) / `12b` (S14) / `e4b` (S12).
 
 ## 6. v1.4 fixes (what worked)
 
@@ -216,7 +216,7 @@ Manual Sanad paste does **not** satisfy Tier 3 product ship; it is a bridge unti
 
 ## 11. Model tier policy (A/B pilot — recorded)
 
-- **Default tier (now):** Qwen 3.5 **9B** — **`nassila-sanad-9b` FT-6** (Qwen3.5-9B QLoRA on v119; 6 default + 6 MTP GGUFs). 4B S15 retired as default (app registry switch per `FEATURES-AND-TWEAKS.md` #17).
+- **Default tier (now):** `Jais-3-7B` — **`nassila-sanad-7b` FT-7L (`v131`)** (bilingual EN + AR; `Q6_K` recommended default, `Q5_K_M` 8 GB VRAM). Legacy Qwen 3.5 `9B FT-6` superseded; 4B S15 / 12B S14 retired.
 - **Default tier (record):** Qwen 3.5 **4B** Q6_K — **`nassila-sanad-4b` S15** = 94.48% combined expect on `eval_holdout_body_contrastive_frozen_v2` (4.87% false-supported), 4B default-tier **PASS** (Training converged at epoch 1.73, step 193/330: loss 0.3464, token acc 91.90%; training data = same 874-row `l3_grounding_train_v114.jsonl` used for v1.14)
 - **Quality tier:** Gemma 4 **12B** Q6_K — **S14 selected** = 90.43% combined, quote 100%, Tier 2 **PASS** (h-045/h-088 fixed); v1.12 12B = 94.20% higher-combined fallback
 - **v1.13:** **NO-GO** — do not publish ([`OUROBOROS_OPERATOR_MAP.md`](https://github.com/jamalesam93/NassilaT/blob/main/training/OUROBOROS_OPERATOR_MAP.md))

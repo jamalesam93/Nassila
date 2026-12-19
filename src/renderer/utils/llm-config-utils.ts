@@ -1,17 +1,19 @@
 import { findPresetByBaseUrl, LLM_PRESETS, type LlmPreset } from '../settings/llm-presets'
 import { NASSILA_MODEL_ARTIFACTS } from '../../shared/nassila-agent-tasks'
 
-export const LM_STUDIO_DEFAULT_URL = 'http://localhost:1234'
-export const OLLAMA_DEFAULT_URL = 'http://localhost:11434'
+export const LLAMA_CPP_DEFAULT_URL = 'http://localhost:8080'
 export const VLLM_DEFAULT_URL = 'http://localhost:8000'
 export const LOCAL_LLM_PLACEHOLDER_KEY = 'local'
 export const CLOUD_LLM_PRESET_ID = 'cloud'
 
-export type SanadTier = '9b'
+export type SanadTier = '7b'
 export type CloudProviderKind = 'openrouter' | 'openai' | 'unknown'
 
 /** Presets treated as on-device runners (short API key allowed). */
-export const LOCAL_LLM_PRESET_IDS = new Set(['lmstudio', 'ollama', 'vllm'])
+export const LOCAL_LLM_PRESET_IDS = new Set(['llamacpp', 'vllm'])
+
+const LEGACY_LOCAL_PRESET_IDS = new Set(['lmstudio', 'ollama'])
+const LEGACY_LOCAL_DEFAULT_URLS = new Set(['http://localhost:1234', 'http://localhost:11434'])
 
 const LEGACY_CLOUD_PRESET_IDS = new Set([
   'openai',
@@ -23,8 +25,20 @@ const LEGACY_CLOUD_PRESET_IDS = new Set([
 
 export function migrateLlmPresetId(presetId: string): string {
   if (LEGACY_CLOUD_PRESET_IDS.has(presetId)) return CLOUD_LLM_PRESET_ID
+  if (LEGACY_LOCAL_PRESET_IDS.has(presetId)) return 'llamacpp'
   if (LLM_PRESETS.some((p) => p.id === presetId)) return presetId
-  return 'lmstudio'
+  return 'llamacpp'
+}
+
+/** Upgrade stock legacy runner URLs to llama.cpp :8080 while keeping custom endpoints untouched. */
+export function migrateLegacyLlmBaseUrl(
+  rawPresetId: string | undefined,
+  baseUrl: string | undefined
+): string | undefined {
+  if (!baseUrl || !rawPresetId || !LEGACY_LOCAL_PRESET_IDS.has(rawPresetId)) return baseUrl
+  const norm = baseUrl.trim().replace(/\/+$/, '').toLowerCase()
+  if (LEGACY_LOCAL_DEFAULT_URLS.has(norm)) return LLAMA_CPP_DEFAULT_URL
+  return baseUrl
 }
 
 export function inferCloudEndpointFromKey(apiKey: string): {
@@ -47,28 +61,26 @@ export function isLocalRunnerPreset(presetId: string): boolean {
 
 export function defaultBaseUrlForPreset(presetId: string): string {
   switch (presetId) {
-    case 'ollama':
-      return OLLAMA_DEFAULT_URL
+    case 'llamacpp':
+      return LLAMA_CPP_DEFAULT_URL
     case 'vllm':
       return VLLM_DEFAULT_URL
-    case 'lmstudio':
-      return LM_STUDIO_DEFAULT_URL
     default:
       return ''
   }
 }
 
 export function sanadTierFromModel(): SanadTier {
-  return '9b'
+  return '7b'
 }
 
 export function modelForSanadTier(): string {
-  return NASSILA_MODEL_ARTIFACTS.sanad9b
+  return NASSILA_MODEL_ARTIFACTS.sanad7b
 }
 
-/** True only for the sole Sanad tier (9B FT-6). Retired 4B/12B/E4B ids are generic local models. */
+/** True only for the active bilingual Sanad tier (7B FT-7L). Legacy 9B/4B/12B/E4B ids are treated as non-current. */
 export function isNassilaSanadModel(model: string): boolean {
-  return model === NASSILA_MODEL_ARTIFACTS.sanad9b
+  return model === NASSILA_MODEL_ARTIFACTS.sanad7b
 }
 
 export function allowsShortLlmKey(presetId: string, baseUrl: string): boolean {
@@ -126,7 +138,7 @@ export function presetLabelKey(presetId: string): string {
 export const LLM_PROVIDER_GROUPS: { labelKey: string; presetIds: string[] }[] = [
   {
     labelKey: 'settings.localModels.groupLocal',
-    presetIds: ['lmstudio', 'ollama', 'vllm', 'custom']
+    presetIds: ['llamacpp', 'vllm', 'custom']
   },
   {
     labelKey: 'settings.localModels.groupCloud',

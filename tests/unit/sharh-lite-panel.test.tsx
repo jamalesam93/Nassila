@@ -36,12 +36,12 @@ function createSampleReport(): AuditReport {
     networkStatus: 'online',
     grounding: {
       enabled: true,
-      runner: 'lmstudio',
-      presetId: 'nassila-sanad-9b',
-      modelId: 'nassila-sanad-9b',
-      checkpoint: 'FT-6',
+      runner: 'llamacpp',
+      presetId: 'nassila-sanad-7b',
+      modelId: 'nassila-sanad-7b',
+      checkpoint: 'FT-7L',
       usedFallback: false,
-      tier: '9b'
+      tier: '7b'
     },
     inTextCitations: [
       { citeKey: 'Ref1', rawText: '(Ref1)', paragraphIndex: 0, mappedBibKey: 'Ref1' }
@@ -111,7 +111,7 @@ describe('SharhLitePanel', () => {
       expect(window.api.saveFileDialog).toHaveBeenCalled()
       expect(window.api.writeFile).toHaveBeenCalledWith(
         'test-export.json',
-        expect.stringContaining('nassila-sanad-9b')
+        expect.stringContaining('nassila-sanad-7b')
       )
     })
   })

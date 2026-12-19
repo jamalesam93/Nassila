@@ -150,14 +150,14 @@ export function buildGroundingSystemPrompt(): string {
     'For each claim, compare ONLY to source_excerpt (verbatim text from the cited work).',
     'Verdict per claim:',
     '- supported: source_excerpt contains clear support; you MUST copy 1–3 verbatim sourceQuotes from source_excerpt.',
-    '- weak: partial or vague alignment, an unstated modifying detail added inside one clause, OR an epistemic hedge in the source (may/might/suggest/aim/tend to/preliminary/unclear). Do NOT use weak when the excerpt clearly supports a single passage claim (including paraphrase and \'associated with\' / \'significantly\' wording).',
-    '- not_in_source: not found in excerpt (excerpt may be incomplete).',
-    '- contradicted: excerpt clearly conflicts — including when the claim erases an explicit quantifier, frequency, precision, or scope bound stated in the excerpt into an absolute (e.g., some/most/usually/among/conditional -> all/always/only/unconditional). Unstudied subgroups still follow the Scope-silence rule below (not_in_source, never contradicted).',
-    '- insufficient_evidence: cannot tell from excerpt.',
+    '- weak: partial or vague alignment, an unstated modifying detail added inside one clause (including a narrower adjective, place, or specialty), OR an epistemic hedge in the source (may/might/suggest/aim/tend to/preliminary/unclear) or attribution cue (seem/claim/allege/perhaps) removed by the passage; copy 1–3 verbatim sourceQuotes showing the partially supporting span. Do NOT use weak when the excerpt clearly supports a single passage claim (including paraphrase and \'associated with\' / \'significantly\' wording).',
+    '- not_in_source: not found in excerpt (excerpt may be incomplete); leave sourceQuotes empty [].',
+    '- contradicted: excerpt clearly conflicts — including when the claim erases an explicit quantifier, frequency, precision, or scope bound stated in the excerpt into an absolute (e.g., some/most/usually/among/conditional -> all/always/only/unconditional); copy 1–3 verbatim sourceQuotes showing the conflicting span. Unstudied subgroups still follow the Scope-silence rule below (not_in_source, never contradicted).',
+    '- insufficient_evidence: excerpt covers the same topic or entities but does not state the claim\'s main assertion (cannot tell from excerpt); leave sourceQuotes empty [].',
     'Compound passages: when the passage bundles multiple claims (e.g., joined by "and"), split into one claim per conjunct and evaluate each independently. A conjunct may be supported if source_excerpt directly supports it with matching meaning and numbers — but NOT if the passage asserts a specific number that differs from the source. On compound passages where the passage asserts parity or equality across subgroups (e.g., "equally well in adults and children") and the source addresses only one subgroup, the studied subgroup receives weak (not supported), and the unstudied subgroup receives not_in_source.',
     'Scope-silence rule: if the passage asserts a claim about specific subgroups (e.g., adults and children, men and women) and source_excerpt addresses one subgroup but states or implies the other was not studied / not collected / not enrolled, split into one claim per subgroup. The unstudied subgroup receives not_in_source, never contradicted. The studied subgroup receives weak (not supported) when the passage asserts parity or equality across those subgroups.',
-    'Respond with a single JSON object ONLY, no markdown fencing, keys:',
-    '{ "claims": [ { "claim": "<claim text>", "verdict": "supported"|"weak"|"not_in_source"|"contradicted"|"insufficient_evidence", "hasNumericClaim": true, "sourceQuotes": ["<verbatim text copied from source_excerpt>"], "rationale": ["<reason>"] } ], "overallVerdict": "support"|"weak"|"unrelated"|"insufficient_evidence", "overallRationale": ["<reason>"] }'
+    'Respond with a single JSON object ONLY, no markdown fencing, emitting sourceQuotes ([] for not_in_source / insufficient_evidence) and a brief 1-sentence semantic rationale comparing what sourceQuotes or source_excerpt states against the claim BEFORE verdict:',
+    '{ "claims": [ { "claim": "<claim text>", "hasNumericClaim": true, "sourceQuotes": ["<verbatim text copied from source_excerpt>"], "rationale": ["<1 concise sentence stating what the quote or excerpt establishes and whether the claim matches, adds/unhedges a detail, conflicts, or is unstated/absent>"], "verdict": "supported"|"weak"|"not_in_source"|"contradicted"|"insufficient_evidence" } ], "overallVerdict": "support"|"weak"|"unrelated"|"insufficient_evidence", "overallRationale": ["<reason>"] }'
   ].join('\n')
 }
 
@@ -324,7 +324,39 @@ export function stripEdgePunctuationForQuoteMatch(text: string): string {
   )
 }
 
-/** True when quote appears verbatim in excerpt (raw, whitespace-, extraction-, or Arabic-normalized). */
+/**
+ * Negation words that must NEVER be trimmed away by the 1-edge-word quote fallback (§8.11 #5),
+ * preventing a negated quote edge from matching a positive excerpt span.
+ * MUST stay in lockstep with NassilaT `validate_dataset.py :: _EDGE_TRIM_FORBIDDEN_NEGATORS`.
+ */
+const EDGE_TRIM_FORBIDDEN_NEGATORS = new Set([
+  'not',
+  'no',
+  'never',
+  'without',
+  'لا',
+  'لم',
+  'لن',
+  'ليس',
+  'ليست',
+  'غير',
+  'بلا',
+  'دون',
+  'ولا',
+  'ولم',
+  'ولن',
+  'فلا',
+  'فلم'
+])
+
+const MIN_EDGE_TRIM_REMAINING_WORDS = 6
+const MIN_EDGE_TRIM_REMAINING_CHARS = 25
+
+/**
+ * True when quote appears verbatim in excerpt (raw, whitespace-, extraction-, Arabic-normalized,
+ * or §8.11 #5 safe 1-edge-word trim on >=6-word / >=25-char contiguous verbatim spans with no
+ * trimmed negation word). MUST stay in lockstep with NassilaT `validate_dataset.py :: is_substring_quote`.
+ */
 export function isVerbatimQuoteSubstring(quote: string, excerpt: string): boolean {
   if (!quote.trim()) return false
   if (excerpt.includes(quote)) return true
@@ -339,7 +371,25 @@ export function isVerbatimQuoteSubstring(quote: string, excerpt: string): boolea
   if (eq.length > 0 && ee.includes(eq)) return true
   const eqEdge = stripEdgePunctuationForQuoteMatch(eq)
   const eeEdge = stripEdgePunctuationForQuoteMatch(ee)
-  return eqEdge.length > 0 && (ee.includes(eqEdge) || eeEdge.includes(eqEdge))
+  if (eqEdge.length > 0 && (ee.includes(eqEdge) || eeEdge.includes(eqEdge))) return true
+  // §8.11 #5: allow trimming at most 1 LEADING non-negation, non-numeric word (Arabic clitic/opener
+  // drift such as `ومن الأفضل` vs `من الأفضل` or `ففاضطر` vs `فاضطر`) when the remaining
+  // >=6-word / >=25-char span is an exact contiguous substring of the normalized excerpt.
+  // Never trim trailing words (would drop fabricated trailing statistics like "90%").
+  const words = eqEdge.split(' ').filter(Boolean)
+  if (words.length >= MIN_EDGE_TRIM_REMAINING_WORDS + 1) {
+    const firstWord = stripEdgePunctuationForQuoteMatch(words[0]).toLowerCase()
+    if (!EDGE_TRIM_FORBIDDEN_NEGATORS.has(firstWord) && !/\d/.test(firstWord)) {
+      const dropFirst = stripEdgePunctuationForQuoteMatch(words.slice(1).join(' '))
+      if (
+        dropFirst.length >= MIN_EDGE_TRIM_REMAINING_CHARS &&
+        (ee.includes(dropFirst) || eeEdge.includes(dropFirst))
+      ) {
+        return true
+      }
+    }
+  }
+  return false
 }
 
 /**

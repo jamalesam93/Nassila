@@ -1,10 +1,10 @@
 # Nassila-Ouroboros Future
 
-**Date:** 2026-10-27 (2.1.2 Arabic localization & security hardening; FT-7 paused for budget; original synthesis 2026-07-20)  
+**Date:** 2026-12-19 (2.2.0 Sanad Arabic shipped; original synthesis 2026-07-20)  
 **Scope:** Nassila (app) · NassilaT (training) · nassila-web (docs)  
 **Sources reviewed:** `NassilaT/training/OUROBOROS_OPERATOR_MAP.md`, `Nassila/docs/FEATURES-AND-TWEAKS.md`, `STATE.md`, `PRODUCT.md`, `OUROBOROS_CONTEXT.md`, `CHANGELOG.md`, engine/renderer code, field notes, website release train
 
-**App baseline:** **2.1.2** (Arabic localization & security hardening, 2026-10-27; 2.1.1 Arabic OCR fidelity 2026-10-23; 2.1.0 Maktab Arabic 2026-09-18; 2.0.0 MaktabOCR + Shahid 2026-09-06). **Sanad model (Hub):** 9B **FT-6** (sole published tier, v119, 2026-08-21). **Next planned cut:** **2.2.0 Sanad Arabic** — FT-7 and FT-7b **NO-GO**; FT-7c (v122) seed-42 read on Kaggle T4 x2 **failed Arabic** 2026-11-13 (verdict 0.755 vs 0.90; unsigned). **FT-7e (v124) seed-42 read is an unsigned NO-GO** (NassilaT memo §8.9–§8.10). Next is FT-7f: hand-authored Arabic rows, a new blind test, and a separate answer-only-loss ablation of frozen v124. FT-6 stays the sole published tier. **Shahid deterministic LIVE in 2.0.0**. Arabic scan OCR: Indra when downloaded (2.1.1), Paddle otherwise (2.1.0 pack). **IA:** loop vs bibliography only.
+**App baseline:** **2.2.0** (Sanad Arabic, 2026-12-19; 2.1.2 Arabic localization & security hardening 2026-10-27; 2.1.1 Arabic OCR fidelity 2026-10-23; 2.1.0 Maktab Arabic 2026-09-18; 2.0.0 MaktabOCR + Shahid 2026-09-06). **Sanad model (Hub):** **7B FT-7L (`v131`)** (`QinEmPeRoR93/nassila-sanad-7b`, `inception42/Jais-3-7B`, bilingual EN + AR, SIGNED GO & published 2026-12-18; `Q6_K` recommended default, `Q5_K_M` 8 GB VRAM). Legacy English-only 9B FT-6 superseded. **Next planned cut:** **2.3.0 Masdar Auto**. **Shahid deterministic LIVE in 2.0.0**. Arabic scan OCR: Indra when downloaded (2.1.1), Paddle otherwise (2.1.0 pack). **IA:** loop vs bibliography only.
 
 ---
 
@@ -286,7 +286,7 @@ Suggested versions and worker-themed codenames. **Not dates, not public promises
 | **2.1.0** | **Maktab Arabic** | **مكتب عربي** | Maktab | Production Arabic scan OCR (Paddle) + Arabic-aware mapping | **Shipped 2026-09-18** |
 | **2.1.1** | **Arabic OCR fidelity** | **دقة OCR العربي** | Maktab | Per-line Arabic OCR order; legacy-encoded layers routed to OCR; Indra reads Arabic scans when downloaded, Paddle otherwise | **Shipped 2026-10-23** |
 | **2.1.2** | **Arabic localization & security hardening** | **تدقيق التعريب والتحصين الأمني** | Core / i18n | Comprehensive Arabic copy & CLDR 6-form plurals; 0 vulnerabilities; Electron 42; PDF.js 6; worker cleanup | **Shipped 2026-10-27** |
-| **2.2.0** | **Sanad Arabic** | **سند عربي** | Sanad | Native Arabic L3 + Hub label after GO | Planned — FT-7 through FT-7e **NO-GO** (FT-7e v124 seed-42 unsigned, memo §8.10). Next: FT-7f |
+| **2.2.0** | **Sanad Arabic** | **سند عربي** | Sanad | Native EN + AR L3 (`nassila-sanad-7b` FT-7L) + `llama.cpp` (`:8080`) | **Shipped 2026-12-19** |
 | **2.3.0** | **Masdar Auto** | **مصدر آلي** | Masdar / Maktab | Auto cited-PDF ingest; library proxy prefixes; page provenance; Zenodo/GitHub | Planned |
 | **2.4.0** | **Tasnif Risk** | **تصنيف المخاطر** | Tasnif | Retraction flags; preprint→version; citation-age / self-cite; predatory cadence | Planned |
 | **2.5.0** | **Projects Ledger** | **سجل المشروع** | Loop / projects | Action log; New Session; autosave journal; first-run checklist | Planned |
@@ -299,7 +299,7 @@ Suggested versions and worker-themed codenames. **Not dates, not public promises
 | **4.2.0** | **Shahid Vision** | **شاهد بصري** | Shahid | Full multimodal Shahid (separate vision artifact; targets the 4.0.0 `ort` runtime) | Planned — GPU |
 | **5.0.0** | **One Nassila** | **ناسيلا واحدة** | Product | Routed multi-artifact pack; institutional webview last resort; offline review packages | Planned |
 
-**Recommended cut order:** 1.4.0 → 1.5.0 → 1.6.0 → 1.7.0 → **1.8.0 Sanad 9B** ✅ → (**FT-6 Hub-only**, no 1.9.0 installer) → **1.10.0 Masdar Papers** ✅ → **1.10.1 Packaged network parity** ✅ → **2.0.0 MaktabOCR + Shahid** ✅ → **2.1.0 Maktab Arabic** ✅ (shipped 2026-09-18) → **2.1.1 Arabic OCR fidelity** ✅ (shipped 2026-10-23) → **2.1.2 Arabic localization & security hardening** ✅ (shipped 2026-10-27) → **2.2.0 Sanad Arabic** (paused for budget) → **2.3.0–2.5.0** → **3.0.0 Ouroboros** → **3.1–4.1** → **4.2.0 Shahid Vision** → **5.0.0 One Nassila**. GPU-gated cuts (2.2, 3.1–3.3, 4.2) may swap with deterministic ones while budget is constrained; **4.0.0 is packaging work, not GPU-gated**, and its workstream **C** is unblocked today.
+**Recommended cut order:** 1.4.0 → 1.5.0 → 1.6.0 → 1.7.0 → **1.8.0 Sanad 9B** ✅ → (**FT-6 Hub-only**, no 1.9.0 installer) → **1.10.0 Masdar Papers** ✅ → **1.10.1 Packaged network parity** ✅ → **2.0.0 MaktabOCR + Shahid** ✅ → **2.1.0 Maktab Arabic** ✅ (shipped 2026-09-18) → **2.1.1 Arabic OCR fidelity** ✅ (shipped 2026-10-23) → **2.1.2 Arabic localization & security hardening** ✅ (shipped 2026-10-27) → **2.2.0 Sanad Arabic** ✅ (shipped 2026-12-19) → **2.3.0–2.5.0** → **3.0.0 Ouroboros** → **3.1–4.1** → **4.2.0 Shahid Vision** → **5.0.0 One Nassila**. GPU-gated cuts (3.1–3.3, 4.2) may swap with deterministic ones while budget is constrained; **4.0.0 is packaging work, not GPU-gated**, and its workstream **C** is unblocked today.
 
 #### 1.4.0 — Raqim Statute · رقيم تشريع
 
@@ -322,7 +322,7 @@ Suggested versions and worker-themed codenames. **Not dates, not public promises
 
 #### 1.5.0 — Raqim Web · رقيم ويب
 
-From `WEBPAGE_ROADMAP.md` and website roadmap — deterministic first.
+From archived `docs/archive/WEBPAGE_ROADMAP.md` and website roadmap — deterministic first.
 
 | Area | Deliverable |
 |------|-------------|
@@ -421,9 +421,9 @@ Trust and submission outputs — finish gaps that overlap 1.3.0 preflight but br
 | **Indra** | Optional ~14 MB download. Runs on onnxruntime-node (no Python). On 84 reference-valid pages the port matched Python (median CER 0.067, 76 wins vs Paddle, p90 0.348). Paddle re-reads a page Indra cannot. Weights are fetched, never bundled. |
 | **Evidence** | `reports/arabic_ocr_real_holdout_20261023.md`. Raw run: `E:\Antigravity Projects\NassilaAGY\ocr-ab`. |
 
-#### 2.2.0 — Sanad Arabic · سند عربي (NO-GO — paused for budget)
+#### 2.2.0 — Sanad Arabic · سند عربي (Shipped 2026-12-19)
 
-**Gate:** Track B FT-7 Vast QLoRA + 3-seed EN regression + AR holdout → sign `EVAL_GONOGO_FT7_MEMO.md` → Hub FT-7 label → installer. Freeze contract: app `FEATURES-AND-TWEAKS.md` #24. FT-7 NO-GO 2026-10-14; FT-7b NO-GO 2026-10-16. FT-7c v122 was trained on free Kaggle T4 x2 (fp16); its seed-42 read failed Arabic 2026-11-13 (verdict 0.755 vs 0.90; unsigned, 1 seed — NassilaT memo §8.7). FT-7d v123 trained under the §1 clause rule (memo §8.8). **FT-7e (v124) seed-42 read is an unsigned NO-GO** (memo §8.9–§8.10). Next is FT-7f, not another rule-built train file: hand-authored Arabic rows, a new blind test, and a separate answer-only-loss ablation of frozen v124. Grounds: Kaggle T4 x2 or Vast. No Colab. No laptop 9B QLoRA substitute. No quants until GO.
+**Gate:** **SIGNED GO (2026-12-18)** — NassilaT `EVAL_GONOGO_FT7_MEMO.md` §8.27–§8.28 (`FT-7L / v131` on `inception42/Jais-3-7B`, published at `QinEmPeRoR93/nassila-sanad-7b` and `nassila-sanad-7b-unquant`; `Q6_K` recommended default, `Q5_K_M` 8 GB VRAM, `Q4_K_M` compact w/ AR caveat, `Q3_K_M` excluded). Desktop app & `nassila-web` wired to `llama.cpp` (`:8080`) + `nassila-sanad-7b` + `<ifm|think>` repair + Path B rubric v2 / Arabic-Indic numeral parity; shipped `2026-12-19`.
 
 **Data already frozen:** `l3_grounding_train_v120.jsonl` (1719 EN + 240 AR); `eval_holdout_grounding_ar_v1.jsonl` (56 rows); contamination 0.
 
@@ -431,7 +431,7 @@ Trust and submission outputs — finish gaps that overlap 1.3.0 preflight but br
 |------|-------------|
 | **Vast train** | Reuse FT-6 runbook with v120; thinking off; seeds 42/43/44 |
 | **Eval** | EN v2 + compound floors; AR holdout reported separately |
-| **Hub** | Relabel `nassila-sanad-9b` sole tier **FT-7** after GO |
+| **Hub** | Published `QinEmPeRoR93/nassila-sanad-7b` (`FT-7L / v131`, `Q6_K` recommended default) |
 
 #### 2.3.0 — Masdar Auto · مصدر آلي
 
@@ -991,14 +991,15 @@ If Sanad validation metrics appear on the site, do not publish bare “accuracy.
 
 ## 9. Implementation matrix (current vs planned)
 
-**Baseline:** app **2.1.2** (2026-10-27). Model **9B FT-6** (sole published Hub Sanad tier, Qwen 3.5 9B v119); 4B S15 / 12B S14 retired.
+**Baseline:** app **2.2.0** (2026-12-19). Model **7B FT-7L** (`nassila-sanad-7b`, `Jais-3-7B`, v131, bilingual EN + AR); 9B FT-6 superseded; 4B S15 / 12B S14 retired.
 
 ### Shipped
 
 | Release | Codename (EN) | Codename (AR) | Status |
 |---------|---------------|---------------|--------|
-| 2.1.1 | Arabic OCR fidelity | دقة OCR العربي | **Shipped** 2026-10-23 — line order, legacy-encoded routing, Indra when downloaded, Paddle otherwise |
+| 2.2.0 | Sanad Arabic | سند عربي | **Shipped** 2026-12-19 — bilingual EN + AR `nassila-sanad-7b` (`FT-7L / v131`), `llama.cpp` (`:8080`), `<ifm|think>` repair, Arabic-Indic digit parity |
 | 2.1.2 | Arabic localization & security hardening | تدقيق التعريب والتحصين الأمني | **Shipped** 2026-10-27 — Arabic copy & CLDR plurals, Electron 42, PDF.js 6, 0 vulnerabilities |
+| 2.1.1 | Arabic OCR fidelity | دقة OCR العربي | **Shipped** 2026-10-23 — line order, legacy-encoded routing, Indra when downloaded, Paddle otherwise |
 | 2.1.0 | Maktab Arabic | مكتب عربي | **Shipped** 2026-09-18 — production Paddle AR OCR + Arabic-aware mapping; L3 unvalidated |
 | 2.0.0 | MaktabOCR + Shahid | مكتب OCR + شاهد | **Shipped** 2026-09-06 — Firecrawl native + pretrained Arabic adapter; Shahid table/figure live; Tier 3 + multimodal PASS |
 | 1.10.1 | Packaged network parity | تكافؤ الشبكة المعبأة | **Shipped** 2026-08-23 |
@@ -1016,7 +1017,6 @@ If Sanad validation metrics appear on the site, do not publish bare “accuracy.
 
 | Release | Codename (EN) | Codename (AR) | Status |
 |---------|---------------|---------------|--------|
-| 2.2.0 | Sanad Arabic | سند عربي | Planned — FT-7 through FT-7e **NO-GO** (FT-7e v124 seed-42 unsigned). Next: FT-7f |
 | 2.3.0 | Masdar Auto | مصدر آلي | Planned — auto cited-PDF; proxy prefixes; provenance |
 | 2.4.0 | Tasnif Risk | تصنيف المخاطر | Planned — retraction / version / predatory cadence |
 | 2.5.0 | Projects Ledger | سجل المشروع | Planned — action log; New Session; autosave |

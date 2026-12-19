@@ -8,27 +8,20 @@ export interface LlmPreset {
   modelHints: string[]
 }
 
-/** Suggested Sanad GGUF id for local runners (datalist only) — sole 9B tier. */
-export const NASSILA_SANAD_MODEL_HINTS = [NASSILA_MODEL_ARTIFACTS.sanad9b] as const
+/** Suggested Sanad GGUF id for local runners (datalist only) — sole active 7B tier. */
+export const NASSILA_SANAD_MODEL_HINTS = [NASSILA_MODEL_ARTIFACTS.sanad7b] as const
 
 export const LLM_PRESETS: LlmPreset[] = [
   {
-    id: 'lmstudio',
-    label: 'LM Studio (local)',
-    baseUrl: 'http://localhost:1234',
-    defaultModel: '',
-    modelHints: [...NASSILA_SANAD_MODEL_HINTS]
-  },
-  {
-    id: 'ollama',
-    label: 'Ollama (local)',
-    baseUrl: 'http://localhost:11434',
+    id: 'llamacpp',
+    label: 'llama.cpp (local)',
+    baseUrl: 'http://localhost:8080',
     defaultModel: '',
     modelHints: [...NASSILA_SANAD_MODEL_HINTS]
   },
   {
     id: 'vllm',
-    label: 'vLLM / llama.cpp (local)',
+    label: 'vLLM (local)',
     baseUrl: 'http://localhost:8000',
     defaultModel: '',
     modelHints: [...NASSILA_SANAD_MODEL_HINTS]
@@ -64,5 +57,5 @@ export function findPresetByBaseUrl(baseUrl: string): LlmPreset | undefined {
 }
 
 export function resolveLlmPreset(presetId: string): LlmPreset {
-  return LLM_PRESETS.find((p) => p.id === presetId) ?? LLM_PRESETS.find((p) => p.id === 'lmstudio')!
+  return LLM_PRESETS.find((p) => p.id === presetId) ?? LLM_PRESETS.find((p) => p.id === 'llamacpp')!
 }

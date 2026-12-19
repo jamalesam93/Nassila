@@ -44,8 +44,8 @@ Use these on README, About, and marketing. In the app UI, `toolbar.brandSubtitle
 | `productName` (electron-builder) | Nassila |
 | `appId` | `com.nassila.app` |
 | User-Agent (registry APIs) | `Nassila/1.0` |
-| Sanad (9B, sole tier) | `nassila-sanad-9b` |
-| Sanad legacy (retired) | `nassila-sanad-4b` (S15) · `nassila-sanad-12b` (S14) · `nassila-sanad-e4b` (S12) |
+| Sanad (7B, sole active tier) | `nassila-sanad-7b` |
+| Sanad legacy (superseded / retired) | `nassila-sanad-9b` (FT-6) · `nassila-sanad-4b` (S15) · `nassila-sanad-12b` (S14) · `nassila-sanad-e4b` (S12) |
 | Unified local model | **Non-goal** — 5.0.0 is a routed pack, not `nassila-agent-e12b-v1` |
 | Strategy doc | [`OUROBOROS.md`](./OUROBOROS.md) · agent brief [`OUROBOROS_CONTEXT.md`](./OUROBOROS_CONTEXT.md) |
 | Locale storage key | `nassila.locale` |

@@ -1,5 +1,5 @@
 export {
-  LM_STUDIO_DEFAULT_URL,
+  LLAMA_CPP_DEFAULT_URL,
   modelForSanadTier,
   sanadTierFromModel,
   type SanadTier

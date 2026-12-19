@@ -72,8 +72,8 @@ Match-and-refuse — if you are about to ship these, rewrite:
 | Reference row | One surface; inline actions; formatted preview via citeproc |
 | Verdict chip | `supported` / `weak` / `contradicted` / `not_in_source` / `insufficient_evidence` — color + label i18n |
 | Pipeline gap | One sentence + “planned” in context of the loop; no standalone stub app chrome |
-| Empty state | Actionable (upload manuscript, import bibliography, connect LM Studio) |
-| Settings LM slot | `nassila-sanad-9b` (FT-6, sole Sanad tier) |
+| Empty state | Actionable (upload manuscript, import bibliography, connect llama.cpp) |
+| Settings local LLM slot | `nassila-sanad-7b` (FT-7L, sole active bilingual Sanad tier) |
 
 ## Motion
 

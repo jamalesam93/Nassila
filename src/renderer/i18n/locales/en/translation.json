@@ -112,15 +112,13 @@
       "groupLocal": "Local",
       "groupCloud": "Cloud",
       "provider": {
-        "lmstudio": "LM Studio",
-        "ollama": "Ollama",
+        "llamacpp": "llama.cpp",
         "vllm": "vLLM",
         "custom": "Custom endpoint",
         "cloud": "Cloud API"
       },
       "runnerHint": {
-        "lmstudio": "Start the local server in LM Studio. Nassila calls /v1/chat/completions on your base URL.",
-        "ollama": "Load a Nassila Sanad GGUF in Ollama. Model id must match what ollama list shows.",
+        "llamacpp": "Start the local server in the llama.cpp desktop app (or llama-server). Nassila calls /v1/chat/completions on your base URL.",
         "vllm": "Point at your OpenAI-compatible server. Match the model id to what the server exposes.",
         "custom": "Any local OpenAI-compatible endpoint. Model id must match your server."
       },
@@ -132,12 +130,12 @@
       "nassilaTierTitle": "Nassila Sanad models",
       "tierLabel": "Model tier",
       "tier": {
-        "9b": "Sanad (9B FT-6)"
+        "7b": "Sanad (7B FT-7L)"
       },
       "showAdvanced": "Advanced endpoint…",
       "hideAdvanced": "Hide advanced",
       "endpointLabel": "Base URL",
-      "endpointPlaceholder": "https://api.example.com or http://localhost:1234",
+      "endpointPlaceholder": "https://api.example.com or http://localhost:8080",
       "modelLabel": "Model",
       "modelPlaceholder": "Model id as exposed by your runner",
       "endpointRequired": "Base URL is required",
@@ -188,39 +186,13 @@
     "subtitle": "Checks manuscript passages against source excerpts using a local model you run. Full guide below.",
     "modelsTitle": "Download models",
     "models": {
-      "9b": "Sanad 9B — nassila-sanad-9b (9B FT-6, full-text)"
-    },
-    "runnersTitle": "Pick a runner",
-    "recommended": "recommended",
-    "runners": {
-      "lmstudio": {
-        "title": "LM Studio",
-        "link": "lmstudio.ai",
-        "step1": "Download a Sanad GGUF from Hugging Face (links above).",
-        "step2": "Load the model in LM Studio and start the Local Server.",
-        "step3": "In Nassila: base URL {{url}}, model id {{model}} (or the id LM Studio shows)."
-      },
-      "ollama": {
-        "title": "Ollama",
-        "link": "ollama.com",
-        "hfPullHint": "Pull directly from Hugging Face (default tier):",
-        "modelIdHint": "Use the model name from ollama list in Nassila's model field.",
-        "modelfileHint": "Already have the .gguf on disk? Create a Modelfile with FROM ./your-file.gguf and run ollama create."
-      },
-      "vllm": {
-        "title": "vLLM / llama.cpp",
-        "link": "vLLM docs",
-        "step1": "Serve a Sanad GGUF with your OpenAI-compatible server (e.g. {{model}}).",
-        "step2": "Point Nassila at your server base URL and the model id it exposes."
-      }
+      "7b": "Sanad 7B — nassila-sanad-7b (7B FT-7L, English & Arabic, Q6_K recommended)"
     },
     "privacy": "Grounding sends passage text only to the endpoint you configure — not to Nassila.",
     "dontShowAgain": "Don't show this again",
     "openSettings": "Open Passage grounding settings",
     "close": "Close",
-    "fullGuide": "Full setup guide",
-    "copyCommand": "Copy",
-    "copied": "Copied"
+    "fullGuide": "Full setup guide"
   },
   "notifications": {
     "settingsTitle": "Notifications",
@@ -317,7 +289,7 @@
     "emptyManuscriptHint": "Paste text or import DOCX / PDF via the toolbar (File menu or Ctrl+I). You can drag a manuscript file onto this area when the desktop provides a file path.",
     "emptyManuscriptImport": "Open import…",
     "resultsCleanHint": "No findings were flagged for mapped citations. Integrity badges and checklist items still merit a quick skim before submission.",
-    "llmDisclaimer": "When enabled, claim-grounding excerpts are sent only to your chosen LLM endpoint. Verify what your provider retains in their policy. Prefer local stacks (e.g. Ollama on localhost) for sensitive manuscripts.",
+    "llmDisclaimer": "When enabled, claim-grounding excerpts are sent only to your chosen LLM endpoint. Verify what your provider retains in their policy. Prefer local stacks (e.g. llama.cpp on localhost) for sensitive manuscripts.",
     "acknowledgeAction": "Acknowledge",
     "ignoreAction": "Ignore",
     "editorPlaceholder": "Paste manuscript text (including references), or use Import to load DOCX / PDF…",
@@ -337,7 +309,7 @@
     "keyStateEmpty": "API key: not set",
     "apiKeyField": "API key or local placeholder",
     "apiKeyPlaceholder": "Paste provider API key (min. 10 characters when not using local server)",
-    "apiKeyPlaceholderLocal": "Any non-empty token (Ollama / local often accepts short placeholders)",
+    "apiKeyPlaceholderLocal": "Any non-empty token (llama.cpp / local servers often accept short placeholders)",
     "saveKey": "Save key",
     "clearKey": "Clear key",
     "testConnection": "Test LLM",
@@ -720,7 +692,7 @@
     "openIssuesInRaqim": "Show issues in Raqim"
   },
   "sanad": {
-    "intro": "Paste a manuscript passage and a source excerpt (abstract or paragraph). Sanad checks whether claims are supported using your local LM Studio model.",
+    "intro": "Paste a manuscript passage and a source excerpt (abstract or paragraph). Sanad checks whether claims are supported using your local llama.cpp model.",
     "passageLabel": "Passage (your text)",
     "passagePlaceholder": "e.g. Smith et al. reported a 42% reduction in mortality…",
     "excerptLabel": "Source excerpt",
@@ -730,7 +702,7 @@
     "llmEnabled": "Enable LLM grounding",
     "openSettings": "Settings…",
     "tier": {
-      "9b": "Sanad (9B FT-6)"
+      "7b": "Sanad (7B FT-7L)"
     },
     "tier2LimitNote": "Tier 2: excerpt-only grounding. Full-paper and table/figure evidence require Tier 3 (Masdar, Shahid).",
     "run": "Run grounding",
@@ -774,7 +746,7 @@
     "sanadBar": {
       "grounding": "Sanad grounding",
       "tier": {
-        "9b": "9B"
+        "7b": "7B"
       },
       "statusOn": "On",
       "statusOff": "Off",

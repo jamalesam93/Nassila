@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
-  OLLAMA_HF_PULL_9B,
-  SANAD_HF_9B_URL
+  LLAMA_CPP_DEFAULT_BASE,
+  LLAMA_CPP_URL,
+  SANAD_DEFAULT_MODEL_ID,
+  SANAD_HF_7B_URL
 } from '../../src/shared/sanad-setup-links'
 import { shouldAutoOpenSanadSetup } from '../../src/renderer/utils/sanad-setup-prompt'
 
@@ -20,13 +22,13 @@ describe('shouldAutoOpenSanadSetup', () => {
 })
 
 describe('sanad-setup-links', () => {
-  it('exports the canonical 9B HF URL', () => {
-    expect(SANAD_HF_9B_URL).toContain('nassila-sanad-9b')
+  it('exports the canonical 7B HF URL and default model id', () => {
+    expect(SANAD_HF_7B_URL).toContain('nassila-sanad-7b')
+    expect(SANAD_DEFAULT_MODEL_ID).toBe('nassila-sanad-7b')
   })
 
-  it('exports the Ollama HF pull command for the 9B model', () => {
-    expect(OLLAMA_HF_PULL_9B).toContain('huggingface.co/QinEmPeRoR93/nassila-sanad-9b')
-    expect(OLLAMA_HF_PULL_9B).toContain(':Q6_K')
-    expect(OLLAMA_HF_PULL_9B).toMatch(/^ollama pull /)
+  it('exports the llama.cpp release URL and default localhost:8080 base', () => {
+    expect(LLAMA_CPP_URL).toContain('ggml-org/llama.cpp')
+    expect(LLAMA_CPP_DEFAULT_BASE).toBe('http://localhost:8080')
   })
 })

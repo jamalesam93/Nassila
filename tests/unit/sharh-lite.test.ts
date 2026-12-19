@@ -29,7 +29,7 @@ function baseReport(findings: CitationFinding[]): AuditReport {
   return {
     manuscript: { wordCount: 10, sourceFormat: 'paste' },
     template: { id: 'imrad', name: 'IMRAD', strict: false },
-    grounding: { enabled: true, modelId: 'x', checkpoint: 'S12', runner: 'lmstudio' },
+    grounding: { enabled: true, modelId: 'x', checkpoint: 'FT-7L', runner: 'llamacpp' },
     citationMapping: { matched: 1, ambiguous: 0, unmatched: 0 },
     findings,
     checklist: [],

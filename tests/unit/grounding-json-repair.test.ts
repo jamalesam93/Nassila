@@ -4,6 +4,7 @@ import {
   parseGroundingJsonWithRepair,
   repairGroundingJsonText,
   removeTrailingCommas,
+  stripJaisThinkingTraces,
   stripQwenThinkingTraces
 } from '../../src/engine/manuscript/grounding-json-repair'
 import { parseGroundingJson, truncateForGrounding } from '../../src/engine/manuscript/grounding-llm'
@@ -113,6 +114,37 @@ long reasoning that gets cut off
 {"claims":[{"claim":"cut`
     const result = parseGroundingJsonWithRepair(truncated)
     expect(result.ok).toBe(false)
+  })
+})
+
+describe('stripJaisThinkingTraces', () => {
+  const cleanJson = '{"claims":[{"claim":"ارتفع المعدل بنسبة 30%","verdict":"supported","sourceQuotes":["ارتفع بنسبة 30%"]}],"overallVerdict":"support"}'
+
+  it('strips full <ifm|think>...</ifm|think> blocks', () => {
+    const wrapped = `<ifm|think>\nChecking excerpt with {braces} and "quotes".\n</ifm|think>\n${cleanJson}`
+    expect(stripJaisThinkingTraces(wrapped)).toBe(cleanJson)
+    const result = parseGroundingJsonWithRepair(wrapped)
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect(result.parsed.claims).toHaveLength(1)
+      expect(result.parsed.overallVerdict).toBe('support')
+    }
+  })
+
+  it('strips <ifm|think_fast> and <ifm|think_faster> variants', () => {
+    expect(stripJaisThinkingTraces(`<ifm|think_fast>brief</ifm|think_fast>${cleanJson}`)).toBe(cleanJson)
+    expect(stripJaisThinkingTraces(`<ifm|think_faster>brief</ifm|think_faster>${cleanJson}`)).toBe(cleanJson)
+  })
+
+  it('strips a leading </ifm|think> close tag emitted by fine-tuned Jais-3', () => {
+    const direct = `</ifm|think>${cleanJson}`
+    expect(stripJaisThinkingTraces(direct)).toBe(cleanJson)
+    const result = parseGroundingJsonWithRepair(direct)
+    expect(result.ok).toBe(true)
+  })
+
+  it('leaves clean output untouched', () => {
+    expect(stripJaisThinkingTraces(cleanJson)).toBe(cleanJson)
   })
 })
 

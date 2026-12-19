@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Parse KoboldCpp / LM Studio grounding audit logs into eval spreadsheets + JSONL.
+ * Parse KoboldCpp / llama.cpp / OpenAI-compatible grounding audit logs into eval spreadsheets + JSONL.
  *
  * Usage:
  *   node scripts/parse-kobold-grounding-log.mjs <log.md> [--out <dir>] [--tag <name>]

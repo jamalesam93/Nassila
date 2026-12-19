@@ -8,7 +8,7 @@ import { resolveLlmPreset } from '../settings/llm-presets'
 
 import { useManuscriptAuditStore } from '../stores/manuscript-audit-store'
 
-import { LM_STUDIO_DEFAULT_URL, migrateLlmPresetId } from '../utils/llm-config-utils'
+import { LLAMA_CPP_DEFAULT_URL, migrateLegacyLlmBaseUrl, migrateLlmPresetId } from '../utils/llm-config-utils'
 
 
 
@@ -34,7 +34,9 @@ export function applyPrefsToStore(p: ManuscriptAuditPrefsV1) {
 
   if (typeof p.llmEnabled === 'boolean') store.setLlmEnabled(p.llmEnabled)
 
-  if (typeof p.llmBaseUrl === 'string') store.setLlmBaseUrl(p.llmBaseUrl)
+  const migratedBaseUrl = migrateLegacyLlmBaseUrl(p.llmPresetId, p.llmBaseUrl)
+
+  if (typeof migratedBaseUrl === 'string') store.setLlmBaseUrl(migratedBaseUrl)
 
   if (typeof p.llmModel === 'string') store.setLlmModel(p.llmModel)
 
@@ -42,7 +44,7 @@ export function applyPrefsToStore(p: ManuscriptAuditPrefsV1) {
 
   if (typeof p.enhancedOcr === 'boolean') store.setEnhancedOcr(p.enhancedOcr)
 
-  const migratedPresetId = migrateLlmPresetId(p.llmPresetId ?? 'lmstudio')
+  const migratedPresetId = migrateLlmPresetId(p.llmPresetId ?? 'llamacpp')
 
   store.setLlmPresetId(migratedPresetId)
 
@@ -50,15 +52,15 @@ export function applyPrefsToStore(p: ManuscriptAuditPrefsV1) {
 
   const preset = resolveLlmPreset(migratedPresetId)
 
-  if (!p.llmBaseUrl && preset.baseUrl) store.setLlmBaseUrl(preset.baseUrl)
+  if (!migratedBaseUrl && preset.baseUrl) store.setLlmBaseUrl(preset.baseUrl)
 
   if (!p.llmModel && preset.defaultModel) store.setLlmModel(preset.defaultModel)
 
   if (p.llmEnabled === undefined) store.setLlmEnabled(true)
 
-  if (!p.llmModel) store.setLlmModel(NASSILA_MODEL_ARTIFACTS.sanad9b)
+  if (!p.llmModel) store.setLlmModel(NASSILA_MODEL_ARTIFACTS.sanad7b)
 
-  if (!store.llmBaseUrl && migratedPresetId !== 'cloud') store.setLlmBaseUrl(LM_STUDIO_DEFAULT_URL)
+  if (!store.llmBaseUrl && migratedPresetId !== 'cloud') store.setLlmBaseUrl(LLAMA_CPP_DEFAULT_URL)
 
 }
 

@@ -94,18 +94,18 @@ describe('Raqim URL/title lookup fallback (#20)', () => {
   })
 
   it('merges recognized-host results with registry title matches instead of suppressing them', async () => {
-    const hfUrl = 'https://huggingface.co/QinEmPeRoR93/nassila-sanad-9b'
+    const hfUrl = 'https://huggingface.co/QinEmPeRoR93/nassila-sanad-7b'
     fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
       const url = String(input)
-      if (url === 'https://huggingface.co/api/models/QinEmPeRoR93/nassila-sanad-9b') {
-        return jsonResponse({ id: 'QinEmPeRoR93/nassila-sanad-9b', author: 'QinEmPeRoR93' })
+      if (url === 'https://huggingface.co/api/models/QinEmPeRoR93/nassila-sanad-7b') {
+        return jsonResponse({ id: 'QinEmPeRoR93/nassila-sanad-7b', author: 'QinEmPeRoR93' })
       }
       if (url.includes('api.crossref.org')) {
         return jsonResponse({
           message: {
             items: [
               {
-                DOI: '10.5555/sanad.9b',
+                DOI: '10.5555/sanad.7b',
                 type: 'journal-article',
                 title: ['Attention is all you need'],
                 author: [{ family: 'Vaswani', given: 'Ashish' }],

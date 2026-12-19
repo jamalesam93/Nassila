@@ -82,7 +82,7 @@ export default function ManuscriptSanadBar() {
 
     if (!llmBaseUrl.trim()) {
 
-      setLlmBaseUrl(defaultBaseUrlForPreset(llmPresetId) || defaultBaseUrlForPreset('lmstudio'))
+      setLlmBaseUrl(defaultBaseUrlForPreset(llmPresetId) || defaultBaseUrlForPreset('llamacpp'))
 
     }
 
@@ -150,7 +150,7 @@ export default function ManuscriptSanadBar() {
 
             <div className="flex items-center gap-1">
 
-              {(['9b'] as const).map((id) => {
+              {(['7b'] as const).map((id) => {
 
                 const active = tier === id && isNassilaSanadModel(llmModel)
 

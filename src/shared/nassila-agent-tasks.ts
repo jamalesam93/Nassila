@@ -65,9 +65,11 @@ export const OUROBOROS_WORKERS: Record<
   }
 }
 
-/** Shipped or planned GGUF / HF repo basename (without quant suffix). Train checkpoint (FT-6) is on the model card only. */
+/** Shipped or planned GGUF / HF repo basename (without quant suffix). Train checkpoint (FT-7L) is on the model card only. */
 export const NASSILA_MODEL_ARTIFACTS = {
-  /** Sanad sole tier — Qwen 3.5 9B FT-6 (v119). 4B S15 / 12B S14 retired (abstract-era). */
+  /** Sanad sole active bilingual tier — Jais-3-7B FT-7L (v131, English & Arabic). */
+  sanad7b: 'nassila-sanad-7b',
+  /** @deprecated Legacy English-only tier — Qwen 3.5 9B FT-6 (v119). Kept for legacy recognition. */
   sanad9b: 'nassila-sanad-9b',
   /** @deprecated Retired (abstract-era). Kept for legacy preset recognition. */
   sanad12b: 'nassila-sanad-12b',
@@ -81,6 +83,7 @@ export const NASSILA_MODEL_ARTIFACTS = {
 
 /** Tasks targeted by each artifact (documentation / presets; not enforced at runtime yet). */
 export const MODEL_ARTIFACT_TASKS: Record<string, NassilaAgentTaskId[]> = {
+  [NASSILA_MODEL_ARTIFACTS.sanad7b]: [NASSILA_AGENT_TASKS.l3_grounding],
   [NASSILA_MODEL_ARTIFACTS.sanad9b]: [NASSILA_AGENT_TASKS.l3_grounding],
   // Deprecated alias NASSILA_MODEL_ARTIFACTS.sanad12b maps to 'nassila-sanad-12b' (retired), covered below.
   [NASSILA_MODEL_ARTIFACTS.sanad12b]: [NASSILA_AGENT_TASKS.l3_grounding],

@@ -51,7 +51,7 @@ When the user asks to **update docs**, **announce a release**, or change **user-
 - **Network on demand:** registry verification, DOI lookup, predatory-list sync, and optional LLM calls only when the user runs those actions.
 - **Canonical model:** `CslItem` in [`src/engine/types.ts`](src/engine/types.ts) — keep engine logic aligned with this shape.
 
-In-app LLM (L3 manuscript grounding, Gemma via LM Studio) powers the **Manuscript** (Ouroboros loop) surface; training and eval live in **NassilaT** — see [`docs/TRAINING.md`](docs/TRAINING.md) and [`src/renderer/settings/llm-presets.ts`](src/renderer/settings/llm-presets.ts).
+In-app LLM (L3 manuscript grounding, `nassila-sanad-7b` via `llama.cpp`) powers the **Manuscript** (Ouroboros loop) surface; training and eval live in **NassilaT** — see [`docs/TRAINING.md`](docs/TRAINING.md) and [`src/renderer/settings/llm-presets.ts`](src/renderer/settings/llm-presets.ts).
 
 ## Repository map
 
@@ -108,7 +108,7 @@ Build output: `out/` (electron-vite), `dist/` (installers). Do not edit generate
 
 - **Ouroboros, not Hydra** — one manuscript audit loop (upload → sources → audit → explain → export). Workers are **stages**, not seven peer destinations. Read [`docs/PRODUCT.md`](docs/PRODUCT.md) before any UI work. The current seven-item worker nav is **transitional scaffolding**, not end-state IA.
 - **Shipping UI:** [`OuroborosLoopWorkspace`](src/renderer/components/loop/OuroborosLoopWorkspace.tsx) mounts when `appSurface === 'loop'` (default) in [`WorkerShell`](src/renderer/components/workers/WorkerShell.tsx). **Bibliography** mode (`appSurface === 'bibliography'`) is [`RaqimWorkspace`](src/renderer/components/workers/RaqimWorkspace.tsx).
-- **Ouroboros** ([`docs/OUROBOROS.md`](docs/OUROBOROS.md), agent brief [`docs/OUROBOROS_CONTEXT.md`](docs/OUROBOROS_CONTEXT.md)): seven workers as loop stages and code modules. **Sanad** `nassila-sanad-9b` **FT-6** (sole published tier; v119); `nassila-sanad-4b` S15 / `nassila-sanad-12b` S14 retired (abstract-era); v1.13 **NO-GO** — NassilaT [`OUROBOROS_OPERATOR_MAP.md`](https://github.com/jamalesam93/NassilaT/blob/main/training/OUROBOROS_OPERATOR_MAP.md) (app release train + FEATURES backlog in § G). Task ids: [`src/shared/nassila-agent-tasks.ts`](src/shared/nassila-agent-tasks.ts). **Training:** [`docs/TRAINING.md`](docs/TRAINING.md) → NassilaT.
+- **Ouroboros** ([`docs/OUROBOROS.md`](docs/OUROBOROS.md), agent brief [`docs/OUROBOROS_CONTEXT.md`](docs/OUROBOROS_CONTEXT.md)): seven workers as loop stages and code modules. **Sanad** `nassila-sanad-7b` **FT-7L** (`inception42/Jais-3-7B`, `v131`, English & Arabic — SIGNED GO & published on Hugging Face, `Q6_K` recommended default / `Q5_K_M` 8 GB VRAM); legacy English-only `nassila-sanad-9b` FT-6 (`v119`) superseded; `nassila-sanad-4b` S15 / `nassila-sanad-12b` S14 retired (abstract-era) — NassilaT [`OUROBOROS_OPERATOR_MAP.md`](https://github.com/jamalesam93/NassilaT/blob/main/training/OUROBOROS_OPERATOR_MAP.md) (app release train + FEATURES backlog in § G). Task ids: [`src/shared/nassila-agent-tasks.ts`](src/shared/nassila-agent-tasks.ts). **Training:** [`docs/TRAINING.md`](docs/TRAINING.md) → NassilaT.
 - **Impeccable UI rule** — before renderer/UI changes, read [`docs/DESIGN.md`](docs/DESIGN.md) § Impeccable discipline. Reject AI-template tells: purple gradients, nested cards, Inter-only typography, identical card grids, gray-on-tinted muted text, hero metrics, decorative glass, fake progress on stubs.
 - Engine code under `src/engine/manuscript/` (grounding JSON, PDF extract, segments, verify) backs the loop; security controls SEC-01–06 apply to network + LLM paths in production.
 - Grounding schema and parsing: [`grounding-llm.ts`](src/engine/manuscript/grounding-llm.ts), [`grounding-json-repair.ts`](src/engine/manuscript/grounding-json-repair.ts).
@@ -172,4 +172,4 @@ Other: `build:mac`, `build:linux`, `build:unpack`, `preview`.
 - [Ouroboros agent brief](docs/OUROBOROS_CONTEXT.md) — **start here for v1.5+ / worker planning**
 - [Training (NassilaT)](docs/TRAINING.md) — corpus, QLoRA, Vast; not in this repo
 - [Dead code inventory](docs/DEAD-CODE.md) — unmounted UI, debug leftovers, legacy IPC
-- [Webpage citations roadmap](docs/WEBPAGE_ROADMAP.md) (future-facing)
+- [Webpage citations roadmap (archived)](docs/archive/WEBPAGE_ROADMAP.md)

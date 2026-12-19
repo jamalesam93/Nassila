@@ -84,7 +84,7 @@ describe('audit trail recorder', () => {
     expect(eventIdFor('registry', '10.1000/abc')).toBe(eventIdFor('registry', '10.1000/abc'))
     expect(eventIdFor('registry', '10.1000/abc')).not.toBe(eventIdFor('unpaywall', '10.1000/abc'))
     expect(eventIdFor('registry', '10.1000/abc')).not.toBe(eventIdFor('registry', '10.1000/abd'))
-    expect(eventIdFor('llm', 'model|preset|http://localhost:1234')).toMatch(/^evt-llm-[0-9a-f]{16}$/)
+    expect(eventIdFor('llm', 'model|preset|http://localhost:8080')).toMatch(/^evt-llm-[0-9a-f]{16}$/)
 
     expect(identityForItem(item({ DOI: '10.1000/abc', PMCID: 'PMC1', title: 'Title' }))).toBe('10.1000/abc')
     expect(identityForItem(item({ PMCID: 'PMC1', title: 'Title' }))).toBe('PMC1')
@@ -94,7 +94,7 @@ describe('audit trail recorder', () => {
   })
 
   it('returns the llm config identity and redacts payloads to 2400 chars with a sha256', () => {
-    expect(llmConfigIdentity({ model: 'm', presetId: 'p', baseUrl: 'http://localhost:1234' })).toBe('m|p|http://localhost:1234')
+    expect(llmConfigIdentity({ model: 'm', presetId: 'p', baseUrl: 'http://localhost:8080' })).toBe('m|p|http://localhost:8080')
 
     const short = redactLlmPayload([{ role: 'user', content: 'hello' }])
     expect(short.payload).toBe('user:hello')
@@ -118,7 +118,7 @@ describe('buildTrailFinding', () => {
       finding: finding('1'),
       item: item({ DOI: '10.1000/abc', PMCID: 'PMC1' }),
       llmEnabled: false,
-      llm: { presetId: 'p', baseUrl: 'http://localhost:1234', model: 'm' },
+      llm: { presetId: 'p', baseUrl: 'http://localhost:8080', model: 'm' },
       online: true
     })
 
@@ -127,7 +127,7 @@ describe('buildTrailFinding', () => {
     expect(trail.eventIds).toContain(eventIdFor('metadata', '10.1000/abc'))
     expect(trail.eventIds).toContain(eventIdFor('europe_pmc', 'PMC1'))
     expect(trail.eventIds).toContain(eventIdFor('unpaywall', '10.1000/abc'))
-    expect(trail.eventIds).not.toContain(eventIdFor('llm', 'm|p|http://localhost:1234'))
+    expect(trail.eventIds).not.toContain(eventIdFor('llm', 'm|p|http://localhost:8080'))
     expect(trail.referenceIntegrityRisk).toBe('manual_review')
     expect(trail.l1Status).toBe('pass')
     expect(trail.l2Status).toBe('warn')
@@ -143,7 +143,7 @@ describe('buildTrailFinding', () => {
       finding: finding('1'),
       item: item({ DOI: '10.1000/abc' }),
       llmEnabled: true,
-      llm: { presetId: 'p', baseUrl: 'http://localhost:1234', model: 'm' },
+      llm: { presetId: 'p', baseUrl: 'http://localhost:8080', model: 'm' },
       online: false,
       attachedSourcePath: 'C:\\papers\\alpha.pdf'
     })
@@ -151,7 +151,7 @@ describe('buildTrailFinding', () => {
     expect(trail.eventIds).not.toContain(eventIdFor('registry', '10.1000/abc'))
     expect(trail.eventIds).not.toContain(eventIdFor('metadata', '10.1000/abc'))
     expect(trail.eventIds).toContain(eventIdFor('source_artifact', 'C:\\papers\\alpha.pdf'))
-    expect(trail.eventIds).toContain(eventIdFor('llm', 'm|p|http://localhost:1234'))
+    expect(trail.eventIds).toContain(eventIdFor('llm', 'm|p|http://localhost:8080'))
   })
 
   it('deduplicates repeated event references', () => {
@@ -162,7 +162,7 @@ describe('buildTrailFinding', () => {
       finding: finding('1'),
       item: item({ PMCID: 'PMC1' }),
       llmEnabled: false,
-      llm: { presetId: 'p', baseUrl: 'http://localhost:1234', model: 'm' },
+      llm: { presetId: 'p', baseUrl: 'http://localhost:8080', model: 'm' },
       online: false,
       attachedSourcePath: 'C:\\papers\\alpha.pdf'
     })
@@ -234,10 +234,10 @@ describe('withAuditTrail', () => {
     const wrapped = withAuditTrail(base, recorder, 'run-0001')
     const messages = [{ role: 'user' as const, content: 'claim' }]
 
-    await wrapped.llmChat({ presetId: 'p', baseUrl: 'http://localhost:1234', model: 'm' }, messages, new AbortController().signal)
+    await wrapped.llmChat({ presetId: 'p', baseUrl: 'http://localhost:8080', model: 'm' }, messages, new AbortController().signal)
 
     const event = JSON.parse(recorder.toNdjson().trimEnd().split('\n')[0]!)
-    expect(event).toMatchObject({ sourceType: 'llm', status: 'ok', identity: 'm|p|http://localhost:1234' })
+    expect(event).toMatchObject({ sourceType: 'llm', status: 'ok', identity: 'm|p|http://localhost:8080' })
     expect(event.payload).toBe('user:claim')
     expect(event.payloadSha256).toBe(sha256Hex(JSON.stringify(messages)))
   })

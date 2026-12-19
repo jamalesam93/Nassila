@@ -99,6 +99,60 @@ describe('isVerbatimQuoteSubstring', () => {
       isVerbatimQuoteSubstring('It became a separate faculty in 2002.', 'It became an independent faculty in 2002.')
     ).toBe(false)
   })
+
+  it('accepts §8.11 #5 1-edge-word clitic drift on >=6-word verbatim spans while rejecting negated or short edges', () => {
+    expect(
+      isVerbatimQuoteSubstring(
+        'ومن الأفضل تعليق الحكم إلى حين توافر المزيد من المعلومات الأركيولوجية',
+        'من الأفضل تعليق الحكم إلى حين توافر المزيد من المعلومات الأركيولوجية.'
+      )
+    ).toBe(true)
+    expect(
+      isVerbatimQuoteSubstring(
+        'ففاضطر مكرهاً أن يعيد الأسلحة إلى السيحيين لينجدوه على الدروز',
+        'فاضطر مكرها أن يعيد الأسلحة إلى السيحيين لينجدوه على الدروز.'
+      )
+    ).toBe(true)
+    // Never trim a negation word at word #1!
+    expect(
+      isVerbatimQuoteSubstring(
+        'لا تعليق الحكم إلى حين توافر المزيد من المعلومات الأركيولوجية',
+        'تعليق الحكم إلى حين توافر المزيد من المعلومات الأركيولوجية.'
+      )
+    ).toBe(false)
+    expect(
+      isVerbatimQuoteSubstring(
+        'never reported by approximately 30% of patients during the first cycle',
+        'Nausea was reported by approximately 30% of patients during the first cycle.'
+      )
+    ).toBe(false)
+    // Short (<7 words) drift and trailing fabricated statistics stay rejected
+    expect(
+      isVerbatimQuoteSubstring('ومن الأفضل تعليق الحكم الآن', 'من الأفضل تعليق الحكم الآن.')
+    ).toBe(false)
+    expect(
+      isVerbatimQuoteSubstring(
+        'mortality in the treatment group was higher by approximately 90%',
+        'mortality in the treatment group was higher by approximately 30% over baseline.'
+      )
+    ).toBe(false)
+    expect(
+      isVerbatimQuoteSubstring(
+        '90% of patients reported nausea during the first treatment cycle',
+        '30% of patients reported nausea during the first treatment cycle.'
+      )
+    ).toBe(false)
+  })
+
+  it('parses evidence-first JSON key order (sourceQuotes and rationale before verdict)', () => {
+    const r = parseGroundingJson(
+      '{"claims":[{"claim":"Profits peak before recession","hasNumericClaim":false,"sourceQuotes":["tend to peak before recession"],"rationale":["Quote hedges with tend to, removed in claim."],"verdict":"weak"}],"overallVerdict":"weak"}'
+    )
+    expect(r.ok).toBe(true)
+    if (!r.ok) return
+    expect(r.data.claims[0].verdict).toBe('weak')
+    expect(r.data.claims[0].sourceQuotes).toEqual(['tend to peak before recession'])
+  })
 })
 
 describe('passageVerdictFromGroundingClaims', () => {

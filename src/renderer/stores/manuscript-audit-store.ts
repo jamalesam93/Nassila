@@ -5,7 +5,7 @@ import type {
   ManuscriptAuditItemStage,
   ManuscriptAuditProgressEvent
 } from '../../shared/manuscript-audit-contract'
-import { LM_STUDIO_DEFAULT_URL } from '../utils/llm-config-utils'
+import { LLAMA_CPP_DEFAULT_URL } from '../utils/llm-config-utils'
 
 export type AuditStep = 'idle' | 'parsing' | 'l1' | 'l2' | 'oa_fetch' | 'l3' | 'llm' | 'done' | 'error'
 
@@ -89,9 +89,9 @@ export const useManuscriptAuditStore = create<ManuscriptAuditState>((set, get) =
   auditFindingSlots: [],
   userActionsByBibKey: {},
   llmEnabled: true,
-  llmPresetId: 'lmstudio',
-  llmBaseUrl: LM_STUDIO_DEFAULT_URL,
-  llmModel: NASSILA_MODEL_ARTIFACTS.sanad9b,
+  llmPresetId: 'llamacpp',
+  llmBaseUrl: LLAMA_CPP_DEFAULT_URL,
+  llmModel: NASSILA_MODEL_ARTIFACTS.sanad7b,
   unpaywallEmail: '',
   llmPrefsHydrated: false,
   enhancedOcr: false,

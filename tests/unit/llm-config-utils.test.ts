@@ -5,7 +5,11 @@ import {
   allowsShortLlmKey,
   inferCloudEndpointFromKey,
   isLocalRunnerPreset,
-  migrateLlmPresetId
+  isNassilaSanadModel,
+  migrateLegacyLlmBaseUrl,
+  migrateLlmPresetId,
+  modelForSanadTier,
+  sanadTierFromModel
 } from '../../src/renderer/utils/llm-config-utils'
 
 describe('migrateLlmPresetId', () => {
@@ -16,13 +20,38 @@ describe('migrateLlmPresetId', () => {
     expect(migrateLlmPresetId('dashscope-intl')).toBe('cloud')
   })
 
-  it('keeps local presets', () => {
-    expect(migrateLlmPresetId('lmstudio')).toBe('lmstudio')
-    expect(migrateLlmPresetId('ollama')).toBe('ollama')
+  it('migrates legacy local presets to llamacpp and keeps active local presets', () => {
+    expect(migrateLlmPresetId('lmstudio')).toBe('llamacpp')
+    expect(migrateLlmPresetId('ollama')).toBe('llamacpp')
+    expect(migrateLlmPresetId('llamacpp')).toBe('llamacpp')
+    expect(migrateLlmPresetId('vllm')).toBe('vllm')
   })
 
-  it('falls back unknown ids to lmstudio', () => {
-    expect(migrateLlmPresetId('does-not-exist')).toBe('lmstudio')
+  it('falls back unknown ids to llamacpp', () => {
+    expect(migrateLlmPresetId('does-not-exist')).toBe('llamacpp')
+  })
+})
+
+describe('migrateLegacyLlmBaseUrl', () => {
+  it('upgrades stock legacy runner URLs to llama.cpp :8080', () => {
+    expect(migrateLegacyLlmBaseUrl('lmstudio', 'http://localhost:1234')).toBe('http://localhost:8080')
+    expect(migrateLegacyLlmBaseUrl('lmstudio', 'http://localhost:1234/')).toBe('http://localhost:8080')
+    expect(migrateLegacyLlmBaseUrl('ollama', 'http://localhost:11434')).toBe('http://localhost:8080')
+  })
+
+  it('preserves custom ports and custom presets', () => {
+    expect(migrateLegacyLlmBaseUrl('custom', 'http://localhost:1234')).toBe('http://localhost:1234')
+    expect(migrateLegacyLlmBaseUrl('lmstudio', 'http://localhost:9999')).toBe('http://localhost:9999')
+    expect(migrateLegacyLlmBaseUrl('llamacpp', 'http://localhost:8080')).toBe('http://localhost:8080')
+  })
+})
+
+describe('Sanad 7B tier helpers', () => {
+  it('defaults to 7b and nassila-sanad-7b', () => {
+    expect(sanadTierFromModel()).toBe('7b')
+    expect(modelForSanadTier()).toBe('nassila-sanad-7b')
+    expect(isNassilaSanadModel('nassila-sanad-7b')).toBe(true)
+    expect(isNassilaSanadModel('nassila-sanad-9b')).toBe(false)
   })
 })
 
@@ -51,12 +80,12 @@ describe('inferCloudEndpointFromKey', () => {
 
 describe('applyLlmPreset', () => {
   it('returns base URL only for local runners', () => {
-    expect(applyLlmPreset('ollama')).toEqual({
-      baseUrl: 'http://localhost:11434',
+    expect(applyLlmPreset('llamacpp')).toEqual({
+      baseUrl: 'http://localhost:8080',
       model: ''
     })
-    expect(applyLlmPreset('lmstudio')).toEqual({
-      baseUrl: 'http://localhost:1234',
+    expect(applyLlmPreset('vllm')).toEqual({
+      baseUrl: 'http://localhost:8000',
       model: ''
     })
   })
@@ -72,13 +101,14 @@ describe('allowsShortLlmKey', () => {
   })
 
   it('allows local runners', () => {
-    expect(allowsShortLlmKey('ollama', 'http://localhost:11434')).toBe(true)
+    expect(allowsShortLlmKey('llamacpp', 'http://localhost:8080')).toBe(true)
   })
 })
 
 describe('isLocalRunnerPreset', () => {
   it('includes local runners and custom', () => {
-    expect(isLocalRunnerPreset('ollama')).toBe(true)
+    expect(isLocalRunnerPreset('llamacpp')).toBe(true)
+    expect(isLocalRunnerPreset('vllm')).toBe(true)
     expect(isLocalRunnerPreset('custom')).toBe(true)
   })
 
@@ -91,5 +121,9 @@ describe('findPresetByBaseUrl', () => {
   it('maps known cloud URLs to cloud preset', () => {
     expect(findPresetByBaseUrl('https://openrouter.ai/api')?.id).toBe('cloud')
     expect(findPresetByBaseUrl('https://api.openai.com/')?.id).toBe('cloud')
+  })
+
+  it('maps llama.cpp default port to llamacpp preset', () => {
+    expect(findPresetByBaseUrl('http://localhost:8080')?.id).toBe('llamacpp')
   })
 })

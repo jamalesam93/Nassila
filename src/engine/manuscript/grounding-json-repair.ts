@@ -13,6 +13,9 @@ const MISSING_CLAIM_CLOSE_RE = /("\])\s*,\s*(\{\s*"claim")/g
 const QWEN_THINKING_PREFIX_RE = /^\s*thinking\s*\n[\s\S]*?\n\s*response\s*\n\s*\n/
 /** Defense form for runners that emit the raw thinking tokens. */
 const QWEN_THINKING_TOKEN_RE = /<\|start_thinking\|>[\s\S]*?<\|end_thinking\|>\s*/g
+/** Jais-3 / k2-horizon thinking tags (mirrors NassilaT training/scripts/json_repair.py). */
+const JAIS_THINK_BLOCK_RE = /<ifm\|think(?:_fast(?:er)?)?>[\s\S]*?<\/ifm\|think(?:_fast(?:er)?)?>/g
+const JAIS_LEADING_CLOSE_RE = /^<\/ifm\|think(?:_fast(?:er)?)?>\s*/
 
 export function stripCodeFences(text: string): string {
   return text.replace(FENCE_RE, '').replace(/```/g, '')
@@ -71,10 +74,23 @@ export function stripQwenThinkingTraces(text: string): string {
   return out.trim()
 }
 
+/**
+ * Strip Jais-3 (`k2-horizon`) `<ifm|think*>` blocks or a leading `</ifm|think*>` closing tag
+ * before the JSON payload (defense-in-depth alongside fine-tuned immediate close).
+ */
+export function stripJaisThinkingTraces(text: string): string {
+  if (!text) return text
+  let out = text.trimStart()
+  out = out.replace(JAIS_THINK_BLOCK_RE, '').trimStart()
+  out = out.replace(JAIS_LEADING_CLOSE_RE, '').trimStart()
+  return out.trim()
+}
+
 /** Apply the full repair pipeline. Always returns a string. */
 export function repairGroundingJsonText(raw: string): string {
   if (!raw) return raw
   let out = raw.trim()
+  out = stripJaisThinkingTraces(out)
   out = stripQwenThinkingTraces(out)
   out = stripCodeFences(out)
   out = sliceOuterObject(out)

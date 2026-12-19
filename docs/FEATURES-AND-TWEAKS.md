@@ -484,7 +484,7 @@ These were identified in the cross-repo review and confirmed by the 2026-06-28 s
 | Full app | `npm test` / lint / typecheck / build / unpack / clean-machine offline smoke |
 | NassilaT | Contamination; Tier 3 retrieval / gold-excerpt / e2e; separate multimodal Shahid holdout; signed memo |
 
-**Eval gates (NassilaT canonical):** three Tier 3 suites — retrieval, gold-excerpt grounding, e2e product. Quote **≥98%** e2e; report retrieval separately; bar **false-supported** and **false-contradicted**; score **claim verdicts** separately from finding-pill color. Aug 27 field-audit sidecar is **diagnostic-only**, not the 100-doc product gate. Shahid: pilot → lock bars → frozen multimodal holdout. See [`PHASE3_TIER3_GROUNDWORK.md`](../../NassilaT/training/PHASE3_TIER3_GROUNDWORK.md), [`TIER3_EVAL_SUITES.md`](../../NassilaT/training/TIER3_EVAL_SUITES.md), [`EVAL_GONOGO.md`](../../NassilaT/training/EVAL_GONOGO.md). **Operator runbooks:** [`2.0_OPERATOR_INDEX.md`](../../NassilaT/training/2.0_OPERATOR_INDEX.md).
+**Eval gates (NassilaT canonical):** three Tier 3 suites — retrieval, gold-excerpt grounding, e2e product. Quote **≥98%** e2e; report retrieval separately; bar **false-supported** and **false-contradicted**; score **claim verdicts** separately from finding-pill color. Aug 27 field-audit sidecar is **diagnostic-only**, not the 100-doc product gate. Shahid: pilot → lock bars → frozen multimodal holdout. See archived `training/archive/legacy_docs/{PHASE3_TIER3_GROUNDWORK,TIER3_EVAL_SUITES,EVAL_GONOGO,2.0_OPERATOR_INDEX}.md`.
 
 #### GO / NO-GO owners
 

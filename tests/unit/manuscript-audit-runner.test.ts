@@ -44,8 +44,8 @@ function request(runId: string): ManuscriptAuditStartRequest {
     template: { selectedId: 'none', strict: false, templates: [] },
     llm: {
       enabled: false,
-      presetId: 'lmstudio',
-      baseUrl: 'http://localhost:1234',
+      presetId: 'llamacpp',
+      baseUrl: 'http://localhost:8080',
       model: 'test'
     },
     unpaywallEmail: ''
@@ -135,7 +135,7 @@ describe('manuscript audit runner', () => {
       enabled: false,
       modelId: 'test',
       checkpoint: 'test',
-      runner: 'lmstudio'
+      runner: 'llamacpp'
     })
     expect(
       findingEvents

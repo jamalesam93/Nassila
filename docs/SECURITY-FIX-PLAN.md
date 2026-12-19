@@ -41,7 +41,7 @@ Remediation plan for **Critical** and **High** findings from the June 2026 codeb
    - Reject private RFC1918, link-local, metadata hosts, credentials in URL, non-http(s) schemes.
    - Normalize trailing slashes before building `/v1/chat/completions`.
 
-2. In `ipc-llm.ts`, validate `config.baseUrl` before `fetch`. Pass `allowLocalhost: true` only when hostname is localhost (local LM Studio/Ollama/vLLM).
+2. In `ipc-llm.ts`, validate `config.baseUrl` before `fetch`. Pass `allowLocalhost: true` only when hostname is localhost (local `llama.cpp` / `vLLM`).
 
 3. Optionally accept `presetId` in the IPC payload so main can enforce “cloud preset → HTTPS allowlist” (`openrouter.ai`, `api.openai.com`, etc.) without trusting renderer URL alone.
 
@@ -50,11 +50,11 @@ Remediation plan for **Critical** and **High** findings from the June 2026 codeb
 **Tests:**
 - `tests/unit/network-http.test.ts` — extend with LLM base URL cases.
 - New `tests/unit/ipc-llm-url.test.ts` — pure validation function tests (no Electron boot).
-- Cases: `http://localhost:1234` ✓, `http://169.254.169.254` ✗, `http://192.168.1.1:1234` ✗, `https://api.openai.com` ✓, `http://evil.com` ✗ for cloud path.
+- Cases: `http://localhost:8080` ✓, `http://169.254.169.254` ✗, `http://192.168.1.1:8080` ✗, `https://api.openai.com` ✓, `http://evil.com` ✗ for cloud path.
 
 **Acceptance criteria:**
 - [ ] No `llm:chat` request leaves main without URL policy check.
-- [ ] Local presets (LM Studio, Ollama, vLLM) still work on Windows dev.
+- [ ] Local presets (`llama.cpp`, `vLLM`) still work on Windows dev.
 - [ ] Unit tests cover allow/deny matrix.
 
 ---

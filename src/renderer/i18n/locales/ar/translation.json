@@ -128,15 +128,13 @@
       "groupLocal": "محلي",
       "groupCloud": "سحابي",
       "provider": {
-        "lmstudio": "LM Studio",
-        "ollama": "Ollama",
+        "llamacpp": "llama.cpp",
         "vllm": "vLLM",
         "custom": "خادم مخصّص",
         "cloud": "واجهة API سحابية"
       },
       "runnerHint": {
-        "lmstudio": "شغّل الخادم المحلي في LM Studio. ناسيلا تستدعي /v1/chat/completions على عنوان الخادم الأساسي لديك.",
-        "ollama": "حمّل ملف GGUF لنموذج سند من ناسيلا في Ollama. يجب أن يطابق معرّف النموذج ما يظهر في الأمر ollama list.",
+        "llamacpp": "شغّل الخادم المحلي في تطبيق llama.cpp لسطح المكتب (أو عبر llama-server). تستدعي ناسيلا /v1/chat/completions على عنوان الخادم الأساسي لديك.",
         "vllm": "وجّه التطبيق إلى خادمك المتوافق مع OpenAI، وطابق معرّف النموذج مع ما يعرضه الخادم.",
         "custom": "أي خادم محلي متوافق مع OpenAI. يجب أن يطابق معرّف النموذج ما يعرضه خادمك."
       },
@@ -148,12 +146,12 @@
       "nassilaTierTitle": "نماذج سند من ناسيلا",
       "tierLabel": "مستوى النموذج",
       "tier": {
-        "9b": "سند (9B FT-6)"
+        "7b": "سند (7B FT-7L)"
       },
       "showAdvanced": "إعدادات خادم متقدمة…",
       "hideAdvanced": "إخفاء الإعدادات المتقدمة",
       "endpointLabel": "عنوان الخادم الأساسي",
-      "endpointPlaceholder": "https://api.example.com أو http://localhost:1234",
+      "endpointPlaceholder": "https://api.example.com أو http://localhost:8080",
       "modelLabel": "النموذج",
       "modelPlaceholder": "معرّف النموذج كما يعرضه المشغّل",
       "endpointRequired": "عنوان الخادم الأساسي مطلوب",
@@ -208,39 +206,13 @@
     "subtitle": "يتحقق سند من مقاطع المخطوطة مقابل مقتطفات المصدر عبر نموذج محلي تشغّله أنت. الدليل الكامل أدناه.",
     "modelsTitle": "تنزيل النماذج",
     "models": {
-      "9b": "سند 9B — nassila-sanad-9b (9B FT-6، نص كامل)"
-    },
-    "runnersTitle": "اختر مشغّلًا",
-    "recommended": "موصى به",
-    "runners": {
-      "lmstudio": {
-        "title": "LM Studio",
-        "link": "lmstudio.ai",
-        "step1": "حمّل ملف GGUF لنموذج سند من Hugging Face (الروابط أعلاه).",
-        "step2": "حمّل النموذج في LM Studio وشغّل الخادم المحلي.",
-        "step3": "في ناسيلا: عنوان الخادم الأساسي {{url}}، ومعرّف النموذج {{model}} (أو ما يظهر في LM Studio)."
-      },
-      "ollama": {
-        "title": "Ollama",
-        "link": "ollama.com",
-        "hfPullHint": "تنزيل النموذج مباشرة من Hugging Face:",
-        "modelIdHint": "استخدم اسم النموذج من ollama list في حقل النموذج في ناسيلا.",
-        "modelfileHint": "لديك ملف .gguf على القرص؟ أنشئ Modelfile بـ FROM ./your-file.gguf ثم ollama create."
-      },
-      "vllm": {
-        "title": "vLLM / llama.cpp",
-        "link": "وثائق vLLM",
-        "step1": "شغّل ملف GGUF لنموذج سند عبر خادم متوافق مع OpenAI (مثل {{model}}).",
-        "step2": "وجّه ناسيلا إلى عنوان الخادم ومعرّف النموذج الذي يعرضه."
-      }
+      "7b": "سند 7B — nassila-sanad-7b (7B FT-7L، العربية والإنجليزية، يُوصى بـ Q6_K)"
     },
     "privacy": "يُرسل نص المقطع فقط إلى عنوان الخادم الذي تضبطه — وليس إلى ناسيلا.",
     "dontShowAgain": "لا تُظهر هذا مجددًا",
     "openSettings": "فتح إعدادات توثيق سند",
     "close": "إغلاق",
-    "fullGuide": "دليل الإعداد الكامل",
-    "copyCommand": "نسخ",
-    "copied": "تم النسخ"
+    "fullGuide": "دليل الإعداد الكامل"
   },
   "notifications": {
     "settingsTitle": "الإشعارات",
@@ -341,7 +313,7 @@
     "emptyManuscriptHint": "الصق نصًا أو استورد ملف DOCX/PDF من شريط الأدوات (قائمة «ملف» أو Ctrl+I). ويمكنك سحب ملف المخطوطة وإفلاته هنا إن وفّر التطبيق مساره.",
     "emptyManuscriptImport": "استيراد…",
     "resultsCleanHint": "لم تُرصد أي ملاحظات في الاستشهادات المربوطة. ومع ذلك راجع شارات النزاهة وبنود قائمة التحقق سريعًا قبل التسليم.",
-    "llmDisclaimer": "عند التفعيل تُرسل مقاطع توثيق الادعاءات إلى نقطة اتصال النموذج اللغوي التي اخترتها فقط. راجع سياسة الاحتفاظ بالبيانات لدى المزوّد، وفضّل الحلول المحلية (مثل Ollama على الجهاز) للمخطوطات الحساسة.",
+    "llmDisclaimer": "عند التفعيل، تُرسل مقتطفات توثيق الادعاءات إلى عنوان الخادم الذي اخترته فقط. تحقق مما يحتفظ به المزوّد في سياسة الاحتفاظ بالبيانات لديه، وفضّل الحلول المحلية (مثل llama.cpp على الجهاز) للمخطوطات الحساسة.",
     "acknowledgeAction": "تم الاطلاع",
     "ignoreAction": "تجاهل لهذه الجلسة",
     "editorPlaceholder": "الصق نص المخطوطة (مع قائمة المراجع)، أو استخدم «استيراد» لفتح ملف DOCX أو PDF…",
@@ -361,7 +333,7 @@
     "keyStateEmpty": "مفتاح API: غير محفوظ",
     "apiKeyField": "مفتاح API أو قيمة بديلة للخادم المحلي",
     "apiKeyPlaceholder": "الصق مفتاح API الخاص بالمزوّد (10 أحرف على الأقل خارج الخادم المحلي)",
-    "apiKeyPlaceholderLocal": "أي قيمة غير فارغة (يقبل Ollama والخوادم المحلية عادةً مفتاحًا بديلًا قصيرًا)",
+    "apiKeyPlaceholderLocal": "أي قيمة غير فارغة (يقبل llama.cpp والخوادم المحلية عادةً مفتاحًا بديلًا قصيرًا)",
     "saveKey": "حفظ المفتاح",
     "clearKey": "محو المفتاح",
     "testConnection": "اختبار النموذج اللغوي",
@@ -752,7 +724,7 @@
     "openIssuesInRaqim": "عرض المشكلات في رقيم"
   },
   "sanad": {
-    "intro": "الصق مقطعاً من المخطوطة ومقتطفاً من المصدر (ملخص أو فقرة). يتحقق سند من دعم الادعاءات عبر نموذج LM Studio المحلي.",
+    "intro": "الصق مقطعًا من المخطوطة ومقتطفًا من المصدر (ملخصًا أو فقرة). يتحقق سند من دعم الادعاءات عبر نموذج llama.cpp المحلي.",
     "passageLabel": "المقطع (نصك)",
     "passagePlaceholder": "مثال: أفاد سميث وآخرون بانخفاض 42٪ في الوفيات…",
     "excerptLabel": "مقتطف المصدر",
@@ -762,7 +734,7 @@
     "llmEnabled": "تفعيل توثيق سند",
     "openSettings": "الإعدادات…",
     "tier": {
-      "9b": "سند (9B FT-6)"
+      "7b": "سند (7B FT-7L)"
     },
     "tier2LimitNote": "المستوى 2: توثيق بالمقتطف فقط. أدلة النص الكامل والجداول تتطلب المستوى 3 (مصدر، شاهد).",
     "run": "تشغيل التوثيق",
@@ -806,7 +778,7 @@
     "sanadBar": {
       "grounding": "توثيق سند",
       "tier": {
-        "9b": "9B"
+        "7b": "7B"
       },
       "statusOn": "مفعّل",
       "statusOff": "معطّل",

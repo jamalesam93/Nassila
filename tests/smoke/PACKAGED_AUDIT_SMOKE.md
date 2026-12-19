@@ -7,7 +7,7 @@ Production renderer CSP sets `connect-src 'self'`. Manuscript L1/L2 run in main 
 
 ## Sign-off for 1.3.0
 
-See [`PACKAGED_SMOKE_SIGNOFF_1.3.0.md`](./PACKAGED_SMOKE_SIGNOFF_1.3.0.md) for packaging results and the GUI checklist.
+See [`PACKAGED_SMOKE_SIGNOFF_1.3.0.md`](../../docs/archive/PACKAGED_SMOKE_SIGNOFF_1.3.0.md) for packaging results and the GUI checklist.
 
 | Field | Value |
 |-------|-------|

@@ -190,7 +190,7 @@ export default function LocalModelsSettings() {
 
       if (!llmBaseUrl.trim()) {
 
-        setLlmBaseUrl(defaultBaseUrlForPreset(llmPresetId) || defaultBaseUrlForPreset('lmstudio'))
+        setLlmBaseUrl(defaultBaseUrlForPreset(llmPresetId) || defaultBaseUrlForPreset('llamacpp'))
 
       }
 
@@ -458,7 +458,7 @@ export default function LocalModelsSettings() {
 
           <div className="mt-2 flex flex-wrap gap-2">
 
-            {(['9b'] as const).map((id) => {
+            {(['7b'] as const).map((id) => {
 
               const active = tier === id && isNassilaSanadModel(llmModel)
 

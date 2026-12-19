@@ -11,25 +11,25 @@ Import or paste your bibliography, fix common errors, verify rows against Crossr
 
 | | |
 |---|---|
-| **Download (Windows)** | [**v2.1.2**](https://github.com/jamalesam93/Nassila/releases/tag/v2.1.2) · [Latest release](https://github.com/jamalesam93/Nassila/releases/latest) |
-| **Sanad model (HF)** | [`nassila-sanad-9b`](https://huggingface.co/QinEmPeRoR93/nassila-sanad-9b) (**FT-6** / v119 — sole tier; 6 default + 6 MTP GGUFs) — setup on the [website](https://nassila-web.vercel.app/en/docs/manuscript) |
+| **Download (Windows)** | [**v2.2.0**](https://github.com/jamalesam93/Nassila/releases/tag/v2.2.0) · [Latest release](https://github.com/jamalesam93/Nassila/releases/latest) |
+| **Sanad model (HF)** | [`nassila-sanad-7b`](https://huggingface.co/QinEmPeRoR93/nassila-sanad-7b) (**FT-7L** / v131 — sole tier, bilingual EN + AR; `Q6_K` recommended default, `Q5_K_M` 8 GB VRAM) — setup on the [website](https://nassila-web.vercel.app/en/docs/sanad-setup) |
 | **Website & docs** | [nassila-web.vercel.app](https://nassila-web.vercel.app) — [How-to](https://nassila-web.vercel.app/en/docs/how-to) · [User guide](https://nassila-web.vercel.app/en/docs/user-guide) · [Changelog](https://nassila-web.vercel.app/en/changelog) |
 | **Documentation (repo)** | [How-to guide](docs/HOW_TO_GUIDE.md) · [User guide](docs/USER_GUIDE.md) · [Brand](docs/BRAND.md) · [Changelog](CHANGELOG.md) |
 | **License** | [MIT](LICENSE) |
 
-> End users: install from **Releases** ([**v2.1.2**](https://github.com/jamalesam93/Nassila/releases/tag/v2.1.2)) or visit the [**website**](https://nassila-web.vercel.app). Developers: clone this repo and see [Getting started](#getting-started).
+> End users: install from **Releases** ([**v2.2.0**](https://github.com/jamalesam93/Nassila/releases/tag/v2.2.0)) or visit the [**website**](https://nassila-web.vercel.app). Developers: clone this repo and see [Getting started](#getting-started).
 
 The name **Nassila** is coined, inspired by the idea of a **sanad** (سند): a clear chain from what you write to where it came from.
 
-## What's new in v2.1.2 — Arabic localization & security hardening
+## What's new in v2.2.0 — Sanad Arabic
 
-- **Arabic localization & CLDR pluralization:** Comprehensive copy audit across all views and native menus. Replaced English calques with standard academic terminology (e.g. predatory journals as `دوريات ومجلات وهمية / افتراسية`), and added full 6-form CLDR pluralization rules (`zero`, `one`, `two`, `few`, `many`, `other`) for citations and issues.
-- **Security hardening & 0 vulnerabilities:** Upgraded Electron to `^42.11.16` (`42.11.18`, eliminating all 14 active CVE advisories), upgraded PDF.js to `^6.2.108` (`6.4.299`), pinned `onnxruntime-node@1.29.0`, and refreshed transitive packages. `npm audit` reports 0 vulnerabilities.
-- **PDF.js worker leak prevention:** Systematically wrapped all PDF extraction and OCR document loading tasks with `loadingTask.destroy()` in `finally` cleanup blocks.
-- **Zero-dependency icon generator:** Removed `to-ico` and eliminated 85 legacy transitive packages in favor of an inline DIB stream encoder producing a bit-for-bit identical icon.
-- **Arabic OCR & L3:** Scanned Arabic PDFs continue to use in-app Indra when weights are downloaded (with packaged Paddle fallback). Sanad Arabic (**2.2.0**) stays paused for budget.
+- **Bilingual English & Arabic L3 grounding (`nassila-sanad-7b`, FT-7L / v131):** Sole active Sanad tier on `Jais-3-7B`, superseding English-only `nassila-sanad-9b` (FT-6). **`Q6_K`** (~7.4 GB) is the recommended default, **`Q5_K_M`** (~6.5 GB) is the safe 8 GB VRAM tier, **`Q4_K_M`** (~5.6 GB) is a compact fallback with reduced Arabic precision, and **`Q3_K_M`** is excluded.
+- **`llama.cpp` desktop & server runner (`http://localhost:8080`):** Replaced legacy LM Studio and Ollama presets with `llama.cpp` (`>= b13432` for `k2-horizon` support) alongside `vLLM`, `Cloud API`, and `Custom`. Saved legacy configs migrate automatically to `llama.cpp` on startup.
+- **Jais-3 `<ifm|think>` repair & token budget:** Strips Jais-3 thinking blocks before JSON parsing and raises the `sanad7b` completion budget to `max_tokens: 2048`.
+- **Arabic-Indic numeral & Path B rubric parity:** Folds Arabic-Indic (`٠–٩`) and Eastern Arabic-Indic (`۰–۹`) digits before citation stripping and numeric contradiction checks (`8` vs `٨` is no longer a conflict), paired with one-clause-per-claim grounding parity.
+- **Arabic UI polish:** Audited and refined Sanad setup and local-model Arabic copy and cleaned up 18 dead localization keys.
 
-Earlier releases: [CHANGELOG.md](CHANGELOG.md) · [v2.1.2 release](https://github.com/jamalesam93/Nassila/releases/tag/v2.1.2).
+Earlier releases: [CHANGELOG.md](CHANGELOG.md) · [v2.2.0 release](https://github.com/jamalesam93/Nassila/releases/tag/v2.2.0).
 
 ## Who is this for?
 
@@ -57,7 +57,7 @@ Earlier releases: [CHANGELOG.md](CHANGELOG.md) · [v2.1.2 release](https://githu
 | Resolution | DOI, ISBN, PMID, URL → Crossref, PubMed, Open Library |
 | Verification | Unified L1+L2 registry check (main-process IPC in packaged app), up to 200 rows per run |
 | Integrity | Predatory/suspicious journal flags, duplicate groups with merge |
-| Manuscript | Ouroboros loop: L1/L2 verify + bibliography dedupe, OA source fetch, per-source PDF attach or folder-scan attach with review, targeted re-audit, optional Sanad L3 ([HF model](https://huggingface.co/QinEmPeRoR93/nassila-sanad-9b)) |
+| Manuscript | Ouroboros loop: L1/L2 verify + bibliography dedupe, OA source fetch, per-source PDF attach or folder-scan attach with review, targeted re-audit, optional bilingual EN + AR Sanad L3 ([HF model](https://huggingface.co/QinEmPeRoR93/nassila-sanad-7b)) |
 | Output | CSL formatting, undo/redo, dark/light mode, EN/AR UI |
 
 ## Getting started

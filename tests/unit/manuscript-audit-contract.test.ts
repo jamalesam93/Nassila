@@ -16,9 +16,9 @@ const validRequest = {
   template: { selectedId: 'imrad', strict: false, templates: [] },
   llm: {
     enabled: true,
-    presetId: 'lmstudio',
-    baseUrl: 'http://localhost:1234',
-    model: 'nassila-sanad-9b'
+    presetId: 'llamacpp',
+    baseUrl: 'http://localhost:8080',
+    model: 'nassila-sanad-7b'
   },
   unpaywallEmail: ''
 }
