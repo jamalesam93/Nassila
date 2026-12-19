@@ -2,6 +2,12 @@
 
 All notable changes to **Nassila** are documented here.
 
+## [Unreleased]
+
+### Changed
+
+- **License changed from MIT to MITNC-1.0 (`LicenseRef-MITNC-1.0`).** Nassila is now source-available under the MIT + No Claude License: MIT-style terms for everyone except Anthropic, PBC. Copies obtained under MIT keep their MIT rights.
+
 ## [2.2.0] — 2026-12-19 · Sanad Arabic
 
 App version **2.2.0**. Ships bilingual English & Arabic L3 passage grounding powered by **`nassila-sanad-7b`** (**FT-7L / v131** on `inception42/Jais-3-7B`, published on Hugging Face), migrates the local LLM runner contract to **`llama.cpp` (`http://localhost:8080`)**, adds Jais `<ifm|think>` JSON repair and Path B grounding rubric parity (including Arabic-Indic numeral folding), and refines Arabic UI copy. Cut the Windows installer with `npm run build:win` when publishing the GitHub release.

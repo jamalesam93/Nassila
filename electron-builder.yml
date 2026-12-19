@@ -83,6 +83,8 @@ extraResources:
     to: app-icon.ico
   - from: build/icon.png
     to: app-icon.png
+  - from: LICENSE
+    to: LICENSE
 win:
   target:
     - target: nsis
@@ -95,6 +97,7 @@ win:
   # Stamping only after a one-shot --win nsis leaves the installer with Electron branding.
   signAndEditExecutable: false
 nsis:
+  license: license.txt
   oneClick: false
   allowToChangeInstallationDirectory: true
   allowElevation: true
