@@ -109,4 +109,4 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 /** Canonical website docs base (locale path appended by callers). */
 export const NASSILA_WEBSITE_DOCS_BASE = 'https://nassila-web.vercel.app'
-export const NASSILA_GITHUB_ISSUES = 'https://github.com/jamalesam93/Nassila/issues'
+export const NASSILA_GITHUB_ISSUES = 'https://github.com/gsakkaf93/Nassila/issues'

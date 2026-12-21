@@ -1,12 +1,12 @@
 # Training — lives in NassilaT
 
-**All QLoRA training, corpus generation, Vast pipelines, eval harnesses, and model cards live in the [NassilaT](https://github.com/jamalesam93/NassilaT) repository**, not in this app repo.
+**All QLoRA training, corpus generation, Vast pipelines, eval harnesses, and model cards live in the [NassilaT](https://github.com/gsakkaf93/NassilaT) repository**, not in this app repo.
 
 This repo (**Nassila**) owns the Electron app, citation engine, JSON repair guardrails, and `llama.cpp` integration hooks. When a worker facet passes eval gates in NassilaT, merge the adapter/GGUF and align prompts here (`src/engine/manuscript/grounding-llm.ts`, etc.).
 
 **Agent entry:** [`OUROBOROS_CONTEXT.md`](./OUROBOROS_CONTEXT.md)
 
-**Current training arc:** 7B **FT-7L (`v131`) SIGNED GO & PUBLISHED** (2026-12-18) — `nassila-sanad-7b` on `inception42/Jais-3-7B` (QLoRA, **v131** bilingual EN + AR) — **sole active Sanad tier** on Hugging Face (`BF16`, `Q8_0`, `Q6_K` [recommended default], `Q5_K_M` [8 GB safe], `Q4_K_M` [compact w/ AR caveat]; `Q3_K_M` excluded; plus `nassila-sanad-7b-unquant`). Legacy English-only **9B FT-6 (`v119`)** superseded; S15 (4B) and S14 (12B) retired. See NassilaT [`training/OUROBOROS_OPERATOR_MAP.md`](https://github.com/jamalesam93/NassilaT/blob/main/training/OUROBOROS_OPERATOR_MAP.md) and [`training/EVAL_GONOGO_FT7_MEMO.md`](https://github.com/jamalesam93/NassilaT/blob/main/training/EVAL_GONOGO_FT7_MEMO.md) §8.27–§8.28.
+**Current training arc:** 7B **FT-7L (`v131`) SIGNED GO & PUBLISHED** (2026-12-18) — `nassila-sanad-7b` on `inception42/Jais-3-7B` (QLoRA, **v131** bilingual EN + AR) — **sole active Sanad tier** on Hugging Face (`BF16`, `Q8_0`, `Q6_K` [recommended default], `Q5_K_M` [8 GB safe], `Q4_K_M` [compact w/ AR caveat]; `Q3_K_M` excluded; plus `nassila-sanad-7b-unquant`). Legacy English-only **9B FT-6 (`v119`)** superseded; S15 (4B) and S14 (12B) retired. See NassilaT [`training/OUROBOROS_OPERATOR_MAP.md`](https://github.com/gsakkaf93/NassilaT/blob/main/training/OUROBOROS_OPERATOR_MAP.md) and [`training/EVAL_GONOGO_FT7_MEMO.md`](https://github.com/gsakkaf93/NassilaT/blob/main/training/EVAL_GONOGO_FT7_MEMO.md) §8.27–§8.28.
 
 ---
 
@@ -55,7 +55,7 @@ E:/Cursor Projects/
 | Diagnosis themes | `nassila_training_diagnosis.md` |
 | Archive (v1.4–v1.13) | `training/archive/` |
 
-GitHub: [github.com/jamalesam93/NassilaT/tree/main/training](https://github.com/jamalesam93/NassilaT/tree/main/training)
+GitHub: [github.com/gsakkaf93/NassilaT/tree/main/training](https://github.com/gsakkaf93/NassilaT/tree/main/training)
 
 ---
 

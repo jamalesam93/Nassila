@@ -33,7 +33,7 @@ When the user asks to **update docs**, **announce a release**, or change **user-
 
 | Topic | Canonical (start here) | Also update |
 |-------|----------------------|-------------|
-| Shipped app version / changelog | `CHANGELOG.md` | `README.md`, `nassila-web/content/changelog/{en,ar}.md` ([SOP](https://github.com/jamalesam93/nassila-web/blob/main/docs/CHANGELOG_SYNC_SOP.md)) |
+| Shipped app version / changelog | `CHANGELOG.md` | `README.md`, `nassila-web/content/changelog/{en,ar}.md` ([SOP](https://github.com/gsakkaf93/nassila-web/blob/main/docs/CHANGELOG_SYNC_SOP.md)) |
 | Release train / roadmap | `docs/Nassila-Ouroboros-Future.md` §5 | `STATE.md`, `docs/FEATURES-AND-TWEAKS.md`, `NassilaT/training/OUROBOROS_OPERATOR_MAP.md`, `nassila-web/lib/release-train.ts`, `nassila-web/content/docs/{en,ar}/roadmap.mdx` |
 | Sanad model tier / Hub | `NassilaT/training/OUROBOROS_OPERATOR_MAP.md` | UI i18n + `llm-presets`, `docs/TRAINING.md`, nassila-web sanad/local-models docs, `NassilaT/training/hf_readmes/` |
 | User-facing how-to | `docs/HOW_TO_GUIDE.md`, `docs/USER_GUIDE.md` | Matching `nassila-web/content/docs/{en,ar}/*.mdx` |
@@ -108,11 +108,11 @@ Build output: `out/` (electron-vite), `dist/` (installers). Do not edit generate
 
 - **Ouroboros, not Hydra** — one manuscript audit loop (upload → sources → audit → explain → export). Workers are **stages**, not seven peer destinations. Read [`docs/PRODUCT.md`](docs/PRODUCT.md) before any UI work. The current seven-item worker nav is **transitional scaffolding**, not end-state IA.
 - **Shipping UI:** [`OuroborosLoopWorkspace`](src/renderer/components/loop/OuroborosLoopWorkspace.tsx) mounts when `appSurface === 'loop'` (default) in [`WorkerShell`](src/renderer/components/workers/WorkerShell.tsx). **Bibliography** mode (`appSurface === 'bibliography'`) is [`RaqimWorkspace`](src/renderer/components/workers/RaqimWorkspace.tsx).
-- **Ouroboros** ([`docs/OUROBOROS.md`](docs/OUROBOROS.md), agent brief [`docs/OUROBOROS_CONTEXT.md`](docs/OUROBOROS_CONTEXT.md)): seven workers as loop stages and code modules. **Sanad** `nassila-sanad-7b` **FT-7L** (`inception42/Jais-3-7B`, `v131`, English & Arabic — SIGNED GO & published on Hugging Face, `Q6_K` recommended default / `Q5_K_M` 8 GB VRAM); legacy English-only `nassila-sanad-9b` FT-6 (`v119`) superseded; `nassila-sanad-4b` S15 / `nassila-sanad-12b` S14 retired (abstract-era) — NassilaT [`OUROBOROS_OPERATOR_MAP.md`](https://github.com/jamalesam93/NassilaT/blob/main/training/OUROBOROS_OPERATOR_MAP.md) (app release train + FEATURES backlog in § G). Task ids: [`src/shared/nassila-agent-tasks.ts`](src/shared/nassila-agent-tasks.ts). **Training:** [`docs/TRAINING.md`](docs/TRAINING.md) → NassilaT.
+- **Ouroboros** ([`docs/OUROBOROS.md`](docs/OUROBOROS.md), agent brief [`docs/OUROBOROS_CONTEXT.md`](docs/OUROBOROS_CONTEXT.md)): seven workers as loop stages and code modules. **Sanad** `nassila-sanad-7b` **FT-7L** (`inception42/Jais-3-7B`, `v131`, English & Arabic — SIGNED GO & published on Hugging Face, `Q6_K` recommended default / `Q5_K_M` 8 GB VRAM); legacy English-only `nassila-sanad-9b` FT-6 (`v119`) superseded; `nassila-sanad-4b` S15 / `nassila-sanad-12b` S14 retired (abstract-era) — NassilaT [`OUROBOROS_OPERATOR_MAP.md`](https://github.com/gsakkaf93/NassilaT/blob/main/training/OUROBOROS_OPERATOR_MAP.md) (app release train + FEATURES backlog in § G). Task ids: [`src/shared/nassila-agent-tasks.ts`](src/shared/nassila-agent-tasks.ts). **Training:** [`docs/TRAINING.md`](docs/TRAINING.md) → NassilaT.
 - **Impeccable UI rule** — before renderer/UI changes, read [`docs/DESIGN.md`](docs/DESIGN.md) § Impeccable discipline. Reject AI-template tells: purple gradients, nested cards, Inter-only typography, identical card grids, gray-on-tinted muted text, hero metrics, decorative glass, fake progress on stubs.
 - Engine code under `src/engine/manuscript/` (grounding JSON, PDF extract, segments, verify) backs the loop; security controls SEC-01–06 apply to network + LLM paths in production.
 - Grounding schema and parsing: [`grounding-llm.ts`](src/engine/manuscript/grounding-llm.ts), [`grounding-json-repair.ts`](src/engine/manuscript/grounding-json-repair.ts).
-- Training pack: [`docs/TRAINING.md`](docs/TRAINING.md) → [NassilaT](https://github.com/jamalesam93/NassilaT).
+- Training pack: [`docs/TRAINING.md`](docs/TRAINING.md) → [NassilaT](https://github.com/gsakkaf93/NassilaT).
 
 ## Dev environment
 

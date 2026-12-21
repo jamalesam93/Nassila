@@ -1,6 +1,6 @@
 # Features & Tweaks — Nassila app
 
-**Status:** 2026-10-27 — **2.1.2 Arabic localization & security hardening shipped** (comprehensive Arabic audit, CLDR 6-form plurals, 0 dependency vulnerabilities, Electron 42, PDF.js 6). Next cut **2.2.0 Sanad Arabic** is **still open** (FT-7 through FT-7e NO-GO; FT-7e v124 seed-42 read unsigned, NassilaT memo §8.10). Next is FT-7f, not another rule-built train file. Companion to NassilaT [`OUROBOROS_OPERATOR_MAP.md`](../../NassilaT/training/OUROBOROS_OPERATOR_MAP.md) and the [website docs](https://nassila-web.vercel.app/en/docs/sanad-setup) (now canonical). Scope is the **desktop app** ([Nassila](https://github.com/jamalesam93/Nassila)). Items are grouped by priority and each has an effort, a blast radius, and acceptance checks so they can be picked off independently.
+**Status:** 2026-10-27 — **2.1.2 Arabic localization & security hardening shipped** (comprehensive Arabic audit, CLDR 6-form plurals, 0 dependency vulnerabilities, Electron 42, PDF.js 6). Next cut **2.2.0 Sanad Arabic** is **still open** (FT-7 through FT-7e NO-GO; FT-7e v124 seed-42 read unsigned, NassilaT memo §8.10). Next is FT-7f, not another rule-built train file. Companion to NassilaT [`OUROBOROS_OPERATOR_MAP.md`](../../NassilaT/training/OUROBOROS_OPERATOR_MAP.md) and the [website docs](https://nassila-web.vercel.app/en/docs/sanad-setup) (now canonical). Scope is the **desktop app** ([Nassila](https://github.com/gsakkaf93/Nassila)). Items are grouped by priority and each has an effort, a blast radius, and acceptance checks so they can be picked off independently.
 
 > **Version streams:** App releases (**Nassila 2.1.2** shipped; next planned cut **2.2.0 Sanad Arabic** paused for budget) and Sanad checkpoints **SNN** / **FT-N** (**9B FT-6/v119** sole published Hub tier until FT-7 GO; 4B S15 / 12B S14 retired) are independent — see NassilaT [`OUROBOROS_OPERATOR_MAP.md`](../../NassilaT/training/OUROBOROS_OPERATOR_MAP.md) § App release train.
 
@@ -528,7 +528,7 @@ These were identified in the cross-repo review and confirmed by the 2026-06-28 s
 
 ### 12. Public Sanad metrics on the website `local-models` page (cross-repo, optional)
 
-The HF model cards already publish `89.27% / 92.98% / 3.81%` (E4B) and `90.43% / 100% / 2.86%` (12B). These are **not** red-lined — they're on the public HF cards. A small "Validation" table on [`nassila-web`](https://github.com/jamalesam93/nassila-web)'s `local-models` page builds trust and stays within the site's own honesty rules. Optional — the page is honest without it. **Repo:** `nassila-web`, not the app.
+The HF model cards already publish `89.27% / 92.98% / 3.81%` (E4B) and `90.43% / 100% / 2.86%` (12B). These are **not** red-lined — they're on the public HF cards. A small "Validation" table on [`nassila-web`](https://github.com/gsakkaf93/nassila-web)'s `local-models` page builds trust and stays within the site's own honesty rules. Optional — the page is honest without it. **Repo:** `nassila-web`, not the app.
 
 ### 15. Header chrome — drop redundant product wordmark
 

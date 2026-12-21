@@ -1,6 +1,6 @@
 # Nassila Windows installers (v1.1.0 – v2.1.2)
 
-Built on this machine for [GitHub Releases](https://github.com/jamalesam93/Nassila/releases).
+Built on this machine for [GitHub Releases](https://github.com/gsakkaf93/Nassila/releases).
 
 | Version | Codename | Installer | Release notes |
 |---------|----------|-----------|---------------|

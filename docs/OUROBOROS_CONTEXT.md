@@ -17,8 +17,8 @@
 
 | Repo | Role | GitHub |
 |------|------|--------|
-| **Nassila** | App, engine, guardrails, eval hooks | `jamalesam93/Nassila` |
-| **NassilaT** | QLoRA train, corpus, eval, reports | `jamalesam93/NassilaT` |
+| **Nassila** | App, engine, guardrails, eval hooks | `gsakkaf93/Nassila` |
+| **NassilaT** | QLoRA train, corpus, eval, reports | `gsakkaf93/NassilaT` |
 
 ## 2. Workers = loop stages (two layers each)
 
@@ -166,7 +166,7 @@ Full matrix: NassilaT `training/reports/holdout_failure_matrix.md`
 
 ## 9. Diagnosis themes
 
-Source: [NassilaT `nassila_training_diagnosis.md`](https://github.com/jamalesam93/NassilaT/blob/main/nassila_training_diagnosis.md)
+Source: [NassilaT `nassila_training_diagnosis.md`](https://github.com/gsakkaf93/NassilaT/blob/main/nassila_training_diagnosis.md)
 
 - **Whack-a-mole** across v1.0–v1.3
 - **v1.3 root cause:** mixed JSON schemas (`rationale` last vs `hasNumericClaim` last)
@@ -175,7 +175,7 @@ Source: [NassilaT `nassila_training_diagnosis.md`](https://github.com/jamalesam9
 
 ## 10. Eval protocol (go/no-go)
 
-**Canonical source for all repos.** NassilaT [`EVALUATION_GUIDE.md`](https://github.com/jamalesam93/NassilaT/blob/main/training/EVALUATION_GUIDE.md) and [`EVAL_GONOGO.md`](https://github.com/jamalesam93/NassilaT/blob/main/training/EVAL_GONOGO.md) reference this section only.
+**Canonical source for all repos.** NassilaT [`EVALUATION_GUIDE.md`](https://github.com/gsakkaf93/NassilaT/blob/main/training/EVALUATION_GUIDE.md) and [`EVAL_GONOGO.md`](https://github.com/gsakkaf93/NassilaT/blob/main/training/EVAL_GONOGO.md) reference this section only.
 
 **Harness:** **115 rows** = legacy core 5 + extended 20 + holdout **90** (hardened; was 45). Build: NassilaT `python scripts/build_hardened_holdout.py` → `data/eval_holdout_90.jsonl`. Legacy 45-row slice kept as `eval_holdout_45.jsonl` for version regression only.
 
@@ -219,26 +219,26 @@ Manual Sanad paste does **not** satisfy Tier 3 product ship; it is a bridge unti
 - **Default tier (now):** `Jais-3-7B` — **`nassila-sanad-7b` FT-7L (`v131`)** (bilingual EN + AR; `Q6_K` recommended default, `Q5_K_M` 8 GB VRAM). Legacy Qwen 3.5 `9B FT-6` superseded; 4B S15 / 12B S14 retired.
 - **Default tier (record):** Qwen 3.5 **4B** Q6_K — **`nassila-sanad-4b` S15** = 94.48% combined expect on `eval_holdout_body_contrastive_frozen_v2` (4.87% false-supported), 4B default-tier **PASS** (Training converged at epoch 1.73, step 193/330: loss 0.3464, token acc 91.90%; training data = same 874-row `l3_grounding_train_v114.jsonl` used for v1.14)
 - **Quality tier:** Gemma 4 **12B** Q6_K — **S14 selected** = 90.43% combined, quote 100%, Tier 2 **PASS** (h-045/h-088 fixed); v1.12 12B = 94.20% higher-combined fallback
-- **v1.13:** **NO-GO** — do not publish ([`OUROBOROS_OPERATOR_MAP.md`](https://github.com/jamalesam93/NassilaT/blob/main/training/OUROBOROS_OPERATOR_MAP.md))
+- **v1.13:** **NO-GO** — do not publish ([`OUROBOROS_OPERATOR_MAP.md`](https://github.com/gsakkaf93/NassilaT/blob/main/training/OUROBOROS_OPERATOR_MAP.md))
 - **Shahid:** bounded table/figure evidence **LIVE in 2.0.0** after multimodal gate PASS (not 12B-required)
 - **v1.11:** trained, **NO-GO** (80.58% regression) — do not publish
-- **v1.12 E4B:** **GO** — archive [`PHASE2_11_V112_WALKTHROUGH.md`](https://github.com/jamalesam93/NassilaT/blob/main/training/archive/PHASE2_11_V112_WALKTHROUGH.md)
-- **v1.12 12B:** **GO** — archive [`PHASE2_12_12B_QUALITY_WALKTHROUGH.md`](https://github.com/jamalesam93/NassilaT/blob/main/training/archive/PHASE2_12_12B_QUALITY_WALKTHROUGH.md)
-- **v1.14 12B:** **GO** — [`PHASE2_14_12B_MULTI_CLAIM_WALKTHROUGH.md`](https://github.com/jamalesam93/NassilaT/blob/main/training/PHASE2_14_12B_MULTI_CLAIM_WALKTHROUGH.md)
+- **v1.12 E4B:** **GO** — archive [`PHASE2_11_V112_WALKTHROUGH.md`](https://github.com/gsakkaf93/NassilaT/blob/main/training/archive/PHASE2_11_V112_WALKTHROUGH.md)
+- **v1.12 12B:** **GO** — archive [`PHASE2_12_12B_QUALITY_WALKTHROUGH.md`](https://github.com/gsakkaf93/NassilaT/blob/main/training/archive/PHASE2_12_12B_QUALITY_WALKTHROUGH.md)
+- **v1.14 12B:** **GO** — [`PHASE2_14_12B_MULTI_CLAIM_WALKTHROUGH.md`](https://github.com/gsakkaf93/NassilaT/blob/main/training/PHASE2_14_12B_MULTI_CLAIM_WALKTHROUGH.md)
 - No Manuscript Audit UI re-enable without explicit request
 
 ## 12. Open (post v1.14 select)
 
 - ~~E4B v1.12 + 12B v1.14 train/eval~~ **Done (GO)**
 - ~~Laptop smoke~~ **Done (PASS, RTX 4060 8 GB, 2026-06-21)**
-- **HF release verify** — [`HF_RELEASE_VERIFY.md`](https://github.com/jamalesam93/NassilaT/blob/main/training/HF_RELEASE_VERIFY.md)
+- **HF release verify** — [`HF_RELEASE_VERIFY.md`](https://github.com/gsakkaf93/NassilaT/blob/main/training/HF_RELEASE_VERIFY.md)
 - Ouroboros loop UI (Nassila `docs/PRODUCT.md`, `docs/DESIGN.md`) — primary IA correction after laptop smoke pass
-- Maktab/Masdar → Tier 3 — [`PHASE3_TIER3_GROUNDWORK.md`](https://github.com/jamalesam93/NassilaT/blob/main/training/PHASE3_TIER3_GROUNDWORK.md)
+- Maktab/Masdar → Tier 3 — [`PHASE3_TIER3_GROUNDWORK.md`](https://github.com/gsakkaf93/NassilaT/blob/main/training/PHASE3_TIER3_GROUNDWORK.md)
 - **S15 shipped** (Qwen 3.5 4B default tier, `nassila-sanad-4b`) — quote validity pending laptop verification
 
 ## 13. NassilaT operator index
 
-Repo: [jamalesam93/NassilaT](https://github.com/jamalesam93/NassilaT). See [`TRAINING.md`](./TRAINING.md).
+Repo: [gsakkaf93/NassilaT](https://github.com/gsakkaf93/NassilaT). See [`TRAINING.md`](./TRAINING.md).
 
 | Need | Path (NassilaT) |
 |------|-----------------|

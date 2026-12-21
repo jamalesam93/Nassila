@@ -73,7 +73,7 @@ Stable **`task`** ids in JSONL and code. Seven workers = seven loop stages / cod
 | `issue_explain` | **Sharh** (شرح) | User-facing explanations | Planned | Fetch / paywall errors |
 
 Constants: [`src/shared/nassila-agent-tasks.ts`](../src/shared/nassila-agent-tasks.ts).  
-Training pack: [`TRAINING.md`](./TRAINING.md) → [NassilaT `training/`](https://github.com/jamalesam93/NassilaT/tree/main/training).
+Training pack: [`TRAINING.md`](./TRAINING.md) → [NassilaT `training/`](https://github.com/gsakkaf93/NassilaT/tree/main/training).
 
 ---
 
@@ -109,7 +109,7 @@ Training pack: [`TRAINING.md`](./TRAINING.md) → [NassilaT `training/`](https:/
 
 **9B (`nassila-sanad-9b`, FT-6 English-only) is superseded; E4B (`nassila-sanad-e4b`, S12), 4B (`nassila-sanad-4b`, S15), and 12B (`nassila-sanad-12b`, S14) are retired** — the app ships `nassila-sanad-7b` (`inception42/Jais-3-7B`, **FT-7L / `v131`** on Hub, bilingual English & Arabic) as the **only** active Sanad model. Recommended `llama.cpp` download: **`Q6_K`** (`6.89 GiB` / `~7.4 GB`); **`Q5_K_M`** (`6.02 GiB`) for 8 GB VRAM; **`Q4_K_M`** compact fallback (reduced Arabic precision); `Q3_K_M` excluded.
 
-Full walkthrough + HF upload: [NassilaT `PHASE2_9_AB_PILOT_WALKTHROUGH.md`](https://github.com/jamalesam93/NassilaT/blob/main/training/PHASE2_9_AB_PILOT_WALKTHROUGH.md).
+Full walkthrough + HF upload: [NassilaT `PHASE2_9_AB_PILOT_WALKTHROUGH.md`](https://github.com/gsakkaf93/NassilaT/blob/main/training/PHASE2_9_AB_PILOT_WALKTHROUGH.md).
 
 ---
 
@@ -215,6 +215,6 @@ Each phase lands green on `npm test` + `npm run lint`.
 |-----|------|
 | [`TRAINING.md`](./TRAINING.md) | **Training redirect** — all corpus/QLoRA/Vast work in NassilaT |
 | [`OUROBOROS_CONTEXT.md`](./OUROBOROS_CONTEXT.md) | **Agent entry point** — workers, tiered ship gates, v1.5 planning |
-| [`training/ROADMAP.md`](https://github.com/jamalesam93/NassilaT/blob/main/training/ROADMAP.md) | Training phases (NassilaT) |
+| [`training/ROADMAP.md`](https://github.com/gsakkaf93/NassilaT/blob/main/training/ROADMAP.md) | Training phases (NassilaT) |
 | [`WEBPAGE_ROADMAP.md` (archived)](./archive/WEBPAGE_ROADMAP.md) | Webpage + app work |
 | [`BRAND.md`](./BRAND.md) | Product naming (sanad framing) |

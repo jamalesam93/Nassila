@@ -91,7 +91,7 @@ App version **2.1.1**. Arabic scan pages are read by Indra when its weights are 
 
 ## [2.1.0] — 2026-09-18 · Maktab Arabic
 
-Windows installer `Nassila Setup 2.1.0.exe`. **GitHub Release:** [v2.1.0](https://github.com/jamalesam93/Nassila/releases/tag/v2.1.0).
+Windows installer `Nassila Setup 2.1.0.exe`. **GitHub Release:** [v2.1.0](https://github.com/gsakkaf93/Nassila/releases/tag/v2.1.0).
 
 ### Added
 
@@ -104,7 +104,7 @@ Windows installer `Nassila Setup 2.1.0.exe`. **GitHub Release:** [v2.1.0](https:
 
 ## [2.0.0] — 2026-09-06 · MaktabOCR + Shahid
 
-Windows installer `Nassila Setup 2.0.0.exe`. **GitHub Release:** [v2.0.0](https://github.com/jamalesam93/Nassila/releases/tag/v2.0.0).
+Windows installer `Nassila Setup 2.0.0.exe`. **GitHub Release:** [v2.0.0](https://github.com/gsakkaf93/Nassila/releases/tag/v2.0.0).
 
 ### Added
 
@@ -121,7 +121,7 @@ Windows installer `Nassila Setup 2.0.0.exe`. **GitHub Release:** [v2.0.0](https:
 
 ## [1.10.1] — 2026-08-23 · Packaged network parity
 
-Windows installer `Nassila Setup 1.10.1.exe`. **GitHub Release:** [v1.10.1](https://github.com/jamalesam93/Nassila/releases/tag/v1.10.1).
+Windows installer `Nassila Setup 1.10.1.exe`. **GitHub Release:** [v1.10.1](https://github.com/gsakkaf93/Nassila/releases/tag/v1.10.1).
 
 ### Fixed
 
@@ -142,7 +142,7 @@ Windows installer `Nassila Setup 1.10.1.exe`. **GitHub Release:** [v1.10.1](http
 
 ## [1.10.0] — 2026-08-22 · Masdar Papers
 
-Windows installer `Nassila Setup 1.10.0.exe`. **GitHub Release:** [v1.10.0](https://github.com/jamalesam93/Nassila/releases/tag/v1.10.0).
+Windows installer `Nassila Setup 1.10.0.exe`. **GitHub Release:** [v1.10.0](https://github.com/gsakkaf93/Nassila/releases/tag/v1.10.0).
 
 FT-6 shipped Hub-only on 2026-08-21 — **no 1.9.0 installer**; this is the next app cut.
 
@@ -171,7 +171,7 @@ FT-6 shipped Hub-only on 2026-08-21 — **no 1.9.0 installer**; this is the next
 
 ## [1.8.0] — 2026-08-13 · Sanad 9B
 
-Windows installer `Nassila Setup 1.8.0.exe`. **GitHub Release:** [v1.8.0](https://github.com/jamalesam93/Nassila/releases/tag/v1.8.0).
+Windows installer `Nassila Setup 1.8.0.exe`. **GitHub Release:** [v1.8.0](https://github.com/gsakkaf93/Nassila/releases/tag/v1.8.0).
 
 ### Added
 
@@ -205,7 +205,7 @@ Windows installer `Nassila Setup 1.8.0.exe`. **GitHub Release:** [v1.8.0](https:
 
 ## [1.6.0] — 2026-08-05 · Maktab Loop
 
-Windows installer `Nassila Setup 1.6.0.exe`. **GitHub Release:** [v1.6.0](https://github.com/jamalesam93/Nassila/releases/tag/v1.6.0).
+Windows installer `Nassila Setup 1.6.0.exe`. **GitHub Release:** [v1.6.0](https://github.com/gsakkaf93/Nassila/releases/tag/v1.6.0).
 
 ### Added
 
@@ -222,7 +222,7 @@ Windows installer `Nassila Setup 1.6.0.exe`. **GitHub Release:** [v1.6.0](https:
 
 ## [1.5.0] — 2026-07-29 · Raqim Web
 
-Windows installer `Nassila Setup 1.5.0.exe`. **GitHub Release:** [v1.5.0](https://github.com/jamalesam93/Nassila/releases/tag/v1.5.0).
+Windows installer `Nassila Setup 1.5.0.exe`. **GitHub Release:** [v1.5.0](https://github.com/gsakkaf93/Nassila/releases/tag/v1.5.0).
 
 ### Added
 
@@ -240,7 +240,7 @@ Windows installer `Nassila Setup 1.5.0.exe`. **GitHub Release:** [v1.5.0](https:
 
 ## [1.4.0] — 2026-07-21 · Raqim Statute
 
-Windows installer `Nassila Setup 1.4.0.exe`. **GitHub Release:** [v1.4.0](https://github.com/jamalesam93/Nassila/releases/tag/v1.4.0).
+Windows installer `Nassila Setup 1.4.0.exe`. **GitHub Release:** [v1.4.0](https://github.com/gsakkaf93/Nassila/releases/tag/v1.4.0).
 
 ### Added
 
@@ -262,7 +262,7 @@ Windows installer `Nassila Setup 1.4.0.exe`. **GitHub Release:** [v1.4.0](https:
 
 ## [1.3.1] — 2026-07-20 · Maktab OCR hardening
 
-Windows installer `Nassila Setup 1.3.1.exe`. **GitHub Release:** [v1.3.1](https://github.com/jamalesam93/Nassila/releases/tag/v1.3.1).
+Windows installer `Nassila Setup 1.3.1.exe`. **GitHub Release:** [v1.3.1](https://github.com/gsakkaf93/Nassila/releases/tag/v1.3.1).
 
 ### Fixed
 
@@ -309,7 +309,7 @@ Windows installer `Nassila Setup 1.3.0.exe`.
 
 ## [1.2.1] — 2026-07-17 · Masdar UX (trust + polish)
 
-Windows installer `Nassila Setup 1.2.1.exe`. **GitHub Release:** [v1.2.1](https://github.com/jamalesam93/Nassila/releases/tag/v1.2.1).
+Windows installer `Nassila Setup 1.2.1.exe`. **GitHub Release:** [v1.2.1](https://github.com/gsakkaf93/Nassila/releases/tag/v1.2.1).
 
 ### Added
 
@@ -325,7 +325,7 @@ Windows installer `Nassila Setup 1.2.1.exe`. **GitHub Release:** [v1.2.1](https:
 
 ## [1.2.0] — 2026-07-15 · Masdar-lite
 
-**GitHub Release:** [v1.2.0](https://github.com/jamalesam93/Nassila/releases/tag/v1.2.0) · Windows installer `Nassila Setup 1.2.0.exe`. **Icon I0/I1** included; **I2** shipped in **1.2.1**.
+**GitHub Release:** [v1.2.0](https://github.com/gsakkaf93/Nassila/releases/tag/v1.2.0) · Windows installer `Nassila Setup 1.2.0.exe`. **Icon I0/I1** included; **I2** shipped in **1.2.1**.
 
 ### Added
 

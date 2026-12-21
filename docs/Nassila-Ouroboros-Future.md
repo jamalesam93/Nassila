@@ -785,7 +785,7 @@ Parallel work should mean **data curation only**, not Vast GPU spend.
 
 - **Park** abstract-only combined-score recovery (repeats v1.13 cap/trim risk).
 - **Allow parallel:** reviewing masdar-lite field notes into boost JSONL; locking Tier 3 schemas; piloting OA fetch; **PDF-body holdout drafting + S14 offline scoring** (2026-07-22 draft: 84 rows, 96.4% expect / 98.8% parse — not product GO); app tracks.
-- **Un-park S15 train only when:** explicit go/no-go after quote ≥98% on a **frozen** body holdout (and/or clear model gap vs pipeline), preserving h-045/h-088 behavior. See NassilaT [`EVAL_GONOGO_TIER3_MEMO.md`](https://github.com/jamalesam93/NassilaT/blob/main/training/EVAL_GONOGO_TIER3_MEMO.md).
+- **Un-park S15 train only when:** explicit go/no-go after quote ≥98% on a **frozen** body holdout (and/or clear model gap vs pipeline), preserving h-045/h-088 behavior. See NassilaT [`EVAL_GONOGO_TIER3_MEMO.md`](https://github.com/gsakkaf93/NassilaT/blob/main/training/EVAL_GONOGO_TIER3_MEMO.md).
 
 ### Separate three evaluations
 
@@ -799,7 +799,7 @@ Without this separation, a retrieval error is incorrectly treated as a model err
 
 ### Build a real full-text holdout before training
 
-**Progress (2026-07-24):** Scale freeze **159** re-scored S12+S14 **98.74%** expect/quote. Contrastive false-supported S14 near gate. Batch3 DOI list ready for operator PDFs. Still **NO-GO train**; e2e pending. Details: NassilaT [`EVAL_GONOGO_TIER3_MEMO.md`](https://github.com/jamalesam93/NassilaT/blob/main/training/EVAL_GONOGO_TIER3_MEMO.md).
+**Progress (2026-07-24):** Scale freeze **159** re-scored S12+S14 **98.74%** expect/quote. Contrastive false-supported S14 near gate. Batch3 DOI list ready for operator PDFs. Still **NO-GO train**; e2e pending. Details: NassilaT [`EVAL_GONOGO_TIER3_MEMO.md`](https://github.com/gsakkaf93/NassilaT/blob/main/training/EVAL_GONOGO_TIER3_MEMO.md).
 
 The planned 30–50-row Tier 3 holdout is enough for a pilot, not a product gate.
 

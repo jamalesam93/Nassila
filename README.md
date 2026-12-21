@@ -1,4 +1,4 @@
-[![Nassila banner](docs/media/banner.png)](https://github.com/jamalesam93/Nassila/releases/latest)
+[![Nassila banner](docs/media/banner.png)](https://github.com/gsakkaf93/Nassila/releases/latest)
 
 # Nassila
 
@@ -11,13 +11,13 @@ Import or paste your bibliography, fix common errors, verify rows against Crossr
 
 | | |
 |---|---|
-| **Download (Windows)** | [**v2.2.0**](https://github.com/jamalesam93/Nassila/releases/tag/v2.2.0) · [Latest release](https://github.com/jamalesam93/Nassila/releases/latest) |
+| **Download (Windows)** | [**v2.2.0**](https://github.com/gsakkaf93/Nassila/releases/tag/v2.2.0) · [Latest release](https://github.com/gsakkaf93/Nassila/releases/latest) |
 | **Sanad model (HF)** | [`nassila-sanad-7b`](https://huggingface.co/QinEmPeRoR93/nassila-sanad-7b) (**FT-7L** / v131 — sole tier, bilingual EN + AR; `Q6_K` recommended default, `Q5_K_M` 8 GB VRAM) — setup on the [website](https://nassila-web.vercel.app/en/docs/sanad-setup) |
 | **Website & docs** | [nassila-web.vercel.app](https://nassila-web.vercel.app) — [How-to](https://nassila-web.vercel.app/en/docs/how-to) · [User guide](https://nassila-web.vercel.app/en/docs/user-guide) · [Changelog](https://nassila-web.vercel.app/en/changelog) |
 | **Documentation (repo)** | [How-to guide](docs/HOW_TO_GUIDE.md) · [User guide](docs/USER_GUIDE.md) · [Brand](docs/BRAND.md) · [Changelog](CHANGELOG.md) |
 | **License** | [MITNC-1.0](LICENSE) · source-available |
 
-> End users: install from **Releases** ([**v2.2.0**](https://github.com/jamalesam93/Nassila/releases/tag/v2.2.0)) or visit the [**website**](https://nassila-web.vercel.app). Developers: clone this repo and see [Getting started](#getting-started).
+> End users: install from **Releases** ([**v2.2.0**](https://github.com/gsakkaf93/Nassila/releases/tag/v2.2.0)) or visit the [**website**](https://nassila-web.vercel.app). Developers: clone this repo and see [Getting started](#getting-started).
 
 The name **Nassila** is coined, inspired by the idea of a **sanad** (سند): a clear chain from what you write to where it came from.
 
@@ -29,7 +29,7 @@ The name **Nassila** is coined, inspired by the idea of a **sanad** (سند): a 
 - **Arabic-Indic numeral & Path B rubric parity:** Folds Arabic-Indic (`٠–٩`) and Eastern Arabic-Indic (`۰–۹`) digits before citation stripping and numeric contradiction checks (`8` vs `٨` is no longer a conflict), paired with one-clause-per-claim grounding parity.
 - **Arabic UI polish:** Audited and refined Sanad setup and local-model Arabic copy and cleaned up 18 dead localization keys.
 
-Earlier releases: [CHANGELOG.md](CHANGELOG.md) · [v2.2.0 release](https://github.com/jamalesam93/Nassila/releases/tag/v2.2.0).
+Earlier releases: [CHANGELOG.md](CHANGELOG.md) · [v2.2.0 release](https://github.com/gsakkaf93/Nassila/releases/tag/v2.2.0).
 
 ## Who is this for?
 
