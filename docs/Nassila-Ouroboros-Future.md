@@ -1,10 +1,10 @@
 # Nassila-Ouroboros Future
 
-**Date:** 2026-12-19 (2.2.0 Sanad Arabic shipped; original synthesis 2026-07-20)  
+**Date:** 2026-12-24 (roadmap re-sequenced to **3.0.0 Nassila Native** Tauri v2 + Rust migration next; 2.2.0 Sanad Arabic shipped 2026-12-19; original synthesis 2026-07-20)  
 **Scope:** Nassila (app) · NassilaT (training) · nassila-web (docs)  
 **Sources reviewed:** `NassilaT/training/OUROBOROS_OPERATOR_MAP.md`, `Nassila/docs/FEATURES-AND-TWEAKS.md`, `STATE.md`, `PRODUCT.md`, `OUROBOROS_CONTEXT.md`, `CHANGELOG.md`, engine/renderer code, field notes, website release train
 
-**App baseline:** **2.2.0** (Sanad Arabic, 2026-12-19; 2.1.2 Arabic localization & security hardening 2026-10-27; 2.1.1 Arabic OCR fidelity 2026-10-23; 2.1.0 Maktab Arabic 2026-09-18; 2.0.0 MaktabOCR + Shahid 2026-09-06). **Sanad model (Hub):** **7B FT-7L (`v131`)** (`QinEmPeRoR93/nassila-sanad-7b`, `inception42/Jais-3-7B`, bilingual EN + AR, SIGNED GO & published 2026-12-18; `Q6_K` recommended default, `Q5_K_M` 8 GB VRAM). Legacy English-only 9B FT-6 superseded. **Next planned cut:** **2.3.0 Masdar Auto**. **Shahid deterministic LIVE in 2.0.0**. Arabic scan OCR: Indra when downloaded (2.1.1), Paddle otherwise (2.1.0 pack). **IA:** loop vs bibliography only.
+**App baseline:** **2.2.0** (Sanad Arabic, 2026-12-19; 2.1.2 Arabic localization & security hardening 2026-10-27; 2.1.1 Arabic OCR fidelity 2026-10-23; 2.1.0 Maktab Arabic 2026-09-18; 2.0.0 MaktabOCR + Shahid 2026-09-06). **Sanad model (Hub):** **7B FT-7L (`v131`)** (`QinEmPeRoR93/nassila-sanad-7b`, `inception42/Jais-3-7B`, bilingual EN + AR, SIGNED GO & published 2026-12-18; **`DKL-5.6G`** `5.60 GiB` recommended default for 8 GB+ VRAM, upgraded 2026-12-24). Legacy English-only 9B FT-6 superseded. **Next planned cut:** **3.0.0 Nassila Native** (Windows Tauri v2 + native Rust `maktab-core`, sub-50 MB installer; `Masdar Auto` moves to **3.1.0**). **Shahid deterministic LIVE in 2.0.0**. **IA:** loop vs bibliography only.
 
 ---
 
@@ -287,19 +287,20 @@ Suggested versions and worker-themed codenames. **Not dates, not public promises
 | **2.1.1** | **Arabic OCR fidelity** | **دقة OCR العربي** | Maktab | Per-line Arabic OCR order; legacy-encoded layers routed to OCR; Indra reads Arabic scans when downloaded, Paddle otherwise | **Shipped 2026-10-23** |
 | **2.1.2** | **Arabic localization & security hardening** | **تدقيق التعريب والتحصين الأمني** | Core / i18n | Comprehensive Arabic copy & CLDR 6-form plurals; 0 vulnerabilities; Electron 42; PDF.js 6; worker cleanup | **Shipped 2026-10-27** |
 | **2.2.0** | **Sanad Arabic** | **سند عربي** | Sanad | Native EN + AR L3 (`nassila-sanad-7b` FT-7L) + `llama.cpp` (`:8080`) | **Shipped 2026-12-19** |
-| **2.3.0** | **Masdar Auto** | **مصدر آلي** | Masdar / Maktab | Auto cited-PDF ingest; library proxy prefixes; page provenance; Zenodo/GitHub | Planned |
-| **2.4.0** | **Tasnif Risk** | **تصنيف المخاطر** | Tasnif | Retraction flags; preprint→version; citation-age / self-cite; predatory cadence | Planned |
-| **2.5.0** | **Projects Ledger** | **سجل المشروع** | Loop / projects | Action log; New Session; autosave journal; first-run checklist | Planned |
-| **3.0.0** | **Ouroboros** | **أوروبوروس** | Loop | Closed repair→re-audit; crash recovery; signed installers; SEC-02b | Planned |
-| **3.1.0** | **Sharh Explain** | **شرح موسّع** | Sharh | `issue_explain` LLM facet + annotated evidence export | Planned — GPU |
-| **3.2.0** | **Raqim Signals** | **إشارات رقيم** | Raqim / Tasnif | `webpage_metadata` + `webpage_classify` facets | Planned — GPU |
-| **3.3.0** | **Sanad Bilingual** | **سند ثنائي اللغة** | Sanad | EN+AR mixed-script quality; per-language EN vs AR reporting | Planned — GPU |
-| **4.0.0** | **Cross-platform** | **منصات متعددة** | Packaging | macOS / Linux installers; OCR pack parity; signed builds; Tauri v2 + Rust migration | Planned |
-| **4.1.0** | **Nassila CLI** | **سطر أوامر ناسيلا** | Engine | Headless batch audit; JSON report contract — on the 4.0.0 Rust core | Planned |
-| **4.2.0** | **Shahid Vision** | **شاهد بصري** | Shahid | Full multimodal Shahid (separate vision artifact; targets the 4.0.0 `ort` runtime) | Planned — GPU |
+| **3.0.0** | **Nassila Native** | **ناسيلا الأصيلة** | Core / Maktab | Windows Tauri v2 desktop migration + native Rust `maktab-core` (DOCX, `hayro`, Waraqa ONNX OCR, EmbeddingGemma-2); sub-50 MB installer; keeps `src/renderer` + non-Maktab `src/engine` TS | Planned (Next) |
+| **3.1.0** | **Masdar Auto** | **مصدر آلي** | Masdar / Maktab | Auto cited-PDF ingest; library proxy prefixes; page provenance; Zenodo/GitHub *(on Tauri v2)* | Planned |
+| **3.2.0** | **Tasnif Risk** | **تصنيف المخاطر** | Tasnif | Retraction flags; preprint→version; citation-age / self-cite; predatory cadence | Planned |
+| **3.3.0** | **Projects Ledger** | **سجل المشروع** | Loop / projects | Action log; New Session; autosave journal; first-run checklist | Planned |
+| **3.4.0** | **Ouroboros** | **أوروبوروس** | Loop | Closed repair→re-audit; crash recovery; signed installers & auto-update | Planned |
+| **3.5.0** | **Sharh Explain** | **شرح موسّع** | Sharh | `issue_explain` LLM facet + annotated evidence export | Planned — GPU |
+| **3.6.0** | **Raqim Signals** | **إشارات رقيم** | Raqim / Tasnif | `webpage_metadata` + `webpage_classify` facets | Planned — GPU |
+| **3.7.0** | **Sanad Bilingual** | **سند ثنائي اللغة** | Sanad | EN+AR mixed-script quality; per-language EN vs AR reporting | Planned — GPU |
+| **4.0.0** | **Cross-platform** | **منصات متعددة** | Packaging | macOS / Linux Tauri v2 installers; OCR pack parity; signed/notarized builds | Planned |
+| **4.1.0** | **Nassila CLI** | **سطر أوامر ناسيلا** | Engine | Headless batch audit; JSON report contract — gradual Rust port of audit/resolver core (`Bucket 2`) | Planned |
+| **4.2.0** | **Shahid Vision** | **شاهد بصري** | Shahid | Full multimodal Shahid (separate vision artifact; targets the `ort` runtime) | Planned — GPU |
 | **5.0.0** | **One Nassila** | **ناسيلا واحدة** | Product | Routed multi-artifact pack; institutional webview last resort; offline review packages | Planned |
 
-**Recommended cut order:** 1.4.0 → 1.5.0 → 1.6.0 → 1.7.0 → **1.8.0 Sanad 9B** ✅ → (**FT-6 Hub-only**, no 1.9.0 installer) → **1.10.0 Masdar Papers** ✅ → **1.10.1 Packaged network parity** ✅ → **2.0.0 MaktabOCR + Shahid** ✅ → **2.1.0 Maktab Arabic** ✅ (shipped 2026-09-18) → **2.1.1 Arabic OCR fidelity** ✅ (shipped 2026-10-23) → **2.1.2 Arabic localization & security hardening** ✅ (shipped 2026-10-27) → **2.2.0 Sanad Arabic** ✅ (shipped 2026-12-19) → **2.3.0–2.5.0** → **3.0.0 Ouroboros** → **3.1–4.1** → **4.2.0 Shahid Vision** → **5.0.0 One Nassila**. GPU-gated cuts (3.1–3.3, 4.2) may swap with deterministic ones while budget is constrained; **4.0.0 is packaging work, not GPU-gated**, and its workstream **C** is unblocked today.
+**Recommended cut order:** 1.4.0 → 1.5.0 → 1.6.0 → 1.7.0 → **1.8.0 Sanad 9B** ✅ → (**FT-6 Hub-only**, no 1.9.0 installer) → **1.10.0 Masdar Papers** ✅ → **1.10.1 Packaged network parity** ✅ → **2.0.0 MaktabOCR + Shahid** ✅ → **2.1.0 Maktab Arabic** ✅ (shipped 2026-09-18) → **2.1.1 Arabic OCR fidelity** ✅ (shipped 2026-10-23) → **2.1.2 Arabic localization & security hardening** ✅ (shipped 2026-10-27) → **2.2.0 Sanad Arabic** ✅ (shipped 2026-12-19) → **3.0.0 Nassila Native** (Tauri v2 + Rust `maktab-core`) → **3.1.0–3.4.0** (Masdar Auto → Ouroboros) → **3.5–3.7** (GPU facets) → **4.0.0 Cross-platform** (macOS/Linux) → **4.1.0 Nassila CLI** → **4.2.0 Shahid Vision** → **5.0.0 One Nassila**. GPU-gated cuts (3.5–3.7, 4.2) may swap with deterministic ones while budget is constrained.
 
 #### 1.4.0 — Raqim Statute · رقيم تشريع
 
@@ -335,7 +336,7 @@ Registry verify and citeproc remain **deterministic** — not LLM-replaced.
 
 #### 1.6.0 — Maktab Loop · حلقة المخطوطة
 
-**Shipped in 1.6.0 (2026-08-05):** Maktab OCR golden fixtures + CI OCR probe; scan coverage; cache controls (source-artifact + Maktab extraction); review-after-import banner; deterministic Sharh summary aggregation with localized headline + per-finding copy; Masdar per-reference PDF attach verified and documented as live; loop a11y RTL acceptance pass. **Deferred to 2.3.0 Masdar Auto:** auto cited-PDF ingest; Maktab page/scan-coverage provenance surfacing.
+**Shipped in 1.6.0 (2026-08-05):** Maktab OCR golden fixtures + CI OCR probe; scan coverage; cache controls (source-artifact + Maktab extraction); review-after-import banner; deterministic Sharh summary aggregation with localized headline + per-finding copy; Masdar per-reference PDF attach verified and documented as live; loop a11y RTL acceptance pass. **Deferred to 3.1.0 Masdar Auto** *(originally 2.3.0)*: auto cited-PDF ingest; Maktab page/scan-coverage provenance surfacing.
 
 | Area | Deliverable |
 |------|-------------|
@@ -431,20 +432,39 @@ Trust and submission outputs — finish gaps that overlap 1.3.0 preflight but br
 |------|-------------|
 | **Vast train** | Reuse FT-6 runbook with v120; thinking off; seeds 42/43/44 |
 | **Eval** | EN v2 + compound floors; AR holdout reported separately |
-| **Hub** | Published `QinEmPeRoR93/nassila-sanad-7b` (`FT-7L / v131`, `Q6_K` recommended default) |
+| **Hub** | Published `QinEmPeRoR93/nassila-sanad-7b` (`FT-7L / v131`, **`DKL-5.6G`** `5.60 GiB` recommended default, upgraded 2026-12-24) |
 
-#### 2.3.0 — Masdar Auto · مصدر آلي
+#### 3.0.0 — Nassila Native · ناسيلا الأصيلة *(Windows Tauri v2 + Rust migration — moved up from 4.0.0)*
 
-Finish deferred ingest reach without GPU.
+**Rationale for moving up ahead of `Masdar Auto` (2026-12-24):**
+- Workstream **B** (`maktab-core` Rust workspace at `e:\Antigravity Projects\NassilaAGY\maktab-rust\maktab-core`: `maktab-ir`, `maktab-docx`, `maktab-cite`, `maktab-pdf`, `hayro`, Apache-2.0 Waraqa Base/Full ONNX OCR, and EmbeddingGemma-2 `256d`) is already built and verified (**99/99 tests**, 0 warnings).
+- Workstream **C** (packaging prune) already landed in 2.1.1 (`973.8 → 718.8 MB`).
+- Shipping Tauri v2 now avoids throwing away Electron sidecar/sandboxing glue across `Masdar Auto → Ouroboros`, fixes Arabic `.docx` ingest collapse immediately after **2.2.0 Sanad Arabic**, drops Electron/Chromium/`onnxruntime-node`/`pdfjs-dist`/`@napi-rs/canvas`/`mammoth`/`tesseract`/`paddle`/`indra` to hit the **sub-50 MB installer target**, and puts `3.1.0+` directly on the native Rust backend.
+
+**Scope & Architecture Boundary (Pragmatic Hybrid Tauri v2):**
+
+| # | Workstream | Scope | Delivers |
+|---|------------|-------|----------|
+| **A** | Tauri v2 Windows shell (`src-tauri/`) | Port non-Maktab `src/main/` (~17 files, ~2k LOC) + `src/preload/` (283 LOC) to Tauri v2 commands: allowlisted `reqwest` HTTP proxy (Raqim/Masdar/Sanad `:8080`), `.nassila` FS/dialogs, RTL native menus, dirty-close guard, OS notifications | Removes bundled Chromium runtime + Electron CVE churn; WebView2 sandbox by default |
+| **B** | Native `maktab-core` in-process | Link `maktab-ir`, `maktab-docx`, `maktab-cite`, `maktab-pdf`, `maktab-ocr`, `maktab-embed` directly in `src-tauri/`; replaces all 8 `src/main/maktab/*` + `src/engine/maktab/*` + manuscript parsing/mapping/chunking (**Bucket 1**, ~5.5k LOC) | Fixes Arabic DOCX, upgrades OCR to Apache-2.0 Waraqa Base (~25.8 MB) + on-demand Layout (+171 MB), adds EmbeddingGemma-2 `256d` retrieval/headings/cross-script |
+| **TS Parity** | Keep Buckets 2 & 3 in TypeScript | Keep `src/renderer/` (9.4k LOC) and non-Maktab `src/engine/` (`resolver/`, `verifier/`, `predatory/`, `shahid/`, `formatter/`, `autocorrect/`, grounding prompt/repair/runner — ~11k LOC) in WebView TS | Preserves all **679 Vitest unit tests** with zero rewrite risk; Bucket 2 ports to Rust only later for **4.1.0 Nassila CLI**; Bucket 3 stays TS permanently |
+
+**Pre-cut `maktab-core` polish (2 small items before wiring):**
+1. Script-aware lexical boost in `crates/maktab-embed/src/retrieve.rs` (`17/18 → 18/18` R@1 under default hybrid weight).
+2. Live `maktab bench-embed --embed-url` verification against a real `Q8_0` EmbeddingGemma-2 GGUF on `llama-server.exe`.
+
+#### 3.1.0 — Masdar Auto · مصدر آلي
+
+Finish deferred ingest reach natively on Tauri v2 without GPU.
 
 | Area | Deliverable |
 |------|-------------|
 | **Auto cited-PDF ingest** | Fetch OA PDFs for cited works without per-row attach (deferred since 1.6.0) |
 | **Library proxy prefixes** | Configurable institutional proxy (ladder step 4 — no login webview) |
-| **Page provenance** | Maktab scan-coverage / page chips in loop (deferred 1.6→1.7) |
+| **Page provenance** | Maktab scan-coverage / page chips in loop (powered directly by `maktab-ir`) |
 | **Gray-lit hosts** | Zenodo + GitHub dataset/model cards in Resolve |
 
-#### 2.4.0 — Tasnif Risk · تصنيف المخاطر
+#### 3.2.0 — Tasnif Risk · تصنيف المخاطر
 
 Deterministic risk signals. Confirm-before-apply; no fuzzy auto-apply.
 
@@ -455,9 +475,9 @@ Deterministic risk signals. Confirm-before-apply; no fuzzy auto-apply.
 | **Sharh-lite** | Citation-age + self-citation summary line |
 | **Predatory** | List refresh cadence surfaced in Settings |
 
-#### 2.5.0 — Projects Ledger · سجل المشروع
+#### 3.3.0 — Projects Ledger · سجل المشروع
 
-Prerequisite for 3.0.0 closed loop.
+Prerequisite for 3.4.0 closed loop.
 
 | Area | Deliverable |
 |------|-------------|
@@ -467,7 +487,7 @@ Prerequisite for 3.0.0 closed loop.
 | **Diagnostics** | Broader opt-in diagnostic bundle |
 | **First-run** | Bibliography-first checklist / dismissible banner |
 
-#### 3.0.0 — Ouroboros · أوروبوروس
+#### 3.4.0 — Ouroboros · أوروبوروس
 
 Closed evidence-and-repair loop as the product.
 
@@ -475,17 +495,16 @@ Closed evidence-and-repair loop as the product.
 |------|-------------|
 | **Closed loop** | Repair → auto re-audit of affected cite sites → change record → export |
 | **Crash recovery** | Restore from autosave journal |
-| **Release hygiene** | Signed installers + SHA-256 checksums + auto-update; tag→CI→Release; Windows packaging CI |
-| **SEC-02b** | `sandbox: true` with working preload smoke gate |
+| **Release hygiene** | Signed Tauri installers + SHA-256 checksums + Tauri auto-updater; tag→CI→Release; Windows packaging CI |
 
-#### 3.1.0 — Sharh Explain · شرح موسّع (GPU)
+#### 3.5.0 — Sharh Explain · شرح موسّع (GPU)
 
 | Area | Deliverable |
 |------|-------------|
 | **LLM facet** | `issue_explain` behind deterministic fallback |
 | **Export** | Annotated evidence report (DOCX/PDF appendix per claim) |
 
-#### 3.2.0 — Raqim Signals · إشارات رقيم (GPU)
+#### 3.6.0 — Raqim Signals · إشارات رقيم (GPU)
 
 | Area | Deliverable |
 |------|-------------|
@@ -493,54 +512,36 @@ Closed evidence-and-repair loop as the product.
 | **Ranking** | Manuscript-context ranking for suggestions |
 | **Batch** | Re-fetch metadata suggestions |
 
-#### 3.3.0 — Sanad Bilingual · سند ثنائي اللغة (GPU)
+#### 3.7.0 — Sanad Bilingual · سند ثنائي اللغة (GPU)
 
-Solidify **English and Arabic** after FT-7. Not a third language.
+Solidify **English and Arabic** after FT-7L. Not a third language.
 
 | Area | Deliverable |
 |------|-------------|
-| **EN+AR quality** | Mixed-script EN/AR manuscripts; EN regression + AR quality after FT-7 |
+| **EN+AR quality** | Mixed-script EN/AR manuscripts; EN regression + AR quality after FT-7L |
 | **Reporting** | Per-language metrics EN vs AR (internal eval; not in-app scorecards) |
 | **FT-8 (only if a train is needed)** | English + Arabic only |
 
-**Non-goal:** French (or any third-language) Sanad L3 — not a gate and not a prospective slot. Bundled Tesseract `fra` is OCR ingest, not a train target.
+**Non-goal:** French (or any third-language) Sanad L3 — not a gate and not a prospective slot.
 
 #### 4.0.0 — Cross-platform · منصات متعددة
 
-macOS/Linux installers (`build:mac` / `build:linux` exist); OCR pack parity; signed builds; Tauri v2 + Rust backend migration to eliminate Chromium bundle overhead and rustify the Maktab native OCR/PDF pipeline.
-
-**Sequenced before 4.1.0 and 4.2.0 on purpose.** Both benefit from the Rust core rather than being built twice on the Electron stack: a headless batch-audit CLI is native to a Rust binary, and Shahid Vision needs a *new* native inference pipeline (`ort`) that must not be written against `onnxruntime-node` first.
-
-**Three separately gated workstreams** — a slip in one must not block the others:
-
-| # | Workstream | Scope | Delivers |
-|---|------------|-------|----------|
-| **A** | Tauri v2 shell | Electron main → Tauri v2 (Rust); `preload` bridge → Tauri commands; menus/i18n, close guard, LLM proxy | Removes the bundled Chromium runtime |
-| **B** | Rust native pipeline | `onnxruntime-node` → `ort`; Maktab OCR/PDF raster → Rust; drops `canvas` / `@napi-rs/canvas` | Removes the Node native dependency pile |
-| **C** | Natives + packaging prune | Pin bundled natives to the target platform; move script-only deps out of `dependencies`; re-measure | Removes dead cross-platform binaries |
-
-**Sub-50 MB is a joint claim: it needs A + B + C.** Measured 2.1.0 baseline — installer 250.9 MB, installed 973.8 MB, of which the Chromium runtime is ~345 MB and `resources/app.asar.unpacked` is ~444 MB (dominated by `onnxruntime-node`). A shell swap that leaves the native pile in place lands well short of the target.
-
-**C is done — landed ahead of 4.0.0.** Packaged footprint **973.8 MB → 718.8 MB (−255.0 MB)**: `onnxruntime-node` now ships only the target slice (219 MB of dead darwin / linux / win32-arm64 binaries removed) via `scripts/prune-native-platforms.mjs` on `beforePack`/`afterPack`, and script-only `canvas` moved to `devDependencies` (−35 MB). `@napi-rs/canvas` stays — pdf.js requires it at runtime. `resources/app.asar.unpacked` fell 443.9 → 189.7 MB with `app.asar` unchanged at 167 MB.
-
-**Constraint for whoever next edits packaging:** do **not** express the slice prune as a `win.files` negation. A platform-specific `files` block leaves electron-builder's `defaultMatcher` holding only ignore patterns, which trips `containsOnlyIgnore()` in `app-builder-lib/out/fileMatcher.js` and prepends a match-everything glob — packing the whole repository (docs/, src/, tests/, `.cursor/`) into `app.asar` at +174.6 MB. That regression is why this is a hook. `beforePack` is also the correct seam because asar integrity is computed after it.
+macOS and Linux Tauri v2 installers, WebKit RTL/CSS parity, OCR pack parity (`ort` + Waraqa ONNX), and signed/notarized builds. Because Windows Tauri v2 and `maktab-core` already ship in **3.0.0**, 4.0.0 focuses cleanly on cross-platform packaging and WebKit parity.
 
 #### 4.1.0 — Nassila CLI · سطر أوامر ناسيلا
 
-Headless batch audit for editors/CI on the same engine; JSON report contract. Ships on the **4.0.0** Rust core.
+Headless batch audit for editors/CI on the Rust core; JSON report contract. Ports **Bucket 2** (`resolver/`, `verifier/`, `predatory/`, `shahid/`, and manuscript grounding/audit runner) gradually into a `nassila-engine` Rust crate alongside `maktab-core` so CI runs zero-Node.
 
 #### 4.2.0 — Shahid Vision · شاهد بصري (GPU)
 
-Full multimodal Shahid: separate vision artifact + multimodal holdout + hardware tier gate. Distinct from the **2.0.0** bounded tables/figures slice.
-
-**Now sits after the migration, not before it.** The vision artifact's runtime contract targets `ort` (**4.0.0** workstream **B**), not `onnxruntime-node`. Building it earlier would mean writing the native vision pipeline twice; the previous 4.0.0/4.2.0 ordering carried that risk and was corrected here.
+Full multimodal Shahid: separate vision artifact + multimodal holdout + hardware tier gate. Distinct from the **2.0.0** bounded tables/figures slice. Targets the `ort` runtime already live in **3.0.0**.
 
 #### 5.0.0 — One Nassila · ناسيلا واحدة
 
 | Area | Deliverable |
 |------|-------------|
 | **Routing** | One Nassila identity; as many model artifacts as independently pass task gates (§4) — **not** one GGUF |
-| **Institutional webview** | Last resort after OA → attach → browser → **proxy prefixes (2.3.0)**; SEC review |
+| **Institutional webview** | Last resort after OA → attach → browser → **proxy prefixes (3.1.0)**; SEC review |
 | **Review packages** | Offline `.nassila` bundles for advisors — not cloud sync |
 
 **Non-goal:** a merged Ouroboros GGUF (`nassila-agent-e12b-v1` or any single seven-task weight file). Do not train, merge, or market one GGUF as the 5.0.0 ship identity. See §4.
@@ -869,8 +870,9 @@ Before retaining an unqualified Arabic model claim:
 |--------|--------|
 | **Shipped (2.0.0)** | Shipped 1.4.0–2.0.0. Hub Sanad = **9B FT-6** (2026-08-21). Native pdf-inspector + pretrained Arabic adapter LIVE; Shahid table/figure evidence LIVE; grey-lit confirm LIVE; Tier 3 + multimodal gates PASSED. |
 | **Shipped (2.1.2)** | Arabic localization & security hardening. Comprehensive copy audit, CLDR 6-form plurals, 0 vulnerabilities, Electron 42, PDF.js 6. |
-| **NO-GO** | **2.2.0 Sanad Arabic** — FT-7 through FT-7e NO-GO. FT-7e (v124) seed-42 read unsigned (memo §8.10). |
-| **Then** | 2.3.0–2.5.0 deterministic loop; **3.0.0 Ouroboros**; 3.1–4.2 facets/surfaces; **5.0.0 One Nassila**. |
+| **Shipped (2.2.0)** | Bilingual EN + AR L3 grounding on `nassila-sanad-7b` (`FT-7L / v131`, `llama.cpp :8080`, Arabic-Indic digit parity). |
+| **Next (3.0.0)** | **3.0.0 Nassila Native** — Windows Tauri v2 + native Rust `maktab-core` (sub-50 MB installer, Arabic DOCX, Waraqa ONNX OCR, EmbeddingGemma-2). |
+| **Then** | 3.1.0–3.4.0 deterministic loop (`Masdar Auto → Ouroboros`); 3.5–3.7 GPU facets; 4.0–4.2 Cross-platform / CLI / Shahid Vision; **5.0.0 One Nassila**. |
 | **Unversioned** | Cloud-default LLM, notification center, thesis generation, fuzzy auto-apply, cloud sync — non-goals or rejected. |
 
 ---
@@ -1017,16 +1019,17 @@ If Sanad validation metrics appear on the site, do not publish bare “accuracy.
 
 | Release | Codename (EN) | Codename (AR) | Status |
 |---------|---------------|---------------|--------|
-| 2.3.0 | Masdar Auto | مصدر آلي | Planned — auto cited-PDF; proxy prefixes; provenance |
-| 2.4.0 | Tasnif Risk | تصنيف المخاطر | Planned — retraction / version / predatory cadence |
-| 2.5.0 | Projects Ledger | سجل المشروع | Planned — action log; New Session; autosave |
-| 3.0.0 | Ouroboros | أوروبوروس | Planned — closed loop; signed installers; SEC-02b |
-| 3.1.0 | Sharh Explain | شرح موسّع | Planned — GPU |
-| 3.2.0 | Raqim Signals | إشارات رقيم | Planned — GPU |
-| 3.3.0 | Sanad Bilingual | سند ثنائي اللغة | Planned — GPU; EN+AR only |
-| 4.0.0 | Cross-platform | منصات متعددة | Planned — macOS/Linux installers; Tauri v2 + Rust migration **and** native/packaging prune (<50 MB installer needs all three; the prune is not gated on 4.0.0 — do it in the 2.2.0 pause) |
-| 4.1.0 | Nassila CLI | سطر أوامر ناسيلا | Planned — on the 4.0.0 Rust core |
-| 4.2.0 | Shahid Vision | شاهد بصري | Planned — GPU; separate vision artifact targeting the 4.0.0 `ort` runtime |
+| 3.0.0 | Nassila Native | ناسيلا الأصيلة | Planned (Next) — Windows Tauri v2 desktop migration + native Rust `maktab-core` (sub-50 MB installer) |
+| 3.1.0 | Masdar Auto | مصدر آلي | Planned — auto cited-PDF; proxy prefixes; provenance |
+| 3.2.0 | Tasnif Risk | تصنيف المخاطر | Planned — retraction / version / predatory cadence |
+| 3.3.0 | Projects Ledger | سجل المشروع | Planned — action log; New Session; autosave |
+| 3.4.0 | Ouroboros | أوروبوروس | Planned — closed loop; signed installers & auto-update |
+| 3.5.0 | Sharh Explain | شرح موسّع | Planned — GPU |
+| 3.6.0 | Raqim Signals | إشارات رقيم | Planned — GPU |
+| 3.7.0 | Sanad Bilingual | سند ثنائي اللغة | Planned — GPU; EN+AR only |
+| 4.0.0 | Cross-platform | منصات متعددة | Planned — macOS/Linux Tauri v2 installers; WebKit parity; notarization |
+| 4.1.0 | Nassila CLI | سطر أوامر ناسيلا | Planned — headless batch audit on the Rust core (Bucket 2 engine port) |
+| 4.2.0 | Shahid Vision | شاهد بصري | Planned — GPU; separate vision artifact targeting the `ort` runtime |
 | 5.0.0 | One Nassila | ناسيلا واحدة | Planned — routed pack; webview last resort; review packages. **Non-goal:** merged GGUF |
 
 > FT-6 shipped on Hub 2026-08-21 — **no 1.9.0 installer slot**.
@@ -1105,16 +1108,16 @@ Do not add remote manuscript telemetry by default. Prefer an explicit “Export 
 
 ## 11. Long-term (detail)
 
-Canonical table: **§5 → Long-term (remaining unversioned)**. Promoted items: Shahid Vision **4.2.0**; institutional webview last-resort + routed pack **5.0.0**; library proxy prefixes **2.3.0**. Merged GGUF is a **5.0.0 non-goal**, not a research leftover.
+Canonical table: **§5 → Long-term (remaining unversioned)**. Promoted items: Shahid Vision **4.2.0**; institutional webview last-resort + routed pack **5.0.0**; library proxy prefixes **3.1.0**. Merged GGUF is a **5.0.0 non-goal**, not a research leftover.
 
-**Do not prioritize before 2.1–2.5 + 3.0 unless promoted with acceptance criteria.**
+**Do not prioritize before 3.0–3.4 unless promoted with acceptance criteria.**
 
 | Item | Notes |
 |------|-------|
 | Routed multi-artifact pack (not one GGUF) | **Promoted → 5.0.0** — prefer independently gated artifacts (§4) |
 | Merged Ouroboros GGUF (`nassila-agent-e12b-v1`) | **Non-goal under 5.0.0** — do not train, merge, or market one seven-task weight file |
-| Shahid full multimodal | **Promoted → 4.2.0** — distinct from **2.0.0** bounded tables/figures slice; targets the **4.0.0** `ort` runtime |
-| Embedded institutional-login webviews | **Promoted → 5.0.0 last resort** after proxy prefixes in **2.3.0**; SEC-06; publisher ToS |
+| Shahid full multimodal | **Promoted → 4.2.0** — distinct from **2.0.0** bounded tables/figures slice; targets the **3.0.0** `ort` runtime |
+| Embedded institutional-login webviews | **Promoted → 5.0.0 last resort** after proxy prefixes in **3.1.0**; SEC-06; publisher ToS |
 | Train every worker for naming symmetry | Facets train on task gates, not worker count; M01/Md01 only if deterministic fails |
 | Cloud LLM as default | Non-goal — local Sanad path stays primary |
 | Notification center | Rejected — no drawer/history product |
@@ -1127,7 +1130,7 @@ Canonical table: **§5 → Long-term (remaining unversioned)**. Promoted items: 
 1. Open-access fetch.
 2. User-attached local PDFs.
 3. “Open DOI in browser” and reattach.
-4. Configurable library proxy prefixes (**2.3.0**).
+4. Configurable library proxy prefixes (**3.1.0**).
 
 An embedded authenticated browser should be the last option (**5.0.0**) because it creates credential, cookie, publisher-policy, and security complexity.
 
@@ -1158,16 +1161,16 @@ Nassila should spend the next cycles becoming more **trustworthy on Arabic inges
 
 **The single best strategy:**
 
-> Ship production Arabic OCR and mapping without GPU (**2.1.0**); park FT-7 until cash (**2.2.0**); finish deterministic reach, risk, and persistence (**2.3–2.5**); then close the repair loop (**3.0.0**) before new model facets.
+> Move directly from shipped **2.2.0 Sanad Arabic** into **3.0.0 Nassila Native** (Windows Tauri v2 + native Rust `maktab-core`) so Arabic DOCX, Waraqa OCR, EmbeddingGemma-2 retrieval, and the sub-50 MB installer land once with zero Electron throwaway work; then ship deterministic reach, risk, persistence, and closed-loop repair (**3.1–3.4**) natively on Tauri v2 before GPU facets (**3.5–3.7**) and macOS/Linux (**4.0**).
 
-**Shipped in 2.1.1:** Arabic line order, legacy-encoded routing, pdf-inspector 1.25.2, in-app Indra with a Paddle fallback. **Arabic L3 still unvalidated.**
+**Shipped in 2.2.0 (2026-12-19):** Bilingual EN + AR L3 grounding via `nassila-sanad-7b` (`FT-7L / v131`) on `llama.cpp` (`:8080`).
 
 **Next (§5 map):**
 
-1. **2.2.0 Sanad Arabic** — FT-7e (v124) seed-42 read is an unsigned NO-GO (NassilaT memo §8.10). Do not run the 3-seed gate on v122 or v124. Next is FT-7f: hand-authored Arabic rows, a new blind test, and a separate answer-only-loss ablation of frozen v124.
-2. **2.3.0–2.5.0** — auto cited-PDF, Tasnif risk, projects ledger.
-3. **3.0.0 Ouroboros** — closed loop, signed installers, SEC-02b.
-4. **3.1–5.0** — trained facets, CLI, cross-platform, routed pack — as budget and gates allow.
+1. **3.0.0 Nassila Native** — Windows Tauri v2 shell + in-process Rust `maktab-core` (keeping non-Maktab `src/engine/` & `src/renderer/` TS intact).
+2. **3.1.0–3.3.0** — Masdar Auto (auto cited-PDF + proxy prefixes + page provenance), Tasnif Risk, Projects Ledger.
+3. **3.4.0 Ouroboros** — closed repair→re-audit loop, crash recovery, signed installers & auto-update.
+4. **3.5–5.0** — trained facets (Sharh/Raqim/Sanad), Cross-platform macOS/Linux (**4.0**), Nassila CLI (**4.1**), Shahid Vision (**4.2**), and routed One Nassila (**5.0**).
 
 **Unversioned / non-goals:** cloud-default LLM, notification center, thesis generation, fuzzy auto-apply, cloud sync, **merged Ouroboros GGUF**. M01/Md01 stay gated.
 

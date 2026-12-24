@@ -186,7 +186,7 @@
     "subtitle": "Checks manuscript passages against source excerpts using a local model you run. Full guide below.",
     "modelsTitle": "Download models",
     "models": {
-      "7b": "Sanad 7B — nassila-sanad-7b (7B FT-7L, English & Arabic, Q6_K recommended)"
+      "7b": "Sanad 7B — nassila-sanad-7b (7B FT-7L, English & Arabic, DKL-5.6G recommended)"
     },
     "privacy": "Grounding sends passage text only to the endpoint you configure — not to Nassila.",
     "dontShowAgain": "Don't show this again",

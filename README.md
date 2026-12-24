@@ -12,7 +12,7 @@ Import or paste your bibliography, fix common errors, verify rows against Crossr
 | | |
 |---|---|
 | **Download (Windows)** | [**v2.2.0**](https://github.com/gsakkaf93/Nassila/releases/tag/v2.2.0) · [Latest release](https://github.com/gsakkaf93/Nassila/releases/latest) |
-| **Sanad model (HF)** | [`nassila-sanad-7b`](https://huggingface.co/QinEmPeRoR93/nassila-sanad-7b) (**FT-7L** / v131 — sole tier, bilingual EN + AR; `Q6_K` recommended default, `Q5_K_M` 8 GB VRAM) — setup on the [website](https://nassila-web.vercel.app/en/docs/sanad-setup) |
+| **Sanad model (HF)** | [`nassila-sanad-7b`](https://huggingface.co/QinEmPeRoR93/nassila-sanad-7b) (**FT-7L** / v131 — sole tier, bilingual EN + AR; `DKL-5.6G` recommended default for 8 GB+ VRAM) — setup on the [website](https://nassila-web.vercel.app/en/docs/sanad-setup) |
 | **Website & docs** | [nassila-web.vercel.app](https://nassila-web.vercel.app) — [How-to](https://nassila-web.vercel.app/en/docs/how-to) · [User guide](https://nassila-web.vercel.app/en/docs/user-guide) · [Changelog](https://nassila-web.vercel.app/en/changelog) |
 | **Documentation (repo)** | [How-to guide](docs/HOW_TO_GUIDE.md) · [User guide](docs/USER_GUIDE.md) · [Brand](docs/BRAND.md) · [Changelog](CHANGELOG.md) |
 | **License** | [MITNC-1.0](LICENSE) · source-available |
@@ -23,7 +23,7 @@ The name **Nassila** is coined, inspired by the idea of a **sanad** (سند): a 
 
 ## What's new in v2.2.0 — Sanad Arabic
 
-- **Bilingual English & Arabic L3 grounding (`nassila-sanad-7b`, FT-7L / v131):** Sole active Sanad tier on `Jais-3-7B`, superseding English-only `nassila-sanad-9b` (FT-6). **`Q6_K`** (~7.4 GB) is the recommended default, **`Q5_K_M`** (~6.5 GB) is the safe 8 GB VRAM tier, **`Q4_K_M`** (~5.6 GB) is a compact fallback with reduced Arabic precision, and **`Q3_K_M`** is excluded.
+- **Bilingual English & Arabic L3 grounding (`nassila-sanad-7b`, FT-7L / v131):** Sole active Sanad tier on `Jais-3-7B`, superseding English-only `nassila-sanad-9b` (FT-6). **`DKL-5.6G`** (`5.60 GiB` / ~6.0 GB, bilingual ΔKL-optimized) is the recommended default for all desktop GPUs including 8 GB VRAM (with `-ctk q8_0 -ctv q8_0`), replacing uncalibrated `Q6_K`/`Q5_K_M`/`Q4_K_M`; **`Q8_0`** (~9.6 GB) is the max-precision tier; **`Q3_K_M`** is excluded.
 - **`llama.cpp` desktop & server runner (`http://localhost:8080`):** Replaced legacy LM Studio and Ollama presets with `llama.cpp` (`>= b13432` for `k2-horizon` support) alongside `vLLM`, `Cloud API`, and `Custom`. Saved legacy configs migrate automatically to `llama.cpp` on startup.
 - **Jais-3 `<ifm|think>` repair & token budget:** Strips Jais-3 thinking blocks before JSON parsing and raises the `sanad7b` completion budget to `max_tokens: 2048`.
 - **Arabic-Indic numeral & Path B rubric parity:** Folds Arabic-Indic (`٠–٩`) and Eastern Arabic-Indic (`۰–۹`) digits before citation stripping and numeric contradiction checks (`8` vs `٨` is no longer a conflict), paired with one-clause-per-claim grounding parity.

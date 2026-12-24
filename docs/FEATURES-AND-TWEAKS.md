@@ -1,12 +1,12 @@
 # Features & Tweaks — Nassila app
 
-**Status:** 2026-10-27 — **2.1.2 Arabic localization & security hardening shipped** (comprehensive Arabic audit, CLDR 6-form plurals, 0 dependency vulnerabilities, Electron 42, PDF.js 6). Next cut **2.2.0 Sanad Arabic** is **still open** (FT-7 through FT-7e NO-GO; FT-7e v124 seed-42 read unsigned, NassilaT memo §8.10). Next is FT-7f, not another rule-built train file. Companion to NassilaT [`OUROBOROS_OPERATOR_MAP.md`](../../NassilaT/training/OUROBOROS_OPERATOR_MAP.md) and the [website docs](https://nassila-web.vercel.app/en/docs/sanad-setup) (now canonical). Scope is the **desktop app** ([Nassila](https://github.com/gsakkaf93/Nassila)). Items are grouped by priority and each has an effort, a blast radius, and acceptance checks so they can be picked off independently.
+**Status:** 2026-12-24 — **2.2.0 Sanad Arabic shipped** (2026-12-19: bilingual EN + AR L3 grounding on `nassila-sanad-7b` `FT-7L / v131`, `llama.cpp :8080`, Arabic-Indic digit parity). Next planned cut is **3.0.0 Nassila Native** (Windows Tauri v2 shell + native Rust `maktab-core`, sub-50 MB installer; `Masdar Auto` moves to **3.1.0**). Companion to NassilaT [`OUROBOROS_OPERATOR_MAP.md`](../../NassilaT/training/OUROBOROS_OPERATOR_MAP.md) and the [website docs](https://nassila-web.vercel.app/en/docs/sanad-setup) (now canonical). Scope is the **desktop app** ([Nassila](https://github.com/gsakkaf93/Nassila)). Items are grouped by priority and each has an effort, a blast radius, and acceptance checks so they can be picked off independently.
 
-> **Version streams:** App releases (**Nassila 2.1.2** shipped; next planned cut **2.2.0 Sanad Arabic** paused for budget) and Sanad checkpoints **SNN** / **FT-N** (**9B FT-6/v119** sole published Hub tier until FT-7 GO; 4B S15 / 12B S14 retired) are independent — see NassilaT [`OUROBOROS_OPERATOR_MAP.md`](../../NassilaT/training/OUROBOROS_OPERATOR_MAP.md) § App release train.
+> **Version streams:** App releases (**Nassila 2.2.0** shipped; next planned cut **3.0.0 Nassila Native**) and Sanad checkpoints **SNN** / **FT-N** (**7B FT-7L / v131** sole published Hub tier; `9B FT-6` superseded; `4B S15 / 12B S14` retired) are independent — see NassilaT [`OUROBOROS_OPERATOR_MAP.md`](../../NassilaT/training/OUROBOROS_OPERATOR_MAP.md) § App release train.
 
 > **Red line reminder (from the website docs spec):** no training methodology, corpus, QLoRA, eval scorecards, or NassilaT internals surface in the app. All copy must stay user-facing.
 
-> **Locked authority sequence:** **Phase 0 Trust reset** (before 1.2.2) → **1.2.2 Throughput** → **1.2.3 Quote chip** → **1.2.4 Raqim Repair** → **1.2.5 Masdar attach** → **1.2.6 Raqim Resolve** → **1.2.7 Projects + Help + onboarding** → **1.2.8 OCR O2 + a11y** → **1.2.9 Preflight + quality ledger** → **1.3.0 Sharh-lite** → … → **1.8.0 Sanad 9B** → **1.10.0 Masdar Papers** → **1.10.1 Packaged network parity** → **2.0.0 MaktabOCR + Shahid** (shipped 2026-09-06) → **2.1.0 Maktab Arabic** (shipped 2026-09-18) → **2.1.1 Arabic OCR fidelity** (shipped 2026-10-23) → **2.1.2 Arabic localization & security hardening** (shipped 2026-10-27) → **2.2.0 Sanad Arabic** (FT-7, paused for budget) → **2.3.0–5.0.0** (`Nassila-Ouroboros-Future.md` §5). Do not claim Arabic manuscript audit.
+> **Locked authority sequence:** **Phase 0 Trust reset** (before 1.2.2) → **1.2.2 Throughput** → **1.2.3 Quote chip** → **1.2.4 Raqim Repair** → **1.2.5 Masdar attach** → **1.2.6 Raqim Resolve** → **1.2.7 Projects + Help + onboarding** → **1.2.8 OCR O2 + a11y** → **1.2.9 Preflight + quality ledger** → **1.3.0 Sharh-lite** → … → **1.8.0 Sanad 9B** → **1.10.0 Masdar Papers** → **1.10.1 Packaged network parity** → **2.0.0 MaktabOCR + Shahid** (shipped 2026-09-06) → **2.1.0 Maktab Arabic** (shipped 2026-09-18) → **2.1.1 Arabic OCR fidelity** (shipped 2026-10-23) → **2.1.2 Arabic localization & security hardening** (shipped 2026-10-27) → **2.2.0 Sanad Arabic** (shipped 2026-12-19) → **3.0.0 Nassila Native** (Tauri v2 + Rust `maktab-core`) → **3.1.0–5.0.0** (`Nassila-Ouroboros-Future.md` §5).
 ### Phase 0-A — Trust reset (before 1.2.2)
 
 Stabilize the production trust boundary before throughput work: move manuscript registry/network ownership out of the renderer, align the production prompt with evaluation, prevent false L3 passes and synthetic-span grounding, report mapping ambiguity/coverage, settle first-use OCR language-pack behavior, and add packaged Windows audit smoke plus basic CI. Exit gates are defined in [`Nassila-Ouroboros-Future.md`](./Nassila-Ouroboros-Future.md) §5.
@@ -549,11 +549,11 @@ The HF model cards already publish `89.27% / 92.98% / 3.81%` (E4B) and `90.43% /
 
 Do not pull these into a tweak batch outside the **2.0.0 freeze contract** (`#22`):
 - **MaktabOCR + Shahid** beyond the locked 2.0 slice (full multimodal → **4.2.0**; custom OCR train) — see NassilaT `PHASE3_TIER3_GROUNDWORK.md`.
-- **Institutional login webview** — **5.0.0** last resort; library proxy prefixes → **2.3.0**. Needs SEC-06 security review.
+- **Institutional login webview** — **5.0.0** last resort; library proxy prefixes → **3.1.0**. Needs SEC-06 security review.
 - **Merged Ouroboros GGUF** (`nassila-agent-e12b-v1`) — **5.0.0 non-goal**; routed pack instead.
 - **Maktab M01 / Masdar Md01** — gated; train only if deterministic ingest fails.
-- **FT-7 Arabic L3** — **2.2.0** (#24); production Maktab AR OCR + mapping — **2.1.0** (#23).
-- Later map cuts **2.3.0–5.0.0** — see `Nassila-Ouroboros-Future.md` §5 (no FEATURES acceptance yet).
+- **FT-7 Arabic L3** — **2.2.0** (shipped 2026-12-19); production Maktab AR OCR + mapping — **2.1.0** (shipped 2026-09-18).
+- Upcoming cuts **3.0.0–5.0.0** — see `Nassila-Ouroboros-Future.md` §5 (starting with **3.0.0 Nassila Native**).
 
 ---
 

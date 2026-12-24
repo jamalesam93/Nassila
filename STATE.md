@@ -1,6 +1,6 @@
 # Ouroboros loop state
 
-**Last updated:** 2026-12-19  
+**Last updated:** 2026-12-24  
 **Operator:** Nassila maintainer
 
 Read this at the start of every agent session. Update when focus, blockers, or ship gates change.
@@ -11,7 +11,7 @@ Read this at the start of every agent session. Update when focus, blockers, or s
 
 | Priority | Track | Status |
 |----------|-------|--------|
-| **P0** | **2.2.0 Sanad Arabic** | **Shipped 2026-12-19** — `nassila-sanad-7b` (`FT-7L / v131`, `inception42/Jais-3-7B`, bilingual EN + AR, SIGNED GO memo §8.27–§8.28; `Q6_K` recommended default, `Q5_K_M` 8 GB VRAM, `Q4_K_M` compact w/ AR caveat, `Q3_K_M` excluded), `llama.cpp` (`:8080`) preset + legacy auto-migration, `<ifm|think>` JSON repair + `max_tokens: 2048`, Path B rubric v2 + Arabic-Indic digit parity, Arabic i18n polish. |
+| **P0** | **2.2.0 Sanad Arabic** | **Shipped 2026-12-19** (GGUF upgraded 2026-12-24) — `nassila-sanad-7b` (`FT-7L / v131`, `inception42/Jais-3-7B`, bilingual EN + AR, SIGNED GO memo §8.27–§8.30; **`DKL-5.6G`** `5.60 GiB` recommended default & 8 GB VRAM tier replacing uncalibrated `Q6_K`/`Q5_K_M`/`Q4_K_M`; `Q8_0` max precision; `Q3_K_M` excluded), `llama.cpp` (`:8080`) preset + legacy auto-migration, `<ifm|think>` JSON repair + `max_tokens: 2048`, Path B rubric v2 + Arabic-Indic digit parity, Arabic i18n polish. |
 | **P0** | **2.1.2 Arabic localization & security hardening** | **Shipped 2026-10-27** — comprehensive Arabic translation audit, full 6-form CLDR pluralization, zero-dependency DIB ICO generator, Electron 42.11.18, PDF.js 6.4.299, 0 dependency vulnerabilities, loadingTask cleanup lifecycle hardening. |
 | **P0** | **2.1.1 Arabic OCR fidelity** | **Shipped 2026-10-23** — per-line Arabic OCR reversal, legacy-encoded layers routed to OCR, pdf-inspector 1.25.2. Indra (onnxruntime-node, ~14 MB download, no Python) reads Arabic OCR pages when installed; Paddle is the fallback and the path when Indra is absent. |
 | **P0** | **2.1.0 Maktab Arabic** | **Shipped 2026-09-18** — Track A production Maktab Arabic OCR (Paddle PP-OCRv5) **+** Track C Arabic-aware mapping. No GPU. Do not claim Arabic L3. |
@@ -24,7 +24,7 @@ Read this at the start of every agent session. Update when focus, blockers, or s
 | **P1** | Infrastructure hygiene | Windows CI packaging job, dead-code cleanup, agent rule refresh |
 | **P1∥** | NassilaT corpus / eval | Tier 3 gates completed; Docling clean holdout 419 claims / 175 DOIs; retrieval 100/100 DOIs; E2E 32 manuscripts; Shahid multimodal 150 pilot + 210 holdout; Sanad Hub = **7B FT-7L** (`nassila-sanad-7b`, `v131`, EN + AR; `9B FT-6` superseded) |
 
-**Latest app:** **2.2.0** (Sanad Arabic) — shipped 2026-12-19 (`nassila-sanad-7b` `FT-7L / v131`, bilingual EN + AR, `llama.cpp` `:8080`; `Q6_K` recommended default, `Q5_K_M` 8 GB VRAM tier). **Next planned:** **2.3.0 Masdar Auto**.
+**Latest app:** **2.2.0** (Sanad Arabic) — shipped 2026-12-19 (`nassila-sanad-7b` `FT-7L / v131`, bilingual EN + AR, `llama.cpp` `:8080`; **`DKL-5.6G`** `5.60 GiB` recommended default for 8 GB+ VRAM, upgraded 2026-12-24). **Next planned:** **3.0.0 Nassila Native** (Windows Tauri v2 shell + in-process Rust `maktab-core`, sub-50 MB installer; `Masdar Auto` renumbered to **3.1.0**).
 
 **2.2.0 gate (2026-12-18):** **SIGNED GO** — NassilaT `training/EVAL_GONOGO_FT7_MEMO.md` §8.27–§8.28 (`FT-7L / v131` on `inception42/Jais-3-7B`, 10/10 Arabic §8.12.3 bars across 3 seeds on unburned `ar_blind_v3` and improved English across all 4 suites vs FT-6).
 
@@ -89,7 +89,7 @@ Read this at the start of every agent session. Update when focus, blockers, or s
 
 **Locked train:** 1.4.0 Raqim Statute → 1.5.0 Raqim Web → **1.6.0 Maktab Loop** (shipped) → **1.7.0 Integrity Bundle** (shipped) → **1.8.0 Sanad 9B** (shipped; Shahid **not** included) → (**FT-6 Hub-only**, no 1.9.0 installer) → **1.10.0 Masdar Papers** (shipped) → **1.10.1 Packaged network parity** (shipped) → **2.0.0 MaktabOCR + Shahid** (shipped 2026-09-06) → **2.1.0 Maktab Arabic** (shipped 2026-09-18) → **2.1.1 Arabic OCR fidelity** (shipped 2026-10-23) → **2.1.2 Arabic localization & security hardening** (shipped 2026-10-27) → **2.2.0 Sanad Arabic** (shipped 2026-12-19)
 
-**Next map:** **2.3.0 Masdar Auto** → 2.4.0–5.0.0 — see `docs/Nassila-Ouroboros-Future.md` §5. Merged GGUF is a **5.0.0 non-goal**; M01/Md01 stay gated.
+**Next map:** **3.0.0 Nassila Native** (Windows Tauri v2 + native Rust `maktab-core`) → **3.1.0 Masdar Auto** → **3.2.0–5.0.0** — see `docs/Nassila-Ouroboros-Future.md` §5. Merged GGUF is a **5.0.0 non-goal**; M01/Md01 stay gated.
 
 ---
 
@@ -150,7 +150,7 @@ Committed and verified in the 2.0.0 release:
 | Version bump + CHANGELOG + release notes | **PASS** |
 | GitHub **v1.5.0** tag + installer | **PASS** |
 
-**Models:** Sanad **7B FT-7L** (`nassila-sanad-7b`, `inception42/Jais-3-7B`, `v131`, bilingual EN + AR; `Q6_K` recommended default, `Q5_K_M` 8 GB safe tier, `Q3_K_M` excluded). Legacy English-only **9B FT-6** (`nassila-sanad-9b`, v119) superseded. FT-5 (v117) superseded. 4B S15 / 12B S14 / E4B S12 retired. Local runner: `llama.cpp` desktop app / `llama-server` (`http://localhost:8080`).
+**Models:** Sanad **7B FT-7L** (`nassila-sanad-7b`, `inception42/Jais-3-7B`, `v131`, bilingual EN + AR; **`DKL-5.6G`** `5.60 GiB` recommended default for 8 GB+ VRAM, `Q8_0` max precision, `BF16` reference; uncalibrated `Q6_K`/`Q5_K_M`/`Q4_K_M` replaced 2026-12-24; `Q3_K_M` excluded). Legacy English-only **9B FT-6** (`nassila-sanad-9b`, v119) superseded. FT-5 (v117) superseded. 4B S15 / 12B S14 / E4B S12 retired. Local runner: `llama.cpp` desktop app / `llama-server` (`http://localhost:8080`).
 
 ---
 
@@ -165,7 +165,7 @@ Committed and verified in the 2.0.0 release:
 ## Next actions (ordered)
 
 0. ✅ **2.2.0 Sanad Arabic — shipped 2026-12-19.** `FT-7L` (`v131`, `nassila-sanad-7b`) SIGNED GO & published (memo §8.27–§8.28). App & `nassila-web` wired to `llama.cpp` (`:8080`) + `nassila-sanad-7b` (`Q6_K` recommended default, `Q5_K_M` 8 GB VRAM tier), `package.json` bumped to `2.2.0`, `CHANGELOG.md` updated. Publish GitHub `v2.2.0` release with `dist/Nassila Setup 2.2.0.exe` when ready.
-0b. Next planned release: **2.3.0 Masdar Auto** (auto cited-PDF ingest, library proxy prefixes, page provenance, Zenodo/GitHub Resolve).
+0b. Next planned release: **3.0.0 Nassila Native** — Windows Tauri v2 shell + in-process Rust `maktab-core` (`e:\Antigravity Projects\NassilaAGY\maktab-rust\maktab-core`, 99/99 tests: `maktab-ir`, `maktab-docx`, `maktab-cite`, `maktab-pdf`, `hayro`, Apache-2.0 Waraqa Base/Full ONNX OCR, EmbeddingGemma-2 `256d`). Keep `src/renderer/` + non-Maktab `src/engine/` TS (Buckets 2–3, 679 Vitest tests intact); port only ~2k LOC non-Maktab `src/main/` shell + allowlisted `reqwest` HTTP proxy to `src-tauri/`. Before cutting: finish script-aware lexical boost in `maktab-embed/src/retrieve.rs` + live `Q8_0` EmbeddingGemma-2 GGUF smoke on `llama-server`. Followed by **3.1.0 Masdar Auto**.
 1. Fix agent infrastructure: refresh stale cursor rules, clean dead-code references.
 1b. ✅ **done (2026-10-11) — packaging hygiene: −255.0 MB unpacked (973.8 → 718.8 MB).** `onnxruntime-node` shipped all five prebuilt slices (~282 MB) while only `win32/x64` can load on a Windows x64 build → **−219 MB**, pruned via `scripts/prune-native-platforms.mjs` on `beforePack`/`afterPack` (reversible: `afterPack` restores the source tree). Script-only `canvas` moved to `devDependencies` → **−35 MB**. `@napi-rs/canvas` stays — pdf.js requires it at runtime. Verified by `npm run build:unpack` + measurement (`resources/app.asar.unpacked` 443.9 → 189.7 MB; one ORT slice present). Recorded in `FEATURES-AND-TWEAKS.md` package budgets. **Do not** re-implement the slice prune as a `win.files` negation — it trips `containsOnlyIgnore()` in electron-builder and packs the whole repo (+174.6 MB). See `docs/Nassila-Ouroboros-Future.md` §4.0.0 workstream **C**.
 2. Add **Windows packaging CI job** (`windows-latest` → `build:unpack` → `probe-ocr-bundled`).

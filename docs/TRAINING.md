@@ -6,7 +6,7 @@ This repo (**Nassila**) owns the Electron app, citation engine, JSON repair guar
 
 **Agent entry:** [`OUROBOROS_CONTEXT.md`](./OUROBOROS_CONTEXT.md)
 
-**Current training arc:** 7B **FT-7L (`v131`) SIGNED GO & PUBLISHED** (2026-12-18) — `nassila-sanad-7b` on `inception42/Jais-3-7B` (QLoRA, **v131** bilingual EN + AR) — **sole active Sanad tier** on Hugging Face (`BF16`, `Q8_0`, `Q6_K` [recommended default], `Q5_K_M` [8 GB safe], `Q4_K_M` [compact w/ AR caveat]; `Q3_K_M` excluded; plus `nassila-sanad-7b-unquant`). Legacy English-only **9B FT-6 (`v119`)** superseded; S15 (4B) and S14 (12B) retired. See NassilaT [`training/OUROBOROS_OPERATOR_MAP.md`](https://github.com/gsakkaf93/NassilaT/blob/main/training/OUROBOROS_OPERATOR_MAP.md) and [`training/EVAL_GONOGO_FT7_MEMO.md`](https://github.com/gsakkaf93/NassilaT/blob/main/training/EVAL_GONOGO_FT7_MEMO.md) §8.27–§8.28.
+**Current training arc:** 7B **FT-7L (`v131`) SIGNED GO & PUBLISHED** (2026-12-18; DKL-5.6G GGUF upgrade 2026-12-24) — `nassila-sanad-7b` on `inception42/Jais-3-7B` (QLoRA, **v131** bilingual EN + AR) — **sole active Sanad tier** on Hugging Face (`BF16`, `Q8_0`, **`DKL-5.6G`** [`5.60 GiB` bilingual ΔKL-optimized recommended default & 8 GB VRAM tier, replacing uncalibrated `Q6_K`/`Q5_K_M`/`Q4_K_M`]; `Q3_K_M` excluded; plus `nassila-sanad-7b-unquant`). Legacy English-only **9B FT-6 (`v119`)** superseded; S15 (4B) and S14 (12B) retired. See NassilaT [`training/OUROBOROS_OPERATOR_MAP.md`](https://github.com/gsakkaf93/NassilaT/blob/main/training/OUROBOROS_OPERATOR_MAP.md) and [`training/EVAL_GONOGO_FT7_MEMO.md`](https://github.com/gsakkaf93/NassilaT/blob/main/training/EVAL_GONOGO_FT7_MEMO.md) §8.27–§8.30.
 
 ---
 

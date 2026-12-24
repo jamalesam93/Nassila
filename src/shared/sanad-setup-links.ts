@@ -7,7 +7,7 @@ export function sanadSetupDocsUrl(locale: string): string {
   return `${NASSILA_WEB_BASE}/${lang}/docs/sanad-setup`
 }
 
-/** Hugging Face GGUF repo (public) — sole active bilingual Sanad tier, 7B FT-7L (Jais-3-7B, Q6_K recommended default). */
+/** Hugging Face GGUF repo (public) — sole active bilingual Sanad tier, 7B FT-7L (Jais-3-7B, DKL-5.6G recommended default). */
 export const SANAD_HF_7B_URL = 'https://huggingface.co/QinEmPeRoR93/nassila-sanad-7b'
 /** @deprecated Superseded English-only tier — 9B FT-6 (v119). Kept for legacy constants. */
 export const SANAD_HF_9B_URL = 'https://huggingface.co/QinEmPeRoR93/nassila-sanad-9b'

@@ -82,7 +82,7 @@ Seven workers map to stages in the loop. Maturity varies; honest gaps only — n
 | **Tasnif** | تصنيف | Risk | Dedupe, predatory, issue triage | Live — feeds loop + Raqim filters |
 | **Sharh** | شرح | Explain | Issue and mismatch explanations | Partial — deterministic copy |
 
-**Settings** holds the local LLM slot (`llama.cpp` `:8080`): `nassila-sanad-7b` (**FT-7L / v131**, sole active bilingual tier; `Q6_K` recommended default, `Q5_K_M` 8 GB VRAM tier; legacy `9B FT-6` superseded and `4B S15 / 12B S14` retired). Validate locally on downloaded GGUFs before cutting a release.
+**Settings** holds the local LLM slot (`llama.cpp` `:8080`): `nassila-sanad-7b` (**FT-7L / v131**, sole active bilingual tier; `DKL-5.6G` recommended default for 8 GB+ VRAM, `Q8_0` for 12 GB+ VRAM; legacy `9B FT-6` superseded and `4B S15 / 12B S14` retired). Validate locally on downloaded GGUFs before cutting a release.
 
 ## Shipping UI (loop vs bibliography)
 
@@ -99,7 +99,7 @@ Seven workers map to stages in the loop. Maturity varies; honest gaps only — n
 1. User opens **Manuscript** (default) or switches to **Bibliography** (Raqim) — loop vs bibliography only.
 2. In the loop: upload/paste manuscript → **Run audit** → L1/L2 per cite, OA/abstract fetch, L3 Sanad when Passage grounding is enabled.
 3. **Tasnif** / **Sharh** copy appears inline in loop detail; bibliography drawer opens Raqim filters.
-4. **Maktab** and **Masdar-lite** deterministic stages are live, including Masdar local-PDF attach and folder scan; their LLM facets remain planned. **Shahid** deterministic evidence is **live in 2.0.0** — not a peer tab. Production Arabic PDF OCR is **live in 2.1.0** (Paddle). **2.1.1** fixes Arabic line order and, when the user downloads Indra, reads Arabic scans with Indra first (Paddle covers a page Indra cannot). Auto cited-PDF ingest is **2.3.0**.
+4. **Maktab** and **Masdar-lite** deterministic stages are live, including Masdar local-PDF attach and folder scan; their LLM facets remain planned. **Shahid** deterministic evidence is **live in 2.0.0** — not a peer tab. Production Arabic PDF OCR is **live in 2.1.0** (Paddle) and **2.1.1** (optional Indra). Native Rust Maktab + Tauri v2 ships in **3.0.0 Nassila Native**; auto cited-PDF ingest follows in **3.1.0 Masdar Auto**.
 5. Engine applies JSON repair + quote-substring guardrails; LLM is advisory.
 
 **Target (full Ouroboros):**

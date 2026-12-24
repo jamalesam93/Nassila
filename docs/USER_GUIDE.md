@@ -22,7 +22,7 @@ Sanad checks manuscript claims against source excerpts using a local LLM and ret
 
 1. Open **Settings → Passage grounding**.
 2. Choose a local runner (`llama.cpp`, `vLLM`, or Custom) or a **Cloud API**.
-3. Select the Sanad model: **7B** (sole active bilingual tier — English & Arabic; `Q6_K` ~7.4 GB recommended default, `Q5_K_M` ~6.5 GB safe for 8 GB VRAM).
+3. Select the Sanad model: **7B** (sole active bilingual tier — English & Arabic; `DKL-5.6G` ~6.0 GB / `5.60 GiB` recommended default for 8 GB+ VRAM with `-ctk q8_0 -ctv q8_0`; `Q8_0` ~9.6 GB for 12 GB+ VRAM).
 4. The model auto-defaults to `nassila-sanad-7b`.
 
 A **Set up Sanad** modal appears on first use with a direct link to the Sanad 7B model on Hugging Face and the setup guide. Dismiss it after setup.

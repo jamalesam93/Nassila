@@ -93,7 +93,7 @@ Training pack: [`TRAINING.md`](./TRAINING.md) → [NassilaT `training/`](https:/
 
 | Stage | Artifact | Base | Notes |
 |-------|----------|------|-------|
-| **Sanad (sole active tier)** | `nassila-sanad-7b` | `inception42/Jais-3-7B` | `BF16`, `Q8_0`, `Q6_K` (default), `Q5_K_M` (8 GB), `Q4_K_M`; **checkpoint FT-7L (`v131`)** EN + AR |
+| **Sanad (sole active tier)** | `nassila-sanad-7b` | `inception42/Jais-3-7B` | `BF16`, `Q8_0`, `DKL-5.6G` (default, 8 GB+ VRAM); **checkpoint FT-7L (`v131`)** EN + AR |
 | **Sanad legacy** | `nassila-sanad-12b` / `nassila-sanad-4b` / `nassila-sanad-e4b` | Gemma 4 12B / Qwen 3.5 4B / Gemma 4 E4B | Retired — abstract-era trains; download only |
 
 **Non-goal (5.0.0):** merged Ouroboros GGUF (`nassila-agent-e12b-v1`). One Nassila is a **routed pack** of independently gated artifacts — do not merge workers into one weight file.
@@ -107,7 +107,7 @@ Training pack: [`TRAINING.md`](./TRAINING.md) → [NassilaT `training/`](https:/
 | **Sole tier** | Qwen 3.5 9B | Q2_K–Q8_0 (+ MTP variants) | FT-6 / v119 (footer-clean + multi-claim) | Product GO 2026-08-21 (FT-5 superseded) | Sanad ship |
 | Shahid (future) | Gemma 4 12B | Q4–Q8 ladder | — | — | Multimodal worker |
 
-**9B (`nassila-sanad-9b`, FT-6 English-only) is superseded; E4B (`nassila-sanad-e4b`, S12), 4B (`nassila-sanad-4b`, S15), and 12B (`nassila-sanad-12b`, S14) are retired** — the app ships `nassila-sanad-7b` (`inception42/Jais-3-7B`, **FT-7L / `v131`** on Hub, bilingual English & Arabic) as the **only** active Sanad model. Recommended `llama.cpp` download: **`Q6_K`** (`6.89 GiB` / `~7.4 GB`); **`Q5_K_M`** (`6.02 GiB`) for 8 GB VRAM; **`Q4_K_M`** compact fallback (reduced Arabic precision); `Q3_K_M` excluded.
+**9B (`nassila-sanad-9b`, FT-6 English-only) is superseded; E4B (`nassila-sanad-e4b`, S12), 4B (`nassila-sanad-4b`, S15), and 12B (`nassila-sanad-12b`, S14) are retired** — the app ships `nassila-sanad-7b` (`inception42/Jais-3-7B`, **FT-7L / `v131`** on Hub, bilingual English & Arabic) as the **only** active Sanad model. Recommended `llama.cpp` download: **`DKL-5.6G`** (`5.60 GiB` / `~6.0 GB`, bilingual ΔKL-optimized — fits 8 GB+ VRAM with `-ctk q8_0 -ctv q8_0`, replacing uncalibrated `Q6_K`/`Q5_K_M`/`Q4_K_M`); **`Q8_0`** (`8.92 GiB`) for 12 GB+ VRAM; `Q3_K_M` excluded.
 
 Full walkthrough + HF upload: [NassilaT `PHASE2_9_AB_PILOT_WALKTHROUGH.md`](https://github.com/gsakkaf93/NassilaT/blob/main/training/PHASE2_9_AB_PILOT_WALKTHROUGH.md).
 
