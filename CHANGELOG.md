@@ -6,7 +6,7 @@ All notable changes to **Nassila** are documented here.
 
 ### Changed
 
-- **License changed from MIT to MITNC-1.0 (`LicenseRef-MITNC-1.0`).** Nassila is now source-available under the MIT + No Claude License: MIT-style terms for everyone except Anthropic, PBC. Copies obtained under MIT keep their MIT rights.
+- **License changed from MIT to MITNC-1.1 (`LicenseRef-MITNC-1.1`).** Nassila is now source-available under the MIT + No Capture License: MIT-style terms for everyone except Excluded Parties (AI labs that restrict public research or VIP-gate frontier models). Copies obtained under MIT keep their MIT rights.
 
 ## [2.2.0] — 2026-12-19 · Sanad Arabic
 

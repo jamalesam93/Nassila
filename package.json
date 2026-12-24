@@ -43,7 +43,7 @@
     "formatting"
   ],
   "author": "Nassila contributors",
-  "license": "LicenseRef-MITNC-1.0",
+  "license": "LicenseRef-MITNC-1.1",
   "engines": {
     "node": ">=22.13.0 || >=24"
   },
