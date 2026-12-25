@@ -8,7 +8,7 @@ Agents often open **one** folder. Treat these as one product surface:
 
 | Repo | Local path | Role |
 |------|------------|------|
-| **Nassila** (this repo) | `E:\Cursor Projects\Nassila` | Electron app (engine + UI) |
+| **Nassila** (this repo) | `E:\Cursor Projects\Nassila` | Native Tauri v2 + Rust (`maktab-core`) desktop app (engine + UI) |
 | **NassilaT** | `E:\Cursor Projects\NassilaT` | Sanad training, eval, Hub publish |
 | **nassila-web** | `E:\Cursor Projects\nassila-web` | Public site + docs (EN/AR) |
 
@@ -45,7 +45,7 @@ When the user asks to **update docs**, **announce a release**, or change **user-
 
 ## Project summary
 
-**Nassila** is an Electron desktop app (Windows-first) for bibliography quality: import or paste references, validate offline, autocorrect common issues, verify against Crossref / PubMed / OpenAlex (L1 resolve + L2 metadata compare), flag predatory journals, deduplicate, and export via CSL/citeproc.
+**Nassila** is a native Windows desktop app (Tauri v2 + vendored Rust `maktab-core`) for bibliography quality: import or paste references, validate offline, autocorrect common issues, verify against Crossref / PubMed / OpenAlex (L1 resolve + L2 metadata compare), flag predatory journals, deduplicate, and export via CSL/citeproc.
 
 - **Offline by default:** editing, validation, formatting, and dedup do not require network.
 - **Network on demand:** registry verification, DOI lookup, predatory-list sync, and optional LLM calls only when the user runs those actions.
@@ -57,23 +57,23 @@ In-app LLM (L3 manuscript grounding, `nassila-sanad-7b` via `llama.cpp`) powers 
 
 | Path | Role |
 |------|------|
-| [`src/engine/`](src/engine/) | Domain logic: parser, formatter (CSL), resolver, verifier, dedup, validator, autocorrect, predatory, import, manuscript/audit hooks |
-| [`src/renderer/`](src/renderer/) | React 19 UI, Zustand stores, i18n, panels |
-| [`src/main/`](src/main/) | Electron main process, menus, IPC handlers |
-| [`src/preload/`](src/preload/) | `contextBridge` API exposed as `window.api` |
-| [`src/shared/`](src/shared/) | Types and constants shared across processes |
+| [`src/engine/`](src/engine/) | Domain logic (Buckets 2–3): parser, formatter (CSL), resolver, verifier, dedup, validator, autocorrect, predatory, import, manuscript/audit, browser-safe SHA-256 |
+| [`src/renderer/`](src/renderer/) | React 19 Editorial Studio UI, Zustand stores, i18n, panels, Tauri bridge (`bridge/tauri-api.ts`) |
+| [`src-tauri/`](src-tauri/) | Native Rust Tauri v2 shell: SSRF-safe `reqwest` proxy, OS keyring, dialog-gated FS, menus, updates, `maktab_bridge`, `ocr_runtime` |
+| [`maktab-core/`](maktab-core/) | Vendored MIT/Apache-2.0 Rust engine (`maktab-ir`, `maktab-docx`, `maktab-cite`, `maktab-pdf` + `hayro`, `maktab-ocr`, `maktab-embed`) |
+| [`src/shared/`](src/shared/) | Types and constants shared across WebView2 and tests (`desktop-api.ts`, contracts) |
 | [`tests/unit/`](tests/unit/) | Vitest unit tests |
 | [`docs/`](docs/) | User and maintainer markdown |
-| [`scripts/`](scripts/) | Icons, predatory bundle, Cursor skills installer |
+| [`scripts/`](scripts/) | `sloplint.mjs`, icons, predatory bundle, skills installers |
 
-Build output: `out/` (electron-vite), `dist/` (installers). Do not edit generated output.
+Build output: `dist-tauri/` (Vite web bundle), `src-tauri/target/` (Rust binaries & NSIS/MSI bundles). Do not edit generated output.
 
 ## Architecture invariants
 
 1. **Process boundaries**
-   - Put citation/registry/business logic in `src/engine/` (importable from main and tests).
-   - Renderer must not use Node APIs directly; use IPC via preload (`window.api`).
-   - Register new IPC in [`src/main/ipc-handlers.ts`](src/main/ipc-handlers.ts) and expose in [`src/preload/index.ts`](src/preload/index.ts).
+   - Put citation/registry/business logic in `src/engine/` (importable from WebView2 bridge and tests).
+   - External HTTP from the renderer routes through `setFetchTransport` → Rust `http_proxy_fetch` (SSRF + DNS-rebinding hardened).
+   - Register new Rust commands in [`src-tauri/src/lib.rs`](src-tauri/src/lib.rs), type them in [`src/shared/desktop-api.ts`](src/shared/desktop-api.ts), and expose them in [`src/renderer/bridge/tauri-api.ts`](src/renderer/bridge/tauri-api.ts).
 
 2. **Data**
    - Reference rows are `CslItem`; avoid parallel ad-hoc citation shapes in engine code.
@@ -116,31 +116,36 @@ Build output: `out/` (electron-vite), `dist/` (installers). Do not edit generate
 
 ## Dev environment
 
-**Prerequisites:** Node.js 20.19+ (Node 22 LTS recommended), npm 9+
+**Prerequisites:** Node.js 22+ (LTS recommended), Rust stable toolchain (`rustc` / `cargo`), Windows WebView2 runtime
 
 ```bash
 npm install
-npm run dev          # electron-vite dev (not plain Vite)
-npm test             # vitest run
-npm run test:watch   # vitest watch
-npm run typecheck    # tsc --noEmit (tsbuildinfo goes to gitignored out/)
-npm run lint         # ESLint on src/ and tests/
+npm run dev              # tauri dev (Vite :5174 + native Rust shell)
+npm test                 # vitest run
+npm run test:watch       # vitest watch
+npm run typecheck        # tsc --noEmit
+npm run lint             # ESLint on src/ and tests/
+npm run lint:slop:strict # anti-slop UI craft gate (0 Floor / 0 Reflex / 0 Finish)
 ```
 
-**Windows installer:**
+**Windows release builds:**
 
 ```bash
-npm run icon:raster   # once: build/icon.png
-npm run build
-npm run build:win
+npm run build:exe        # standalone portable exe (src-tauri/target/release/nassila-desktop.exe)
+npm run build            # full NSIS Setup + MSI installers (src-tauri/target/release/bundle/)
 ```
 
-Other: `build:mac`, `build:linux`, `build:unpack`, `preview`.
+**Native Rust checks:**
+
+```bash
+cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
+cargo test --manifest-path src-tauri/Cargo.toml --quiet
+```
 
 ## i18n
 
 - **Renderer:** [`src/renderer/i18n/`](src/renderer/i18n/) — English and Arabic; RTL on `<html>` when Arabic is active.
-- **Native menus:** [`src/main/menu-i18n.ts`](src/main/menu-i18n.ts).
+- **Native menus:** [`src-tauri/src/menu.rs`](src-tauri/src/menu.rs).
 - New user-visible strings usually need **both** renderer JSON and menu entries where applicable.
 - **Arabic governance:** [docs/AR_I18N_GLOSSARY.md](docs/AR_I18N_GLOSSARY.md); agent skill [`.cursor/skills/nassila-arabic/SKILL.md`](.cursor/skills/nassila-arabic/SKILL.md); rule [`.cursor/rules/arabic-i18n.mdc`](.cursor/rules/arabic-i18n.mdc). **Ask the user before applying Arabic wording changes** — present EN, proposed AR, and rationale.
 - **Key parity:** `tests/unit/i18n-key-parity.test.ts` — EN and AR `translation.json` must share the same key tree.
