@@ -8,6 +8,23 @@ All notable changes to **Nassila** are documented here.
 
 - **License changed from MIT to MITNC-1.1 (`LicenseRef-MITNC-1.1`).** Nassila is now source-available under the MIT + No Capture License: MIT-style terms for everyone except Excluded Parties (AI labs that restrict public research or VIP-gate frontier models). Copies obtained under MIT keep their MIT rights.
 
+## [3.0.0] — 2026-12-25 · Nassila Native
+
+App version **3.0.0**. Migrates the Windows desktop app from Electron to **Tauri v2 + native in-process Rust `maktab-core`**, ships the **Editorial Studio** UI redesign, wires pure-Rust `hayro` + Apache-2.0 **Waraqa** OCR (with on-demand +171 MB Layout & Tables pack), and adds built-in **Check for Updates**. Standalone release binary: `nassila-desktop.exe` (`33.07 MB`).
+
+### Added
+
+- **Native Tauri v2 Desktop Shell (`src-tauri/`):** Replaces Electron/Chromium with Rust commands (`reqwest` SSRF & DNS-rebinding-safe HTTP proxy, OS keyring secrets, dialog-gated canonical path allowlists, native EN/AR menus, dirty-close guard, OS notifications).
+- **Vendored `maktab-core` In-Process (`maktab-core/crates/`):** Native Rust `maktab-ir`, `maktab-docx`, `maktab-cite`, `maktab-pdf` (with pure-Rust `hayro` rasterizer), `maktab-ocr` (Apache-2.0 Waraqa ONNX), and `maktab-embed` (optional local `Q8_0` EmbeddingGemma-2 HTTP commands).
+- **Maktab OCR (Waraqa) Settings & On-Demand Downloads:** Settings → General now manages the ~25.8 MB **Base OCR pack** (`lines.onnx`, `v1-int8.onnx`, `english.onnx`) and the optional **on-demand +171 MB Layout & Tables pack** (`layout.onnx`, `tables.onnx`) with streaming download progress and one-click removal.
+- **Editorial Studio UI Redesign:** Crisp Alabaster (light) / Deep Obsidian (dark) palette, 15 bundled offline `.woff2` fonts (IBM Plex Sans + Arabic, Paper Mono, Cascadia Code Arabic), collapsible sidebar with live Document Outline, Studio tabs (*Manuscript*, *Sources table*, *Visuals & tables*), `Ctrl+K` Command Palette, Focus Mode, and anti-slop `sloplint` gate (`0` Floor / `0` Reflex / `0` Finish).
+- **Check for Updates:** Built-in GitHub Releases version check under **Help → Check for Updates…** and the **About** modal with allowlisted release-page launch.
+- **Browser-Safe SHA-256 (`src/engine/crypto/sha256.ts`):** Synchronous FIPS 180-4 SHA-256 replaces `node:crypto` in `audit-runner.ts` and `audit-trail.ts` for full WebView2 manuscript audits.
+
+### Removed
+
+- **Electron & Legacy JS/WASM OCR Stack:** Removed `electron`, `electron-builder`, `electron-vite`, `mammoth`, `pdfjs-dist`, `@firecrawl/*`, `tesseract.js`, `ppu-paddle-ocr`, `onnxruntime-node`, `@napi-rs/canvas`, `canvas`, and the legacy Indra OCR UI/runtime (`279` npm packages pruned; `0` `.wasm` or `pdf.worker` assets in `dist-tauri/`).
+
 ## [2.2.0] — 2026-12-19 · Sanad Arabic
 
 App version **2.2.0**. Ships bilingual English & Arabic L3 passage grounding powered by **`nassila-sanad-7b`** (**FT-7L / v131** on `inception42/Jais-3-7B`, published on Hugging Face), migrates the local LLM runner contract to **`llama.cpp` (`http://localhost:8080`)**, adds Jais `<ifm|think>` JSON repair and Path B grounding rubric parity (including Arabic-Indic numeral folding), and refines Arabic UI copy. Cut the Windows installer with `npm run build:win` when publishing the GitHub release.
