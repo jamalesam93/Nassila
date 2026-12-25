@@ -10,7 +10,7 @@ All notable changes to **Nassila** are documented here.
 
 ## [3.0.0] — 2026-12-25 · Nassila Native
 
-App version **3.0.0**. Migrates the Windows desktop app from Electron to **Tauri v2 + native in-process Rust `maktab-core`**, ships the **Editorial Studio** UI redesign, wires pure-Rust `hayro` + Apache-2.0 **Waraqa** OCR (with on-demand +171 MB Layout & Tables pack), and adds built-in **Check for Updates**. Standalone release binary: `nassila-desktop.exe` (`33.07 MB`).
+App version **3.0.0**. Migrates the Windows desktop app from Electron to **Tauri v2 + native in-process Rust `maktab-core`**, ships the **Editorial Studio** UI redesign, wires pure-Rust `hayro` + Apache-2.0 **Waraqa** OCR (with on-demand +171 MB Layout & Tables pack), and adds built-in **Check for Updates**. Release assets: `Nassila_3.0.0_x64-setup.exe` (`9.47 MiB`), `Nassila_3.0.0_x64_en-US.msi` (`13.81 MiB`), and `nassila-portable.exe` (`33.07 MiB`).
 
 ### Added
 

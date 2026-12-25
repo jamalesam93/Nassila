@@ -50,7 +50,7 @@ Read this at the start of every agent session. Update when focus, blockers, or s
 | Live `Q8_0` EmbeddingGemma-2 GGUF benchmark (`maktab bench-embed --embed-url`): R@1 `17/18` (`w=0.85`) / `18/18` (`w=1.00`), R@3 `18/18`, headings `24/24` (`0` FP), cross-script `5/5` (`0/3` false) | **PASS** |
 | Electron/Indra/Tesseract/Paddle/Mammoth/PDF.js removal (`279` npm packages pruned, `~1.33 GB` local artifacts wiped, `0` `.wasm` / `pdf.worker` assets) | **PASS** |
 | Verification gates (`lint:slop:strict`, `typecheck`, `lint`, Vitest `97/97` / `544/544`, `src-tauri` Clippy `0` warnings + `6/6` Rust tests) | **PASS** |
-| GitHub `v3.0.0` release assets: `Nassila_3.0.0_x64-setup.exe` (`9.47 MiB`), `Nassila_3.0.0_x64_en-US.msi` (`13.81 MiB`), `nassila-desktop.exe` (`33.07 MiB`) + `nassila-web` sync (`28b32b3`) | **PASS** |
+| GitHub `v3.0.0` release assets: `Nassila_3.0.0_x64-setup.exe` (`9.47 MiB`), `Nassila_3.0.0_x64_en-US.msi` (`13.81 MiB`), `nassila-portable.exe` (`33.07 MiB`) + `nassila-web` sync (`28b32b3`) | **PASS** |
 
 ---
 
