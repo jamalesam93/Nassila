@@ -7,7 +7,6 @@ import { useCitationStore } from '../../stores/citation-store'
 import { requestConfirm } from '../../stores/confirm-store'
 import { useManuscriptAuditStore } from '../../stores/manuscript-audit-store'
 import { useShellStore, type LoopViewTab } from '../../stores/shell-store'
-import { clearFullSession, sessionIsDirty } from '../../utils/nassila-project-io'
 import { NetworkStatusIndicator } from '../NetworkStatusIndicator'
 import { Button } from '../ui/button'
 import { DropdownMenu, DropdownMenuItem, DropdownMenuSeparator } from '../ui/dropdown-menu'
@@ -98,9 +97,9 @@ export default function AppHeader() {
   }
 
   const handleClearAll = async () => {
-    if (!sessionIsDirty()) return
-    const ok = await requestConfirm(t('project.newSessionConfirm'))
-    if (ok) clearFullSession()
+    if (citationCount === 0) return
+    const ok = await requestConfirm(t('toolbar.clearConfirm'))
+    if (ok) useCitationStore.getState().clearCitations()
   }
 
   return (
@@ -197,7 +196,7 @@ export default function AppHeader() {
               <DropdownMenuItem onSelect={() => void exportCslJson()}>
                 {t('toolbar.exportCslJson', { defaultValue: 'Export CSL-JSON (.json)' })}
               </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => void exportBibliography()}>
+              <DropdownMenuItem onSelect={() => void exportBibliography('plain-text')}>
                 {t('toolbar.exportOther', { defaultValue: 'Export plain text (.txt)' })}
               </DropdownMenuItem>
             </DropdownMenu>

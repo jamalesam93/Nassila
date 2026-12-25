@@ -9,6 +9,7 @@ import { previewManuscript } from '../utils/manuscript-preview'
 export default function StatusBar() {
   const { t } = useTranslation()
   const appSurface = useShellStore((s) => s.appSurface)
+  const loopTab = useShellStore((s) => s.loopTab)
   const bibliographyTask = useShellStore((s) => s.bibliographyTask)
   const citationCount = useCitationStore((s) => s.citations.length)
 
@@ -51,7 +52,7 @@ export default function StatusBar() {
                 : t('manuscriptAudit.importingReading')}
           </span>
         ) : null}
-        {!importProgress && manuscriptPreview.ok ? (
+        {!importProgress && loopTab !== 'manuscript' && manuscriptPreview.ok ? (
           <span className={cellClass}>
             {t('loop.previewStats', {
               words: manuscriptPreview.wordCount,

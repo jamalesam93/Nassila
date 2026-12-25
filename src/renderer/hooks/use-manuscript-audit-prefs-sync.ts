@@ -88,6 +88,8 @@ export function useManuscriptAuditPrefsSync(options: UseManuscriptAuditPrefsSync
 
   const enhancedOcr = useManuscriptAuditStore((s) => s.enhancedOcr)
 
+  const selectedTemplateId = useManuscriptAuditStore((s) => s.selectedTemplateId)
+
   const llmPrefsHydrated = useManuscriptAuditStore((s) => s.llmPrefsHydrated)
 
   const setLlmPrefsHydrated = useManuscriptAuditStore((s) => s.setLlmPrefsHydrated)
@@ -158,6 +160,8 @@ export function useManuscriptAuditPrefsSync(options: UseManuscriptAuditPrefsSync
 
           llmModel,
 
+          selectedTemplateId,
+
           enhancedOcr
 
         })
@@ -172,7 +176,7 @@ export function useManuscriptAuditPrefsSync(options: UseManuscriptAuditPrefsSync
 
     }
 
-  }, [enhancedOcr, llmBaseUrl, llmEnabled, llmModel, llmPresetId, llmPrefsHydrated, saveEnabled, unpaywallEmail])
+  }, [enhancedOcr, llmBaseUrl, llmEnabled, llmModel, llmPresetId, llmPrefsHydrated, saveEnabled, selectedTemplateId, unpaywallEmail])
 
 }
 

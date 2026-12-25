@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LuUpload } from 'react-icons/lu'
 import { segmentManuscriptText } from '../../../engine/manuscript/segments'
@@ -46,12 +46,65 @@ export default function LoopEditorPane({
   const setTemplateStrict = useManuscriptAuditStore((s) => s.setTemplateStrict)
   const templates = useManuscriptAuditStore((s) => s.templates)
 
-  const { importManuscript, importManuscriptFromPath } = useAppCommands()
+  const { importManuscript, importManuscriptFromFile, importManuscriptFromPath } = useAppCommands()
   const { exportManuscriptRefsToBibliography } = useBibliographyBridge()
   const setLoopTab = useShellStore((s) => s.setLoopTab)
+  const manuscriptJumpTarget = useShellStore((s) => s.manuscriptJumpTarget)
+  const clearManuscriptJumpTarget = useShellStore((s) => s.clearManuscriptJumpTarget)
 
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
   const [dragOver, setDragOver] = useState(false)
   const [bridgeMessage, setBridgeMessage] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!manuscriptJumpTarget) return
+    const el = textareaRef.current
+    if (!el) return
+
+    const { offset, length } = manuscriptJumpTarget
+    const clampedStart = Math.max(0, Math.min(offset, raw.length))
+    const clampedEnd = Math.max(clampedStart, Math.min(clampedStart + length, raw.length))
+
+    el.focus()
+    el.setSelectionRange(clampedStart, clampedEnd)
+
+    // Measure exact wrapped Y position of `clampedStart` via a detached mirror matching textarea metrics.
+    const cs = window.getComputedStyle(el)
+    if (el.clientWidth > 0 && cs.fontFamily) {
+      const mirror = document.createElement('div')
+      mirror.style.position = 'fixed'
+      mirror.style.top = '-9999px'
+      mirror.style.left = '-9999px'
+      mirror.style.visibility = 'hidden'
+      mirror.style.whiteSpace = 'pre-wrap'
+      mirror.style.overflowWrap = 'break-word'
+      mirror.style.wordBreak = 'break-word'
+      mirror.style.boxSizing = cs.boxSizing
+      mirror.style.width = `${el.clientWidth}px`
+      mirror.style.fontFamily = cs.fontFamily
+      mirror.style.fontSize = cs.fontSize
+      mirror.style.fontWeight = cs.fontWeight
+      mirror.style.lineHeight = cs.lineHeight
+      mirror.style.letterSpacing = cs.letterSpacing
+      mirror.style.paddingLeft = cs.paddingLeft
+      mirror.style.paddingRight = cs.paddingRight
+      mirror.style.paddingTop = cs.paddingTop
+      mirror.style.paddingBottom = '0px'
+      mirror.dir = el.dir || 'auto'
+      mirror.textContent = raw.slice(0, clampedStart)
+      const marker = document.createElement('span')
+      marker.textContent = '\u200b'
+      mirror.appendChild(marker)
+      document.body.appendChild(mirror)
+      const targetTop = Math.max(0, marker.offsetTop - 20)
+      document.body.removeChild(mirror)
+      el.scrollTop = targetTop
+    } else if (raw.length > 0 && el.scrollHeight > el.clientHeight) {
+      el.scrollTop = Math.floor((clampedStart / raw.length) * el.scrollHeight)
+    }
+
+    clearManuscriptJumpTarget()
+  }, [clearManuscriptJumpTarget, manuscriptJumpTarget, raw])
 
   const preview = useMemo(
     () =>
@@ -86,10 +139,16 @@ export default function LoopEditorPane({
     (e: React.DragEvent) => {
       e.preventDefault()
       setDragOver(false)
-      const path = (e.dataTransfer.files[0] as File & { path?: string })?.path
-      if (path) void importManuscriptFromPath(path)
+      const file = e.dataTransfer.files[0]
+      if (!file) return
+      const legacyPath = (file as File & { path?: string }).path
+      if (legacyPath) {
+        void importManuscriptFromPath(legacyPath)
+      } else {
+        void importManuscriptFromFile(file)
+      }
     },
-    [importManuscriptFromPath]
+    [importManuscriptFromFile, importManuscriptFromPath]
   )
 
   return (
@@ -237,6 +296,7 @@ export default function LoopEditorPane({
         ) : null}
 
         <textarea
+          ref={textareaRef}
           className="font-prose min-h-[220px] w-full max-w-none flex-1 resize-none rounded-xl border border-border bg-surface-elevated px-6 py-5 text-[15px] leading-7 text-foreground shadow-sm placeholder:text-muted-foreground/65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           dir={raw.trim() ? 'auto' : undefined}
           value={raw}

@@ -20,14 +20,27 @@ export function normalizeManuscriptText(text: string): string {
 const REFERENCE_HEADER_LINE =
   /^(?:references?|bibliography|works?\s+cited|literature\s+cited|cited\s+references?|reference\s+list)\s*[:.]?\s*$/i
 
-/** IMRAD-style numbered headings from PDF/Word (e.g. "9. References"). */
-const NUMBERED_REFERENCE_HEADER_LINE =
-  /^\d{1,2}\.\s*(?:references?|bibliography|works?\s+cited|literature\s+cited|cited\s+references?|reference\s+list)\s*[:.]?\s*$/i
+/** Inline PDF/Markdown reference header glued onto the first entry, e.g. `**References** [1] ...`. */
+const INLINE_REFERENCE_HEADER_RE =
+  /^(?:#{1,6}\s*)?(?:\*{1,2}|_{1,2})?(?:(?:\d{1,2}\.\s*)?(?:references?|bibliography|works?\s+cited|literature\s+cited|reference\s+list)|(?:قائمة\s+)?المراجع(?:\s+والمصادر)?)(?:\*{1,2}|_{1,2})?\s*[:.]?\s+(?=(?:\[1\]|1\.\s+\S))/iu
 
-/** TOC lines often append a page number after a tab or wide gap. */
+function stripMarkdownHeadingDecorators(trimmed: string): string {
+  return trimmed
+    .replace(/\uFEFF/g, '')
+    .replace(/^#{1,6}\s+/, '')
+    .replace(/^(?:\*\*|__)(.+?)(?:\*\*|__)$/, '$1')
+    .trim()
+}
+
+/** IMRAD-style numbered headings from PDF/Word (e.g. "9. References", "6.2 References"). */
+const NUMBERED_REFERENCE_HEADER_LINE =
+  /^\d{1,2}(?:\.\d{1,2})*\.?\s+(?:references?|bibliography|works?\s+cited|literature\s+cited|cited\s+references?|reference\s+list)\s*[:.]?\s*$/i
+
+/** TOC lines often append a page number after a tab, wide gap, or dot leaders. */
 function isLikelyTocLine(line: string, trimmed: string): boolean {
   if (/\t\d{1,4}\s*$/.test(line)) return true
   if (/\s{2,}\d{1,4}\s*$/.test(trimmed)) return true
+  if (/\.{3,}\s*\d{1,4}\s*$/.test(trimmed)) return true
   return false
 }
 
@@ -36,7 +49,7 @@ function isLikelyTocLine(line: string, trimmed: string): boolean {
  * Avoid glossary headings (قائمة المصطلحات).
  */
 function isReferenceHeaderLine(trimmed: string): boolean {
-  const t = trimmed.replace(/\uFEFF/g, '').trim()
+  const t = stripMarkdownHeadingDecorators(trimmed)
   if (!t || t.length > 120) return false
   if (REFERENCE_HEADER_LINE.test(t) || NUMBERED_REFERENCE_HEADER_LINE.test(t)) return true
 
@@ -44,12 +57,11 @@ function isReferenceHeaderLine(trimmed: string): boolean {
   if (/المصطلحات|الاختصارات|اختصارات/.test(t)) return false
 
   if (/academic\s*bibliography/i.test(t)) return true
-  // قائمة المراجع / قائمة المراجع والمصادر / قائمة املراجع (garbled PDF lam)
-  if (/قائمة\s+ال?\S{0,4}مراجع/.test(t)) return true
-  if (/ال?\S{0,4}مراجع\s+وال?\S{0,4}مصادر/.test(t)) return true
-  if (/^(?:أولا|ثانيا|ثالثا)[ًا]?\s*[:：.]?\s*ال?\S{0,4}مراجع\b/u.test(t)) return true
-  if (/^ال?\S{0,4}مراجع\s*[:.،]?\s*$/u.test(t)) return true
-  if (/^ال?\S{0,4}مصادر\s*[:.،]?\s*$/u.test(t)) return true
+  // قائمة/لائحة/ثبت المراجع أو المصادر والمراجع (both orders, plus garbled PDF lam)
+  if (/(?:قائمة|لائحة|ثبت|فهرس)\s+ال?\S{0,4}(?:مراجع|مصادر)/u.test(t)) return true
+  if (/ال?\S{0,4}(?:مراجع\s+وال?\S{0,4}مصادر|مصادر\s+وال?\S{0,4}مراجع)/u.test(t)) return true
+  if (/^(?:أولا|ثانيا|ثالثا)[ًا]?\s*[:：.]?\s*ال?\S{0,4}(?:مراجع|مصادر)\b/u.test(t)) return true
+  if (/^(?:\d{1,2}(?:\.\d{1,2})*[.\-\s]+)?ال?\S{0,4}(?:مراجع|مصادر|هوامش)(?:\s+والمراجع|\s+والمصادر)?\s*[:：.،]?\s*$/u.test(t)) return true
   return false
 }
 
@@ -109,6 +121,9 @@ export function segmentManuscriptText(fullText: string): ManuscriptSegments {
   }
 }
 
+const SUBSECTION_REF_HEADER_RE =
+  /^(?:(?:أولاً|أولا|ثانياً|ثانيا|ثالثاً|ثالثا|رابعاً|رابعا|خامساً|خامسا)\s*[:：.\-–—]|\d{1,2}\s*-\s*المراجع)/u
+
 function findReferenceHeader(text: string): { start: number; afterHeader: number } | null {
   const lines = text.split('\n')
   let offset = 0
@@ -116,9 +131,22 @@ function findReferenceHeader(text: string): { start: number; afterHeader: number
 
   for (const line of lines) {
     const trimmed = line.trim().replace(/\uFEFF/g, '')
-    // Prefer the last body heading; skip TOC entries ("…\t118").
+    const clean = stripMarkdownHeadingDecorators(trimmed)
+    // Prefer the top-level body heading; skip TOC entries ("…\t118") and do not let
+    // category subheadings ("أولًا: المصادر...", "2- المراجع...") overwrite an active parent heading.
     if (isReferenceHeaderLine(trimmed) && !isLikelyTocLine(line, trimmed)) {
+      if (best && SUBSECTION_REF_HEADER_RE.test(clean)) {
+        offset += line.length + 1
+        continue
+      }
       best = { start: offset, afterHeader: offset + line.length + 1 }
+    } else if (!isLikelyTocLine(line, trimmed)) {
+      const inlineMatch = INLINE_REFERENCE_HEADER_RE.exec(trimmed)
+      if (inlineMatch) {
+        const leadingWs = line.indexOf(trimmed)
+        const afterEntryStart = offset + Math.max(0, leadingWs) + inlineMatch[0].length
+        best = { start: offset, afterHeader: afterEntryStart }
+      }
     }
     offset += line.length + 1
   }
@@ -203,7 +231,7 @@ function extractHeadings(text: string): HeadingNode[] {
   let offset = 0
 
   for (const line of lines) {
-    const trimmed = line.trim()
+    const trimmed = stripMarkdownHeadingDecorators(line.trim())
     const start = offset
     const end = offset + line.length
     offset = end + 1

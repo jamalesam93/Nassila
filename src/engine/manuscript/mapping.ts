@@ -221,7 +221,11 @@ export async function buildBibEntriesFromReferencesText(referencesText: string):
   entries: BibEntry[]
   errors: string[]
 }> {
-  const cleaned = stripLeadingReferencesHeader(foldArabicIndicDigits(referencesText))
+  let cleaned = stripLeadingReferencesHeader(foldArabicIndicDigits(referencesText))
+  // Split inline-glued bracketed references (common in Elsevier PDFs: `[1] A. ... [2] B. ...`).
+  if ((cleaned.match(/\[\d{1,3}\]\s+[A-Z\p{Script=Arabic}]/gu)?.length ?? 0) >= 3) {
+    cleaned = cleaned.replace(/(?<=\S)\s+(?=\[\d{1,3}\]\s+[A-Z\p{Script=Arabic}])/gu, '\n')
+  }
   const rawEntries = splitReferenceEntries(cleaned)
   if (rawEntries.length === 0) return { entries: [], errors: ['No reference entries found'] }
 

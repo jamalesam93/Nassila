@@ -496,8 +496,27 @@ export function useCitationEngine() {
       case 'csl-json':
         return JSON.stringify(items, null, 2)
       case 'plain-text':
-      case 'clipboard':
-        return store.formattedBibliography.replace(/<[^>]+>/g, '')
+      case 'clipboard': {
+        const formatted = store.formattedBibliography.replace(/<[^>]+>/g, '').trim()
+        if (formatted) return formatted
+        return items
+          .map((item, idx) => {
+            const authors = (item.author ?? [])
+              .map((a) => a.literal ?? [a.family, a.given].filter(Boolean).join(', '))
+              .filter(Boolean)
+              .join('; ')
+            const year = item.issued?.['date-parts']?.[0]?.[0]
+            const parts = [
+              authors,
+              year ? `(${year})` : '',
+              item.title ?? item.id,
+              item['container-title'] ?? '',
+              item.DOI ? `https://doi.org/${item.DOI}` : item.URL ?? ''
+            ].filter(Boolean)
+            return `${idx + 1}. ${parts.join('. ')}`
+          })
+          .join('\n')
+      }
       default: {
         const { formatRis } = await import('../../engine/formatter/ris-export')
         return formatRis(items)

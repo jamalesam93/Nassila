@@ -79,6 +79,23 @@ export default function App() {
     })
   }, [executeCommand])
 
+  // Open target="_blank" HTTPS links in the OS default browser under Tauri WebView2.
+  useEffect(() => {
+    const openExternal = window.api?.openExternalUrl
+    if (!openExternal) return
+    const onClick = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null
+      const anchor = target?.closest?.('a[href]') as HTMLAnchorElement | null
+      if (!anchor || anchor.target !== '_blank') return
+      const href = anchor.getAttribute('href')?.trim() ?? ''
+      if (!href.startsWith('https://')) return
+      e.preventDefault()
+      void openExternal(href).catch(() => {})
+    }
+    document.addEventListener('click', onClick)
+    return () => document.removeEventListener('click', onClick)
+  }, [])
+
   return (
     <div className="flex h-screen overflow-hidden bg-background text-foreground">
       {!focusMode ? <AppRail /> : null}

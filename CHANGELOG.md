@@ -8,6 +8,28 @@ All notable changes to **Nassila** are documented here.
 
 - **License changed from MIT to MITNC-1.1 (`LicenseRef-MITNC-1.1`).** Nassila is now source-available under the MIT + No Capture License: MIT-style terms for everyone except Excluded Parties (AI labs that restrict public research or VIP-gate frontier models). Copies obtained under MIT keep their MIT rights.
 
+## [3.0.1] — 2026-12-26 · Native Stability & Audit Accuracy
+
+App version **3.0.1**. Hardening and bug-fix release following real-world multi-manuscript EN/AR audits and interactive UI QA on **Nassila 3.0.0 Native** (`28` verified fixes across Rust/Tauri, `maktab-core` grounding/parsing, Editorial Studio UI, and Arabic RTL).
+
+### Fixed
+
+- **Security & Native Tauri Stability (`src-tauri/`):**
+  - Closed an arbitrary file-existence / SHA-256 oracle in `maktab_load_source_artifact` (now requires `.pdf` + session allowlist or registered cache metadata).
+  - Converted all 9 heavy extraction, OCR, and local embedding Rust IPC commands to `async` with `spawn_blocking` so WebView2 never freezes during scanned-PDF OCR.
+  - Normalized `/v1` base URLs (preventing `/v1/v1/chat/completions` 404s), switched Sanad models to deterministic `temperature: 0.0`, and matched quantized Sanad GGUF names case-insensitively in `llm_chat`.
+  - Added automatic one-time non-destructive migration of Nassila 2.x `%APPDATA%\Nassila` preferences, templates, provenance, and source PDF cache into `~/.nassila`.
+  - Routed `target="_blank"` HTTPS links to the OS default browser instead of bare WebView2 popups, separated dev server origins into `devCsp`, and fixed double-counting in `maktab_cache_info`.
+- **Manuscript Grounding & Citation Parsing (`src/engine/manuscript/`):**
+  - Filtered author-affiliation `<sup>1</sup>` front-matter markers, standalone 4-digit years `(2023)`, parenthetical year ranges `(2022–2026)`, and place/label + year phrases (`in Taiz (2017)`, `Governorate (2024)`).
+  - Added support for decimal subsection reference headers (`6.2 References`, skipping dot-leader TOC lines), Elsevier inline Markdown headers (`**References** [1]`) + single-line `[1] ... [2] ...` entries, and Arabic bibliography headers (`لائحة المصادر والمراجع`, `المصادر والمراجع`) without subheadings (`أولًا:`/`ثانيًا:`/`ثالثًا:`) overwriting the parent header.
+  - Prevented `splitReferenceEntries` from gluing trailing references after a single skipped/wrapped number, prevented single-newline section headings (`المقدمة`) from merging into claims, and stopped `passage-window.ts` from splitting sentences on scientific abbreviations (`E. coli`, `Pseudomonas spp.`, `et al.`).
+- **Editorial Studio UI, Menus & Arabic RTL (`src/renderer/`):**
+  - Wired **Document Outline** clicks to focus, highlight, and scroll accurately to wrapped headings (LTR & RTL).
+  - Fixed Tauri v2 Manuscript drag-and-drop via `arrayBuffer` bytes (replacing Electron-only `File.path`).
+  - Portaled and viewport-clamped the `Sanad 7B` header popover with tested vs. untested status dot; wired `More → Duplicates` to open the filtered duplicates view with a toast; wired `References → Select Style` to open the Bibliography drawer; fixed `Export plain text (.txt)` (plus fallback formatter when no style is selected); defaulted `enhancedOcr: true`; persisted `selectedTemplateId`; tracked clean saved state in `sessionIsDirty()`; replaced no-op predatory update buttons with an offline-bundled notice.
+  - Localized validation messages in Arabic (`validation-i18n.ts`), cleared stale `InputPanel` footer status on Undo/Clear, removed duplicate Manuscript word count, fixed `By Journal` debounce flash, scoped Bibliography `Clear all` to Bibliography only, and removed stale `Raqim`/`Masdar`/`pdf.js`/`Tesseract` UI copy.
+
 ## [3.0.0] — 2026-12-25 · Nassila Native
 
 App version **3.0.0**. Migrates the Windows desktop app from Electron to **Tauri v2 + native in-process Rust `maktab-core`**, ships the **Editorial Studio** UI redesign, wires pure-Rust `hayro` + Apache-2.0 **Waraqa** OCR (with on-demand +171 MB Layout & Tables pack), and adds built-in **Check for Updates**. Release assets: `Nassila_3.0.0_x64-setup.exe` (`9.47 MiB`), `Nassila_3.0.0_x64_en-US.msi` (`13.81 MiB`), and `nassila-portable.exe` (`33.07 MiB`).

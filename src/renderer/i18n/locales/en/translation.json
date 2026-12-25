@@ -12,7 +12,7 @@
       "bibliography": "Bibliography"
     },
     "drawerToggle": "Style & issues",
-    "drawerTitle": "Style and issues",
+    "drawerTitle": "Style & issues",
     "drawerClose": "Close",
     "drawerAria": "Bibliography settings drawer",
     "exportAudit": "Export audit report",
@@ -146,7 +146,8 @@
       "unpaywallEmail": "Unpaywall email",
       "unpaywallPlaceholder": "you@institution.edu",
       "privacy": "Saved once on this computer only. Sent to api.unpaywall.org when auditing DOIs — not to Nassila servers.",
-      "institutionalNote": "This is not university paywall login. It only enables Unpaywall to find legally open copies. You can attach a local PDF in Masdar; institutional access is future work.",
+      "institutionalNote": "This is not university paywall login. It only enables Unpaywall to find legally open copies. You can attach a local PDF in the Sources table; institutional access is future work.",
+      "desktopOnlyHint": "These preferences are saved locally in the Nassila desktop app.",
       "savedHint": "Saved. Open-access lookups will use this address on future audits.",
       "enhancedOcr": "Enable local Maktab OCR (Waraqa) for scanned PDFs",
       "enhancedOcrHint": "Uses pure-Rust hayro rasterization and Apache-2.0 Waraqa ONNX models on pages flagged by the quality gate. Digital PDFs skip OCR."
@@ -595,7 +596,20 @@
     "errorGeneric": "Could not reach the list mirror. Try again later.",
     "never": "Never",
     "originBundled": "Bundled snapshot",
-    "originDownloaded": "Downloaded from mirror"
+    "originDownloaded": "Downloaded from mirror",
+    "bundledNote": "Using the bundled offline predatory journal baseline. Remote list sync arrives in 3.2.0."
+  },
+  "validationMessages": {
+    "missingTitle": "Missing title",
+    "noAuthors": "No authors listed",
+    "missingDate": "Missing publication date",
+    "missingJournal": "Journal article missing journal name",
+    "missingPublisher": "Missing publisher",
+    "missingDoi": "Missing DOI",
+    "missingUrl": "Missing URL",
+    "invalidDoi": "Invalid DOI format",
+    "missingVolume": "Missing volume",
+    "missingPages": "Missing page numbers"
   },
   "issuePanel": {
     "panelSubtitle": "Local validation, registry L1/L2, predatory-journal flags, mismatches, and duplicates.",
@@ -728,9 +742,9 @@
   "tasnif": {
     "drawerTitle": "Triage",
     "intro": "Triage your library by duplicates, predatory journal flags, and validation issues. Open a category in the reference table to review rows.",
-    "empty": "No citations yet. Import references in Raqim to start triage.",
-    "openRaqim": "Open Raqim",
-    "viewInRaqim": "Review in Raqim →",
+    "empty": "No citations yet. Import references in Bibliography to start triage.",
+    "openRaqim": "Open Bibliography",
+    "viewInRaqim": "Review in Bibliography →",
     "duplicatesTitle": "Duplicate entries",
     "duplicatesBody": "Likely duplicate groups detected in your library.",
     "predatoryTitle": "Predatory flags",
@@ -740,7 +754,7 @@
   },
   "sharh": {
     "intro": "Read deterministic explanations for validation issues, registry mismatches, and predatory matches. For full manuscript commentary, Tier 3 workers are planned.",
-    "openIssuesInRaqim": "Show issues in Raqim"
+    "openIssuesInRaqim": "Show issues in Bibliography"
   },
   "sanad": {
     "intro": "Paste a manuscript passage and a source excerpt (abstract or paragraph). Sanad checks whether claims are supported using your local llama.cpp model.",

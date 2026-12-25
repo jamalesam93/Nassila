@@ -121,19 +121,82 @@ fn lexical_normalize(path: &Path) -> PathBuf {
     out
 }
 
-/// Resolves `~/.nassila` (falling back to legacy `~/.citations-style` if it already exists).
+fn copy_dir_missing_files(src: &Path, dst: &Path) {
+    let Ok(entries) = fs::read_dir(src) else {
+        return;
+    };
+    let _ = fs::create_dir_all(dst);
+    for entry in entries.flatten() {
+        let from = entry.path();
+        let to = dst.join(entry.file_name());
+        if from.is_dir() {
+            copy_dir_missing_files(&from, &to);
+        } else if from.is_file() && !to.exists() {
+            let _ = fs::copy(&from, &to);
+        }
+    }
+}
+
+/// Non-destructively migrates legacy Nassila 2.x Electron userData (`%APPDATA%\Nassila`)
+/// into `~/.nassila` on first launch so upgraded users retain preferences, templates,
+/// audit trails, provenance, and source PDF cache.
+fn migrate_v2_appdata_if_needed(target: &Path) {
+    let sentinel = target.join(".migrated-v2");
+    if sentinel.exists() {
+        return;
+    }
+    let Some(roaming) = dirs::config_dir() else {
+        return;
+    };
+    let v2_dir = roaming.join("Nassila");
+    if !v2_dir.is_dir() || canonicalize_path(&v2_dir.to_string_lossy()) == canonicalize_path(&target.to_string_lossy()) {
+        return;
+    }
+
+    for file in [
+        "manuscript-audit-preferences.json",
+        "settings.json",
+        "presets.json",
+        "predatory-list.json",
+        "predatory-list-meta.json",
+    ] {
+        let src = v2_dir.join(file);
+        let dst = target.join(file);
+        if src.is_file() && !dst.exists() {
+            let _ = fs::copy(&src, &dst);
+        }
+    }
+    for sub in [
+        "manuscript-templates",
+        "audit-trails",
+        "manuscript-audit-provenance",
+        "source-artifacts",
+    ] {
+        let src = v2_dir.join(sub);
+        if src.is_dir() {
+            copy_dir_missing_files(&src, &target.join(sub));
+        }
+    }
+    let _ = fs::write(&sentinel, b"migrated-from-v2-appdata\n");
+}
+
+/// Resolves `~/.nassila` (falling back to legacy `~/.citations-style` if it already exists)
+/// and migrates legacy Nassila 2.x `%APPDATA%\Nassila` user data on first run.
 pub fn resolve_config_dir() -> Result<PathBuf, String> {
     let home = dirs::home_dir().ok_or_else(|| "Unable to resolve user home directory".to_owned())?;
     let nassila = home.join(CONFIG_DIR_NAME);
     if nassila.exists() {
+        migrate_v2_appdata_if_needed(&nassila);
         return Ok(nassila);
     }
     let legacy = home.join(LEGACY_CONFIG_DIR_NAME);
     if legacy.exists() {
+        migrate_v2_appdata_if_needed(&legacy);
         return Ok(legacy);
     }
     fs::create_dir_all(&nassila)
         .map_err(|e| format!("Failed to create config directory {}: {e}", nassila.display()))?;
+    migrate_v2_appdata_if_needed(&nassila);
     Ok(nassila)
 }
 

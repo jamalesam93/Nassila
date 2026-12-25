@@ -53,6 +53,9 @@ export default function SourceFetchSettings() {
       try {
         const next = await window.api.maktabOcrDownloadPack(pack)
         setOcrStatus(next)
+        if (pack === 'base' && next.baseReady && next.ortReady) {
+          setEnhancedOcr(true)
+        }
       } catch (err) {
         setOcrError(err instanceof Error ? err.message : String(err))
       } finally {
@@ -60,7 +63,7 @@ export default function SourceFetchSettings() {
         setProgress(null)
       }
     },
-    []
+    [setEnhancedOcr]
   )
 
   const handleRemoveLayoutPack = useCallback(async () => {
@@ -83,6 +86,11 @@ export default function SourceFetchSettings() {
       <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
         {t('settings.sourceFetch.subtitle')}
       </p>
+      {typeof window === 'undefined' || !window.api ? (
+        <p className="mt-2 rounded-md border border-border bg-surface px-3 py-2 text-[11px] text-muted-foreground">
+          {t('settings.sourceFetch.desktopOnlyHint')}
+        </p>
+      ) : null}
 
       <label className="mt-4 block text-xs font-medium text-foreground" htmlFor="unpaywall-email">
         {t('settings.sourceFetch.unpaywallEmail')}

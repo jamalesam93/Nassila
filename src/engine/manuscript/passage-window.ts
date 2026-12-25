@@ -105,17 +105,32 @@ function sentenceBelongsWithActive(
   return overlapping.some((span) => span.bibKeys.some((key) => activeBibKeys.has(key)))
 }
 
+const STANDALONE_HEADING_LINE =
+  /^(?:#{1,6}\s+.+|(?:\*{1,2})?(?:(?:\d+|[٠-٩]+)[.)]\s+)?(?:abstract|introduction|background|methods|methodology|results|discussion|conclusion|conclusions|references|bibliography|ملخص|الملخص|مقدمة|المقدمة|منهجية|المنهجية|النتائج|المناقشة|الخاتمة|المراجع)\s*:?(?:\*{1,2})?)$/iu
+
 function paragraphRangeAt(text: string, start: number, end: number): TextRange {
   const before = text.slice(0, start)
   const previousBreak = [...before.matchAll(/\r?\n[^\S\r\n]*\r?\n/gu)].at(-1)
-  const paragraphStart = previousBreak
+  let paragraphStart = previousBreak
     ? previousBreak.index + previousBreak[0].length
     : 0
+
+  // Do not glue a standalone section heading on the preceding single-newline line onto the claim.
+  const firstNlRel = text.slice(paragraphStart, start).indexOf('\n')
+  if (firstNlRel >= 0) {
+    const firstLine = text.slice(paragraphStart, paragraphStart + firstNlRel).trim()
+    if (firstLine.length > 0 && firstLine.length <= 72 && STANDALONE_HEADING_LINE.test(firstLine)) {
+      paragraphStart = paragraphStart + firstNlRel + 1
+    }
+  }
 
   const nextBreak = /\r?\n[^\S\r\n]*\r?\n/gu.exec(text.slice(end))
   const paragraphEnd = nextBreak ? end + nextBreak.index : text.length
   return trimRange(text, { start: paragraphStart, end: paragraphEnd })
 }
+
+const ABBREV_ENDING_RE =
+  /(?:^|[\s(])(?:[A-Z]|et\s+al|spp|sp|vs|e\.g|i\.e|dr|prof|mr|mrs|ms|fig|figs|eq|no|vol|pp|st|cf|approx|ref|refs)\.$/i
 
 function sentenceRanges(text: string, paragraph: TextRange): TextRange[] {
   const ranges: TextRange[] = []
@@ -124,6 +139,11 @@ function sentenceRanges(text: string, paragraph: TextRange): TextRange[] {
 
   for (const match of paragraphText.matchAll(SENTENCE_END)) {
     const end = (match.index ?? 0) + match[0].length
+    const fragment = paragraphText.slice(cursor, end)
+    // Do not split sentences on scientific/Latin abbreviations (`E. coli`, `Pseudomonas spp.`, `et al.`).
+    if (match[0] === '.' && ABBREV_ENDING_RE.test(fragment)) {
+      continue
+    }
     const range = trimRange(text, {
       start: paragraph.start + cursor,
       end: paragraph.start + end

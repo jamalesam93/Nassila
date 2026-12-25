@@ -1,14 +1,10 @@
 use serde::Serialize;
 use tauri::State;
-use url::Url;
 
+use crate::net_proxy::validate_external_url;
 use crate::state::AppState;
 
 const GITHUB_RELEASES_API: &str = "https://api.github.com/repos/gsakkaf93/Nassila/releases/latest";
-const ALLOWED_LINK_PREFIXES: &[&str] = &[
-    "https://github.com/gsakkaf93/Nassila",
-    "https://huggingface.co/ieasybooks-org/waraqa",
-];
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -51,29 +47,9 @@ pub fn is_newer_semver(current: &str, candidate: &str) -> bool {
     cur.3 && !cand.3
 }
 
-pub fn validate_allowed_external_link(raw: &str) -> Result<String, String> {
-    let trimmed = raw.trim();
-    if trimmed.is_empty() {
-        return Err("Empty URL".to_owned());
-    }
-    let parsed = Url::parse(trimmed).map_err(|_| "Invalid URL".to_owned())?;
-    if parsed.scheme() != "https" {
-        return Err("Only HTTPS URLs are allowed".to_owned());
-    }
-    if !parsed.username().is_empty() || parsed.password().is_some() {
-        return Err("Authenticated URLs are not allowed".to_owned());
-    }
-    let normalized = parsed.as_str();
-    let allowed = ALLOWED_LINK_PREFIXES.iter().any(|prefix| {
-        normalized == *prefix
-            || normalized
-                .strip_prefix(prefix)
-                .is_some_and(|rest| rest.starts_with('/'))
-    });
-    if !allowed {
-        return Err("URL host/path is not in the allowlist".to_owned());
-    }
-    Ok(normalized.to_owned())
+pub fn validate_public_external_link(raw: &str) -> Result<String, String> {
+    let parsed = validate_external_url(raw, false, false)?;
+    Ok(parsed.as_str().to_owned())
 }
 
 #[tauri::command]
@@ -185,7 +161,7 @@ pub async fn app_check_for_updates(state: State<'_, AppState>) -> Result<UpdateC
 
 #[tauri::command]
 pub fn app_open_external_url(url: String) -> Result<(), String> {
-    let safe_url = validate_allowed_external_link(&url)?;
+    let safe_url = validate_public_external_link(&url)?;
 
     #[cfg(target_os = "windows")]
     let status = std::process::Command::new("rundll32")
@@ -225,12 +201,13 @@ mod tests {
     }
 
     #[test]
-    fn external_link_validator_allows_only_expected_https_prefixes() {
-        assert!(validate_allowed_external_link("https://github.com/gsakkaf93/Nassila/releases/tag/v3.0.0").is_ok());
-        assert!(validate_allowed_external_link("https://huggingface.co/ieasybooks-org/waraqa").is_ok());
-        assert!(validate_allowed_external_link("https://github.com/gsakkaf93/NassilaEvil").is_err());
-        assert!(validate_allowed_external_link("http://github.com/gsakkaf93/Nassila").is_err());
-        assert!(validate_allowed_external_link("https://evil.example/foo").is_err());
-        assert!(validate_allowed_external_link("file:///C:/Windows/System32/calc.exe").is_err());
+    fn external_link_validator_allows_public_https_only() {
+        assert!(validate_public_external_link("https://github.com/gsakkaf93/Nassila/releases/tag/v3.0.0").is_ok());
+        assert!(validate_public_external_link("https://doi.org/10.1038/s41586-019-1390-1").is_ok());
+        assert!(validate_public_external_link("https://huggingface.co/ieasybooks-org/waraqa").is_ok());
+        assert!(validate_public_external_link("http://github.com/gsakkaf93/Nassila").is_err());
+        assert!(validate_public_external_link("https://127.0.0.1:8080/foo").is_err());
+        assert!(validate_public_external_link("https://192.168.1.1/admin").is_err());
+        assert!(validate_public_external_link("file:///C:/Windows/System32/calc.exe").is_err());
     }
 }

@@ -77,6 +77,7 @@ export default function PredatoryListSettings() {
 
   const offline = networkStatus !== 'online'
   const meta = predatoryListMeta
+  const isBundledOnly = !meta || meta.origin === 'bundled'
   const originLabel =
     meta?.origin === 'downloaded' ? t('predatoryUpdates.originDownloaded') : t('predatoryUpdates.originBundled')
 
@@ -92,30 +93,42 @@ export default function PredatoryListSettings() {
           <span className="font-medium text-foreground/90">{t('predatoryUpdates.originLabel')}: </span>
           {originLabel}
         </div>
-        <div>{t('predatoryUpdates.lastChecked', { when: formatWhen(meta?.lastCheckedAt ?? null, t) })}</div>
-        <div>{t('predatoryUpdates.lastUpdated', { when: formatWhen(meta?.fetchedAt ?? null, t) })}</div>
+        {!isBundledOnly ? (
+          <>
+            <div>{t('predatoryUpdates.lastChecked', { when: formatWhen(meta?.lastCheckedAt ?? null, t) })}</div>
+            <div>{t('predatoryUpdates.lastUpdated', { when: formatWhen(meta?.fetchedAt ?? null, t) })}</div>
+          </>
+        ) : (
+          <div className="pt-1 text-muted-foreground/90">
+            {t('predatoryUpdates.bundledNote', {
+              defaultValue: 'Using the bundled offline predatory journal baseline. Remote list sync arrives in 3.2.0.'
+            })}
+          </div>
+        )}
       </dl>
-      <div className="mt-3 flex flex-wrap gap-2">
-        <Button
-          type="button"
-          size="sm"
-          variant="secondary"
-          disabled={offline || busy !== 'idle'}
-          title={offline ? t('predatoryUpdates.offlineDisabled') : undefined}
-          onClick={() => void onCheck()}
-        >
-          {busy === 'check' ? t('predatoryUpdates.checking') : t('predatoryUpdates.checkButton')}
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          disabled={offline || busy !== 'idle'}
-          title={offline ? t('predatoryUpdates.offlineDisabled') : undefined}
-          onClick={() => void onUpdate()}
-        >
-          {busy === 'update' ? t('predatoryUpdates.checking') : t('predatoryUpdates.updateButton')}
-        </Button>
-      </div>
+      {!isBundledOnly ? (
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            disabled={offline || busy !== 'idle'}
+            title={offline ? t('predatoryUpdates.offlineDisabled') : undefined}
+            onClick={() => void onCheck()}
+          >
+            {busy === 'check' ? t('predatoryUpdates.checking') : t('predatoryUpdates.checkButton')}
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            disabled={offline || busy !== 'idle'}
+            title={offline ? t('predatoryUpdates.offlineDisabled') : undefined}
+            onClick={() => void onUpdate()}
+          >
+            {busy === 'update' ? t('predatoryUpdates.checking') : t('predatoryUpdates.updateButton')}
+          </Button>
+        </div>
+      ) : null}
     </div>
   )
 }

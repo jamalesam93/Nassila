@@ -19,6 +19,7 @@ import { bibliographyTaskMessage } from '../utils/bibliography-task-message'
 import { MismatchResolutionActions, mismatchFieldLabel } from './MismatchResolutionActions'
 import { SeverityIcon } from './ui/severity-icon'
 import { citationRowId } from '../utils/citation-row-dom'
+import { translateValidationMessage } from '../utils/validation-i18n'
 import RaqimResolvePanel from './RaqimResolvePanel'
 
 function formatAccessedForDisplay(accessed: CslDate): string {
@@ -463,7 +464,7 @@ export default function OutputPanel() {
                           {itemIssues.slice(0, 3).map((issue) => (
                             <p key={issue.id} className="text-xs text-muted-foreground/80">
                               <SeverityIcon severity={issue.severity} className="me-0.5 inline" />
-                              {issue.message}
+                              {translateValidationMessage(issue.message, t)}
                             </p>
                           ))}
                           {itemIssues.length > 3 && (

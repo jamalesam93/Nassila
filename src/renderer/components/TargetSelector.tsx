@@ -25,6 +25,7 @@ export default function TargetSelector() {
   const [activeTab, setActiveTab] = useState<Tab>('journal')
   const [styleSearch, setStyleSearch] = useState('')
   const [journalSearch, setJournalSearch] = useState('')
+  const [settledQuery, setSettledQuery] = useState('')
   const [suggestions, setSuggestions] = useState<JournalSuggestion[]>([])
   const [searching, setSearching] = useState(false)
   const debounceRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
@@ -72,6 +73,7 @@ export default function TargetSelector() {
     const requestId = ++searchRequestIdRef.current
     if (!query || query.length < 2) {
       setSuggestions([])
+      setSettledQuery(query)
       setSearching(false)
       return
     }
@@ -113,9 +115,12 @@ export default function TargetSelector() {
         // keep local results
       } finally {
         if (requestId === searchRequestIdRef.current) {
+          setSettledQuery(query)
           setSearching(false)
         }
       }
+    } else {
+      setSettledQuery(query)
     }
   }, [networkStatus])
 
@@ -227,7 +232,7 @@ export default function TargetSelector() {
                 ))}
               </div>
             )}
-            {journalSearch.length >= 2 && suggestions.length === 0 && !searching && (
+            {journalSearch.length >= 2 && settledQuery === journalSearch && suggestions.length === 0 && !searching && (
               <p className="mt-2 text-xs text-muted-foreground">{t('targetSelector.noJournalsFound', { query: journalSearch })}</p>
             )}
             {selectedJournal && (

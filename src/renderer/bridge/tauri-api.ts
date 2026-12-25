@@ -359,7 +359,11 @@ export function installTauriBridge(): void {
         'maktab_retrieve_excerpts',
         { embedUrl, chunks, query, maxExcerptChars }
       ),
-    attachSourcePdf: (filePath) => invoke<SourceArtifact>('maktab_attach_source_pdf', { filePath }),
+    attachSourcePdf: (filePath) =>
+      invoke<SourceArtifact>('maktab_attach_source_pdf', {
+        filePath,
+        ocrEnabled: true
+      }),
     scanPapersFolder: () => invoke('papers_scan_folder'),
     identifyPaperPdf: (filePath) => invoke('maktab_identify_paper_pdf', { filePath }),
     extractionCacheInfo: () => invoke('maktab_cache_info'),

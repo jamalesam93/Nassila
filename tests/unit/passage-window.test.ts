@@ -94,4 +94,25 @@ describe('buildPassageWindow', () => {
 
     expect(window.text).toBe('Lead sentence. Cited sentence (Lee, 2024). Final sentence.')
   })
+
+  it('excludes a standalone heading on the immediately preceding single-newline line', () => {
+    const text = 'المقدمة\nأظهرت التجربة انخفاض الوفيات بنسبة ١٨٪ [١].'
+    const start = text.indexOf('[١]')
+    const window = buildPassageWindow(text, start, start + 3)
+
+    expect(window.text).toBe('أظهرت التجربة انخفاض الوفيات بنسبة ١٨٪ [١].')
+    expect(text.slice(window.start, window.end)).toBe(window.text)
+  })
+
+  it('does not split sentences on scientific abbreviations like E. coli or Pseudomonas spp.', () => {
+    const text =
+      'Unrelated opening. E. coli (39.8%), Pseudomonas spp. (9.0%), and Klebsiella pneumoniae (4.4%) were isolated (1). Closing.'
+    const start = text.indexOf('(1)')
+    const window = buildPassageWindow(text, start, start + 3, {
+      activeBibKeys: ['1'],
+      citeSpans: [{ start, end: start + 3, bibKeys: ['1'] }]
+    })
+    expect(window.text).toContain('E. coli (39.8%)')
+    expect(window.text).toContain('Pseudomonas spp. (9.0%)')
+  })
 })

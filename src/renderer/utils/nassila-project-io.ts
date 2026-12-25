@@ -9,6 +9,30 @@ import { useCitationStore } from '../stores/citation-store'
 import { useManuscriptAuditStore } from '../stores/manuscript-audit-store'
 import { useOuroborosLoopStore } from '../stores/ouroboros-loop-store'
 
+let lastCleanFingerprint: string | null = null
+
+function computeSessionFingerprint(): string {
+  const audit = useManuscriptAuditStore.getState()
+  const citations = useCitationStore.getState().citations
+  const sources = useOuroborosLoopStore.getState().sourceArtifactsByBibKey
+  const sourceKeys = Object.entries(sources)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([k, v]) => `${k}:${v.sha256}`)
+    .join(',')
+  const citeIds = citations.map((c) => `${c.id}:${c.title ?? ''}:${c.DOI ?? ''}`).join('|')
+  return JSON.stringify({
+    text: audit.rawManuscriptText,
+    fmt: audit.manuscriptSourceFormat,
+    cites: citeIds,
+    reportAt: audit.report?.generatedAt ?? null,
+    sources: sourceKeys
+  })
+}
+
+export function markSessionClean(): void {
+  lastCleanFingerprint = computeSessionFingerprint()
+}
+
 export function snapshotNassilaProject(): NassilaProjectV1 {
   const audit = useManuscriptAuditStore.getState()
   const citations = useCitationStore.getState().citations
@@ -63,24 +87,30 @@ export function applyNassilaProject(project: NassilaProjectV1): void {
     sourceArtifactsByBibKey: { ...project.sources.artifactsByBibKey },
     selectedBibKey: null
   })
+  markSessionClean()
 }
 
 export function clearFullSession(): void {
   useCitationStore.getState().clearCitations()
   useManuscriptAuditStore.getState().clear()
   useOuroborosLoopStore.setState({ sourceArtifactsByBibKey: {}, selectedBibKey: null })
+  lastCleanFingerprint = null
 }
 
 export function sessionIsDirty(): boolean {
   const audit = useManuscriptAuditStore.getState()
   const citations = useCitationStore.getState().citations
   const sources = useOuroborosLoopStore.getState().sourceArtifactsByBibKey
-  return (
+  const hasContent =
     audit.rawManuscriptText.trim().length > 0 ||
     citations.length > 0 ||
     audit.report !== null ||
     Object.keys(sources).length > 0
-  )
+  if (!hasContent) return false
+  if (lastCleanFingerprint !== null && computeSessionFingerprint() === lastCleanFingerprint) {
+    return false
+  }
+  return true
 }
 
 export { serializeNassilaProject, parseNassilaProject }

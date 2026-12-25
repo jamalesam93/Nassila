@@ -94,7 +94,7 @@ export const useManuscriptAuditStore = create<ManuscriptAuditState>((set, get) =
   llmModel: NASSILA_MODEL_ARTIFACTS.sanad7b,
   unpaywallEmail: '',
   llmPrefsHydrated: false,
-  enhancedOcr: false,
+  enhancedOcr: true,
   manuscriptSourceFormat: null,
   auditReferenceSource: 'manuscript',
 

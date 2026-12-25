@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   LuBookMarked,
@@ -25,22 +25,36 @@ const SURFACES: { id: AppSurface; labelKey: string; icon: typeof LuFileText }[] 
   { id: 'bibliography', labelKey: 'shell.mode.bibliography', icon: LuBookMarked }
 ]
 
+interface OutlineItem {
+  label: string
+  offset: number
+  length: number
+}
+
 const KNOWN_HEADING_RE =
   /^(?:#{1,3}\s+.+|(?:\d+|[٠-٩]+)[.)]\s+\S.{1,60}|(?:abstract|introduction|background|methods|methodology|results|discussion|conclusion|conclusions|references|bibliography|ملخص|الملخص|مقدمة|المقدمة|منهجية|المنهجية|النتائج|المناقشة|الخاتمة|المراجع)\s*:?)$/i
 
-function extractOutline(text: string): string[] {
+function extractOutline(text: string): OutlineItem[] {
   if (!text.trim()) return []
-  const out: string[] = []
+  const out: OutlineItem[] = []
   const seen = new Set<string>()
-  for (const rawLine of text.split(/\r?\n/)) {
-    const line = rawLine.trim()
-    if (!line || line.length > 72) continue
-    if (!KNOWN_HEADING_RE.test(line)) continue
-    const clean = line.replace(/^#{1,3}\s+/, '').trim()
+  const lineRe = /[^\r\n]+/g
+  let match: RegExpExecArray | null
+  while ((match = lineRe.exec(text)) !== null) {
+    const rawLine = match[0]
+    const trimmed = rawLine.trim()
+    if (!trimmed || trimmed.length > 72) continue
+    if (!KNOWN_HEADING_RE.test(trimmed)) continue
+    const clean = trimmed.replace(/^#{1,3}\s+/, '').trim()
     if (seen.has(clean.toLowerCase())) continue
     seen.add(clean.toLowerCase())
-    out.push(clean)
-    if (out.length >= 10) break
+    const leadingWs = rawLine.indexOf(trimmed)
+    out.push({
+      label: clean,
+      offset: match.index + Math.max(0, leadingWs),
+      length: trimmed.length
+    })
+    if (out.length >= 24) break
   }
   return out
 }
@@ -55,7 +69,9 @@ export default function AppRail() {
   const setAppSurface = useShellStore((s) => s.setAppSurface)
   const loopTab = useShellStore((s) => s.loopTab)
   const setLoopTab = useShellStore((s) => s.setLoopTab)
+  const jumpToManuscriptOffset = useShellStore((s) => s.jumpToManuscriptOffset)
   const sidebarCollapsed = useShellStore((s) => s.sidebarCollapsed)
+  const [activeOutlineOffset, setActiveOutlineOffset] = useState<number | null>(null)
   const toggleSidebarCollapsed = useShellStore((s) => s.toggleSidebarCollapsed)
   const focusMode = useShellStore((s) => s.focusMode)
   const setFocusMode = useShellStore((s) => s.setFocusMode)
@@ -179,17 +195,29 @@ export default function AppRail() {
               </p>
             ) : (
               <ul className="mt-2 space-y-0.5 text-xs">
-                {outline.map((heading) => (
-                  <li key={heading}>
-                    <button
-                      type="button"
-                      onClick={() => setLoopTab('manuscript')}
-                      className="block w-full truncate rounded-lg px-2 py-1.5 text-start text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    >
-                      {heading}
-                    </button>
-                  </li>
-                ))}
+                {outline.map((item) => {
+                  const isSelected = loopTab === 'manuscript' && activeOutlineOffset === item.offset
+                  return (
+                    <li key={`${item.offset}-${item.label}`}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActiveOutlineOffset(item.offset)
+                          jumpToManuscriptOffset(item.offset, item.length)
+                        }}
+                        className={[
+                          'block w-full truncate rounded-lg px-2 py-1.5 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                          isSelected
+                            ? 'bg-accent font-medium text-foreground'
+                            : 'text-muted-foreground hover:bg-accent hover:text-foreground'
+                        ].join(' ')}
+                        title={item.label}
+                      >
+                        {item.label}
+                      </button>
+                    </li>
+                  )
+                })}
                 {findingCount > 0 ? (
                   <li>
                     <button

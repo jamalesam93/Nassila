@@ -16,6 +16,7 @@ import { manuscriptAuditExportTimestamp } from '../utils/export-timestamp'
 import {
   applyNassilaProject,
   clearFullSession,
+  markSessionClean,
   parseNassilaProject,
   serializeNassilaProject,
   sessionIsDirty,
@@ -140,6 +141,78 @@ export function useAppCommands() {
     [setAppSurface, setAuditError, setManuscriptSourceFormat, setRawManuscriptText, setReviewNotice, t]
   )
 
+  const importManuscriptFromFile = useCallback(
+    async (file: File) => {
+      const ext = file.name.split('.').pop()?.toLowerCase()
+      let text = ''
+      let sourceFormat: 'docx' | 'pdf' | 'text' = 'text'
+      const setImportProgress = useManuscriptAuditStore.getState().setImportProgress
+
+      try {
+        setImportProgress({ phase: 'reading', processed: 0, total: 0, elapsedMs: 0 })
+        setAuditError(null)
+        setReviewNotice(null)
+
+        if (ext === 'docx') {
+          if (!window.api?.maktabExtractDocxBytes) {
+            throw new Error(t('manuscriptAudit.importBridgeMissing'))
+          }
+          const bundle = await window.api.maktabExtractDocxBytes(await file.arrayBuffer())
+          text = bundle.legacy.text
+          sourceFormat = 'docx'
+          if (bundle.legacy.warnings.length > 0) {
+            setReviewNotice(
+              t('manuscriptAudit.docxWarnings', { count: bundle.legacy.warnings.length })
+            )
+          }
+        } else if (ext === 'pdf') {
+          if (!window.api?.maktabExtractPdfBytes) {
+            throw new Error(t('manuscriptAudit.importBridgeMissing'))
+          }
+          setImportProgress({ phase: 'checking', processed: 0, total: 0, elapsedMs: 0 })
+          const ocrEnabled = useManuscriptAuditStore.getState().enhancedOcr
+          const bundle = await window.api.maktabExtractPdfBytes(await file.arrayBuffer(), {
+            ocrEnabled
+          })
+          const extraction = bundle.legacy
+          text = extraction.text
+          sourceFormat = 'pdf'
+          if (extraction.needsReview) {
+            setAuditError(null)
+            setReviewNotice(
+              extraction.warnings.length > 0
+                ? translatePdfImportWarnings(extraction.warnings)
+                : t('manuscriptAudit.reviewNeeded')
+            )
+          } else if (extraction.warnings.length > 0) {
+            setReviewNotice(null)
+            setAuditError(translatePdfImportWarnings(extraction.warnings))
+          } else {
+            setReviewNotice(null)
+            setAuditError(null)
+          }
+        } else {
+          text = await file.text()
+        }
+
+        if (!text.trim()) {
+          setAuditError(t('manuscriptAudit.importEmpty'))
+          return
+        }
+
+        setRawManuscriptText(text)
+        setManuscriptSourceFormat(sourceFormat)
+        setAppSurface('loop')
+        if (sourceFormat !== 'pdf') setAuditError(null)
+      } catch (e) {
+        setAuditError(t('manuscriptAudit.importFailed', { message: (e as Error).message }))
+      } finally {
+        setImportProgress(null)
+      }
+    },
+    [setAppSurface, setAuditError, setManuscriptSourceFormat, setRawManuscriptText, setReviewNotice, t]
+  )
+
   const importManuscript = useCallback(async () => {
     try {
       if (!window.api?.openFileDialog) {
@@ -214,8 +287,16 @@ export function useAppCommands() {
   }, [refreshVerification, t])
 
   const detectDuplicates = useCallback(() => {
-    useCitationStore.getState().refreshDuplicatesAndPredatory()
-  }, [])
+    const store = useCitationStore.getState()
+    store.refreshDuplicatesAndPredatory()
+    const count = useCitationStore.getState().duplicates.length
+    if (count > 0) {
+      useShellStore.getState().openRaqimWithFilter('duplicates')
+      pushToast('info', t('statusBar.duplicates', { count }))
+    } else {
+      pushToast('info', t('issues.noDuplicates', { defaultValue: 'No duplicate citations found.' }))
+    }
+  }, [t])
 
   const exportManuscriptAuditJson = useCallback(async () => {
     const report = useManuscriptAuditStore.getState().report
@@ -362,6 +443,7 @@ export function useAppCommands() {
         if (!path) return
         try {
           await window.api.writeFile(path, serializeNassilaProject(snapshotNassilaProject()))
+          markSessionClean()
           pushToast('success', t('project.saved'))
         } catch (err) {
           pushToast('error', err instanceof Error ? err.message : t('project.saveFailed'))
@@ -388,7 +470,6 @@ export function useAppCommands() {
         return
       case APP_MENU_COMMANDS.OPEN_DOCS:
       case APP_MENU_COMMANDS.REPORT_ISSUE:
-        // Handled in main menu via shell.openExternal
         return
       case APP_MENU_COMMANDS.RUN_AUTOCORRECT:
         await runAutocorrectWithNotify(true)
@@ -403,7 +484,11 @@ export function useAppCommands() {
         detectDuplicates()
         return
       case APP_MENU_COMMANDS.SELECT_STYLE:
-        document.querySelector<HTMLInputElement>('[data-style-search-input]')?.focus()
+        useShellStore.getState().setAppSurface('bibliography')
+        useShellStore.getState().setBibliographyDrawerOpen(true)
+        requestAnimationFrame(() => {
+          document.querySelector<HTMLInputElement>('[data-style-search-input]')?.focus()
+        })
         return
       case APP_MENU_COMMANDS.SET_THEME_SYSTEM:
         setThemeMode('system')
@@ -463,6 +548,7 @@ export function useAppCommands() {
     exportManuscriptAuditMarkdown,
     findMissingDois,
     importManuscript,
+    importManuscriptFromFile,
     importManuscriptFromPath,
     importReferences,
     runAutocorrect: runAutocorrectWithNotify,

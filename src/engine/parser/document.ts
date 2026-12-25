@@ -256,8 +256,11 @@ export function splitReferenceEntries(text: string): string[] {
   for (const line of lines) {
     const num = matchBibliographyNumber(line)
     if (isNumbered && num !== null) {
-      // Prefer sequential markers (1,2,3…) so wrapped years like "2025. More text" do not split.
-      const sequential = prevNum === null || num === prevNum + 1
+      // Allow small forward gaps (e.g. a wrapped/skipped number) while still rejecting wrapped years like "2025.".
+      const isYearLike = num >= 1800 && num <= 2099
+      const sequential =
+        prevNum === null ||
+        (!isYearLike && num > prevNum && num <= prevNum + 10)
       if (sequential) {
         if (current.trim()) entries.push(current.trim())
         current = line

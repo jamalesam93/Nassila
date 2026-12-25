@@ -5,6 +5,11 @@ export type AppSurface = 'loop' | 'bibliography'
 export type LoopViewTab = 'manuscript' | 'table' | 'visuals'
 export type SettingsFocus = 'localModels' | null
 export type BibliographyTask = 'idle' | 'verify' | 'autocorrect' | 'doi'
+export interface ManuscriptJumpTarget {
+  offset: number
+  length: number
+  nonce: number
+}
 
 interface ShellState {
   rawInput: string
@@ -26,6 +31,7 @@ interface ShellState {
   bibliographyTask: BibliographyTask
   focusMode: boolean
   commandPaletteOpen: boolean
+  manuscriptJumpTarget: ManuscriptJumpTarget | null
   /** File → Import References feedback (Bibliography tab). */
   bibliographyImportStatus: string
   /** Migrates legacy settings keys on startup. */
@@ -53,6 +59,8 @@ interface ShellState {
   toggleFocusMode: () => void
   setCommandPaletteOpen: (open: boolean) => void
   toggleCommandPalette: () => void
+  jumpToManuscriptOffset: (offset: number, length: number) => void
+  clearManuscriptJumpTarget: () => void
 }
 
 export const useShellStore = create<ShellState>((set) => ({
@@ -71,6 +79,7 @@ export const useShellStore = create<ShellState>((set) => ({
   bibliographyTask: 'idle',
   focusMode: false,
   commandPaletteOpen: false,
+  manuscriptJumpTarget: null,
   bibliographyImportStatus: '',
   hydrateAppSettings: async () => {
     try {
@@ -110,5 +119,12 @@ export const useShellStore = create<ShellState>((set) => ({
   setFocusMode: (focusMode) => set({ focusMode }),
   toggleFocusMode: () => set((s) => ({ focusMode: !s.focusMode })),
   setCommandPaletteOpen: (commandPaletteOpen) => set({ commandPaletteOpen }),
-  toggleCommandPalette: () => set((s) => ({ commandPaletteOpen: !s.commandPaletteOpen }))
+  toggleCommandPalette: () => set((s) => ({ commandPaletteOpen: !s.commandPaletteOpen })),
+  jumpToManuscriptOffset: (offset, length) =>
+    set({
+      appSurface: 'loop',
+      loopTab: 'manuscript',
+      manuscriptJumpTarget: { offset, length, nonce: Date.now() + Math.random() }
+    }),
+  clearManuscriptJumpTarget: () => set({ manuscriptJumpTarget: null })
 }))

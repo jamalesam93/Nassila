@@ -172,4 +172,17 @@ Author A. Paper. 2020.`
     const cites = parseInTextCitations(seg.bodyText)
     expect(cites.citations.some((c) => c.numbers?.includes(1))).toBe(true)
   })
+
+  it('splits inline Markdown-bold Elsevier References headers without swallowing acknowledgments', () => {
+    const text = `Introduction with cite [1].
+
+Funding: Supported by grant #12345.
+
+**References** [1] C. Milana, A. Ashta, Artificial intelligence techniques. 2021.
+[2] J. Smith, Second study. 2022.`
+    const seg = segmentManuscriptText(text)
+    expect(seg.bodyText).toContain('Funding: Supported by grant')
+    expect(seg.referencesText).toMatch(/^\[1\] C\. Milana/)
+    expect(seg.referencesText).not.toContain('Funding:')
+  })
 })

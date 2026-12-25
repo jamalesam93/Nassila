@@ -79,4 +79,32 @@ describe('parseInTextCitations', () => {
     expect(nums.some((c) => c.raw === '(1)' || c.raw === '(2)')).toBe(false)
     expect(nums.some((c) => c.raw === '[3]' && c.numbers?.join(',') === '3')).toBe(true)
   })
+
+  it('rejects standalone 4-digit years and year ranges like (2023) or (2022–2026) as numeric citations', () => {
+    const res = parseInTextCitations('Published in (2023), spanning (2022–2026), and updated (2025). See [1].')
+    const nums = res.citations.filter((c) => c.kind === 'numeric')
+    expect(nums.some((c) => c.numbers?.some((n) => n >= 1800 && n <= 2099))).toBe(false)
+    expect(nums.some((c) => c.numbers?.includes(1))).toBe(true)
+  })
+
+  it('rejects location and label + year phrases like in Taiz (2017) or Governorate (2024)', () => {
+    const res = parseInTextCitations(
+      'Data collected in Taiz (2017), in Sana\'a (2021), and across Governorate (2024). Smith (2020) confirmed this.'
+    )
+    const ay = res.citations.filter((c) => c.kind === 'author-year')
+    expect(ay.map((c) => c.authorFamilyNames?.[0])).toEqual(['smith'])
+  })
+
+  it('ignores author affiliation superscripts in front matter while keeping body superscript cites', () => {
+    const text = `Agentic-TimesFM-AKI
+Gamal Esam Ahmed Alsakkaf<sup>1</sup>
+<sup>1</sup>Department of Clinical Pharmacy, Faculty of Pharmacy, Near East University
+
+Abstract:
+Drug-induced AKI is common.<sup>2,3</sup>`
+    const res = parseInTextCitations(text)
+    const nums = res.citations.filter((c) => c.kind === 'numeric')
+    expect(nums.some((c) => c.numbers?.includes(1))).toBe(false)
+    expect(nums.some((c) => c.numbers?.join(',') === '2,3')).toBe(true)
+  })
 })

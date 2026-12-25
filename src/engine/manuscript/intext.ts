@@ -67,6 +67,8 @@ export function parseInTextCitations(text: string): InTextParseResult {
     const end = start + raw.length
     const numbers = parseNumericList(list)
     if (numbers.length === 0) continue
+    // Standalone 4-digit years `(2023)` or year ranges `(2022–2026)` are never numeric Vancouver citations.
+    if (numbers.every((n) => n >= 1800 && n <= 2099)) continue
     if (isEnumeratedListMarker(source, start, end, numbers)) continue
     citations.push({
       kind: 'numeric',
@@ -79,6 +81,7 @@ export function parseInTextCitations(text: string): InTextParseResult {
   }
 
   // Superscript markup (best-effort for DOCX HTML extraction later): <sup>1,3</sup>
+  const frontMatterCutoff = findFrontMatterCutoff(source)
   const sup = /<sup>(\s*\d+(?:\s*[-–]\s*\d+)?(?:\s*,\s*\d+(?:\s*[-–]\s*\d+)?)*)<\/sup>/g
   for (const match of source.matchAll(sup)) {
     const raw = match[0]
@@ -87,6 +90,7 @@ export function parseInTextCitations(text: string): InTextParseResult {
     const end = start + raw.length
     const numbers = parseNumericList(list)
     if (numbers.length === 0) continue
+    if (isAuthorAffiliationSuperscript(source, start, end, frontMatterCutoff)) continue
     citations.push({
       kind: 'numeric',
       raw,
@@ -133,6 +137,7 @@ export function parseInTextCitations(text: string): InTextParseResult {
     const yearSuffix = match[3]
     const start = match.index ?? 0
     const end = start + raw.length
+    if (isNonAuthorNarrativeContext(source, start, author)) continue
     citations.push({
       kind: 'author-year',
       raw,
@@ -164,6 +169,92 @@ export function parseInTextCitations(text: string): InTextParseResult {
   }
 
   return { citations: deduped, warnings }
+}
+
+const NON_AUTHOR_NARRATIVE_STOPWORDS = new Set([
+  'governorate',
+  'province',
+  'district',
+  'city',
+  'region',
+  'country',
+  'state',
+  'county',
+  'table',
+  'figure',
+  'fig',
+  'section',
+  'chapter',
+  'appendix',
+  'panel',
+  'study',
+  'survey',
+  'census',
+  'report',
+  'data',
+  'estimates',
+  'guidelines',
+  'guideline',
+  'manual',
+  'edition',
+  'version',
+  'act',
+  'law',
+  'regulation',
+  'decree',
+  'january',
+  'february',
+  'march',
+  'april',
+  'may',
+  'june',
+  'july',
+  'august',
+  'september',
+  'october',
+  'november',
+  'december'
+])
+
+/** Rejects place/label + year phrases like `in Taiz (2017)`, `in Sana'a (2021)`, `Governorate (2024)`. */
+function isNonAuthorNarrativeContext(text: string, start: number, token: string): boolean {
+  const norm = token.toLowerCase().replace(/[’']/g, '')
+  if (NON_AUTHOR_NARRATIVE_STOPWORDS.has(norm)) return true
+  const before = text.slice(Math.max(0, start - 24), start)
+  // "in Taiz (2017)", "from Aden (2020)", "at Sana'a (2021)", "across Yemen (2022)"
+  if (/\b(?:in|at|near|across|throughout)\s+$/i.test(before)) return true
+  return false
+}
+
+const FRONT_MATTER_END_RE =
+  /^(?:#{1,3}\s*|\*{1,2})?(?:abstract|summary|introduction|background|1\.\s+introduction|الملخص|ملخص|المقدمة|مقدمة)\b/im
+
+const AFFILIATION_LINE_RE =
+  /\b(?:department|faculty|university|institute|hospital|college|school\s+of|medical\s+center|corresponding\s+author|orcid|email|e-mail|tel|fax)\b|@|قسم|كلية|جامعة|معهد|مستشفى/i
+
+/** Returns the character offset of the first Abstract/Introduction heading when present near the top. */
+function findFrontMatterCutoff(text: string): number {
+  const head = text.slice(0, 4000)
+  const m = FRONT_MATTER_END_RE.exec(head)
+  return m ? m.index : 0
+}
+
+/** Rejects author-byline and affiliation superscripts (`Author Name<sup>1</sup>`, `<sup>1</sup>Department of...`). */
+function isAuthorAffiliationSuperscript(
+  text: string,
+  start: number,
+  end: number,
+  frontMatterCutoff: number
+): boolean {
+  if (frontMatterCutoff > 0 && end <= frontMatterCutoff) return true
+  const lineStart = text.lastIndexOf('\n', start - 1) + 1
+  const nextNl = text.indexOf('\n', end)
+  const lineEnd = nextNl === -1 ? text.length : nextNl
+  const line = text.slice(lineStart, lineEnd).trim()
+  if (AFFILIATION_LINE_RE.test(line)) return true
+  // Line starting directly with `<sup>1</sup>` followed by a capitalized institution/location name.
+  if (/^<sup>\d+<\/sup>\s*[A-Z\p{Script=Arabic}]/u.test(line) && line.length < 180) return true
+  return false
 }
 
 /**

@@ -14,6 +14,7 @@ import { duplicateColors } from '../utils/duplicate-colors'
 import { Icon } from './ui/icon'
 import { SeverityIcon } from './ui/severity-icon'
 import { citationRowId, scrollToCitationRow } from '../utils/citation-row-dom'
+import { translateValidationMessage } from '../utils/validation-i18n'
 
 function predatoryExplanation(flag: PredatoryFlag, t: (k: string, opts?: Record<string, unknown>) => string): string {
   switch (flag.matchedOn) {
@@ -345,7 +346,9 @@ export default function IssuePanel() {
                         <div key={issue.id} className="flex items-start gap-1.5">
                           <SeverityIcon severity={issue.severity} className="mt-0.5" />
                           <div className="min-w-0 flex-1">
-                            <p className="text-[11px] text-foreground/80">{issue.message}</p>
+                            <p className="text-[11px] text-foreground/80">
+                              {translateValidationMessage(issue.message, t)}
+                            </p>
                             {issue.field && (
                               <p className="text-xs text-muted-foreground">
                                 {t('issuePanel.fieldLabel', { field: issue.field })}

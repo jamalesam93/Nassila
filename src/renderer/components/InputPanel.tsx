@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useCitationStore } from '../stores/citation-store'
 import { useShellStore } from '../stores/shell-store'
@@ -32,7 +32,18 @@ export default function InputPanel() {
   const [resolving, setResolving] = useState(false)
   const [parseStatus, setParseStatus] = useState<ParseStatusState>(null)
   const networkStatus = useCitationStore((s) => s.networkStatus)
+  const citationCount = useCitationStore((s) => s.citations.length)
+  const prevCitationCountRef = useRef(citationCount)
   const { processRawInput, resolveId, batchResolveIds, ingestItems } = useCitationEngine()
+
+  // Clear stale parse/import feedback whenever citations are cleared or undone.
+  useEffect(() => {
+    const prev = prevCitationCountRef.current
+    prevCitationCountRef.current = citationCount
+    if (citationCount === 0 || citationCount < prev) {
+      setParseStatus(null)
+    }
+  }, [citationCount])
 
   const handleParse = async () => {
     if (!rawInput.trim()) return

@@ -16,7 +16,19 @@ const DEFAULT_MAX_PROXY_BYTES: usize = 10 * 1024 * 1024;
 const HARD_MAX_PROXY_BYTES: usize = 50 * 1024 * 1024;
 const KEYRING_SERVICE: &str = "org.nassila.desktop";
 const KEYRING_USER: &str = "llm-api-key";
-const SANAD_MODELS: &[&str] = &["nassila-sanad-7b", "nassila-sanad-9b"];
+
+fn is_sanad_model_name(model: &str) -> bool {
+    model.trim().to_ascii_lowercase().contains("sanad")
+}
+
+fn build_chat_completions_endpoint(base_url: &Url) -> String {
+    let trimmed = base_url.as_str().trim_end_matches('/');
+    let without_v1 = trimmed
+        .strip_suffix("/v1")
+        .or_else(|| trimmed.strip_suffix("/V1"))
+        .unwrap_or(trimmed);
+    format!("{without_v1}/v1/chat/completions")
+}
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -385,17 +397,15 @@ pub async fn llm_chat(
         _ => return Err("No LLM API key set".to_owned()),
     };
 
-    let endpoint = format!(
-        "{}/v1/chat/completions",
-        base_url.as_str().trim_end_matches('/')
-    );
+    let endpoint = build_chat_completions_endpoint(&base_url);
+    let is_sanad = is_sanad_model_name(&config.model);
 
     let mut payload = serde_json::json!({
         "model": config.model,
         "messages": messages,
-        "temperature": 0.2
+        "temperature": if is_sanad { 0.0 } else { 0.2 }
     });
-    if SANAD_MODELS.contains(&config.model.as_str()) {
+    if is_sanad {
         payload["max_tokens"] = serde_json::json!(2048);
     }
 
@@ -463,5 +473,20 @@ mod tests {
         assert!(validate_llm_base_url("http://api.openai.com").is_err());
         assert!(validate_llm_base_url("https://192.168.0.10").is_err());
         assert!(validate_llm_base_url("https://localhost:8080").is_err());
+
+        let (u_plain, _) = validate_llm_base_url("http://127.0.0.1:8080").unwrap();
+        assert_eq!(
+            build_chat_completions_endpoint(&u_plain),
+            "http://127.0.0.1:8080/v1/chat/completions"
+        );
+        let (u_v1, _) = validate_llm_base_url("http://127.0.0.1:8080/v1/").unwrap();
+        assert_eq!(
+            build_chat_completions_endpoint(&u_v1),
+            "http://127.0.0.1:8080/v1/chat/completions"
+        );
+        assert!(is_sanad_model_name("nassila-sanad-7b"));
+        assert!(is_sanad_model_name("nassila-sanad-7b-dkl-5.6g.gguf"));
+        assert!(is_sanad_model_name("QinEmPeRoR93/nassila-sanad-7b"));
+        assert!(!is_sanad_model_name("gpt-4o-mini"));
     }
 }

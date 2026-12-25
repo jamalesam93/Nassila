@@ -11,26 +11,23 @@ Import or paste your bibliography, fix common errors, verify rows against Crossr
 
 | | |
 |---|---|
-| **Download (Windows)** | [**v3.0.0**](https://github.com/gsakkaf93/Nassila/releases/tag/v3.0.0) · [Latest release](https://github.com/gsakkaf93/Nassila/releases/latest) |
+| **Download (Windows)** | [**v3.0.1**](https://github.com/gsakkaf93/Nassila/releases/tag/v3.0.1) · [Latest release](https://github.com/gsakkaf93/Nassila/releases/latest) |
 | **Sanad model (HF)** | [`nassila-sanad-7b`](https://huggingface.co/QinEmPeRoR93/nassila-sanad-7b) (**FT-7L** / v131 — sole tier, bilingual EN + AR; `DKL-5.6G` recommended default for 8 GB+ VRAM) — setup on the [website](https://nassila-web.vercel.app/en/docs/sanad-setup) |
 | **Website & docs** | [nassila-web.vercel.app](https://nassila-web.vercel.app) — [How-to](https://nassila-web.vercel.app/en/docs/how-to) · [User guide](https://nassila-web.vercel.app/en/docs/user-guide) · [Changelog](https://nassila-web.vercel.app/en/changelog) |
 | **Documentation (repo)** | [How-to guide](docs/HOW_TO_GUIDE.md) · [User guide](docs/USER_GUIDE.md) · [Brand](docs/BRAND.md) · [Changelog](CHANGELOG.md) |
 | **License** | [MITNC-1.1](LICENSE) · source-available |
 
-> End users: install from **Releases** ([**v3.0.0**](https://github.com/gsakkaf93/Nassila/releases/tag/v3.0.0)) or visit the [**website**](https://nassila-web.vercel.app). Developers: clone this repo and see [Getting started](#getting-started).
+> End users: install from **Releases** ([**v3.0.1**](https://github.com/gsakkaf93/Nassila/releases/tag/v3.0.1)) or visit the [**website**](https://nassila-web.vercel.app). Developers: clone this repo and see [Getting started](#getting-started).
 
 The name **Nassila** is coined, inspired by the idea of a **sanad** (سند): a clear chain from what you write to where it came from.
 
-## What's new in v3.0.0 — Nassila Native
+## What's new in v3.0.1 — Native Stability & Audit Accuracy
 
-- **Native Rust Desktop Shell (Tauri v2):** Replaces Electron and bundled Chromium with a `33.07 MB` standalone Windows executable, removing 279 legacy npm packages (`electron`, `mammoth`, `pdfjs-dist`, `tesseract.js`, `ppu-paddle-ocr`, `onnxruntime-node`, `@napi-rs/canvas`, Indra OCR) and eliminating all `.wasm` / `pdf.worker` frontend bloat.
-- **Editorial Studio Redesign:** Crisp Alabaster (light) & Deep Obsidian (dark) UI powered by bundled offline fonts (**IBM Plex Sans**, **IBM Plex Sans Arabic**, **Paper Mono**, **Cascadia Code Arabic**), collapsible sidebar with live Document Outline, Studio tabs (*Manuscript*, *Sources table*, *Visuals & tables*), `Ctrl+K` Command Palette, and Focus Mode.
-- **Vendored In-Process `maktab-core` (Rust):** Native DOCX & PDF parsing, deterministic PDF quality gate, Arabic/English citation mapping, pure-Rust `hayro` page rasterization, and **`maktab-ocr`** powered by Apache-2.0 **Waraqa** ONNX models (lightweight **Base pack ~25.8 MB** + optional **on-demand Layout & Tables pack +171 MB** downloadable/removable from Settings).
-- **Optional Local EmbeddingGemma-2 (`Q8_0`):** Native Rust HTTP client commands for heading classification, cross-script citation fallback, and hybrid 256d Sanad excerpt retrieval against a local `llama-server --embedding` endpoint.
-- **Built-in Check for Updates:** Check GitHub Releases from **Help → Check for Updates…** or the **About** modal.
-- **Browser-Safe Manuscript Audit Runner:** Synchronous FIPS 180-4 SHA-256 replaces `node:crypto` so full manuscript audits run cleanly inside WebView2 with SSRF-hardened Rust `reqwest` proxying and OS keyring secret storage.
+- **Document Outline & Tauri v2 Polish:** Clicking Document Outline headings scrolls and highlights wrapped prose (LTR & RTL); fixed drag-and-drop Manuscript import via native bytes; routed external HTTPS links to the OS browser; fixed `Sanad 7B` popover clamping, `More → Duplicates`, `References → Select Style`, `Export plain text (.txt)`, and Arabic validation localization.
+- **Rust Backend Hardening & 2.x Migration:** Async `spawn_blocking` IPC prevents UI freezes during scanned-PDF OCR; closed an allowlist gap in `maktab_load_source_artifact`; fixed `llm_chat` `/v1` URLs and deterministic `temperature: 0.0` for all Sanad GGUFs; auto-migrates Nassila 2.x `%APPDATA%\Nassila` preferences, templates, and cache into `~/.nassila`.
+- **Higher EN & AR Audit Accuracy:** Filtered author-affiliation `<sup>1</sup>`, year ranges `(2022–2026)`, and place-year phrases (`in Taiz (2017)`); added support for `6.2 References`, Elsevier `**References** [1]`, Arabic `لائحة المصادر والمراجع` + category subheadings, and scientific abbreviations (`E. coli`, `spp.`).
 
-Earlier releases: [CHANGELOG.md](CHANGELOG.md) · [v3.0.0 release](https://github.com/gsakkaf93/Nassila/releases/tag/v3.0.0).
+Earlier releases: [CHANGELOG.md](CHANGELOG.md) · [v3.0.1 release](https://github.com/gsakkaf93/Nassila/releases/tag/v3.0.1) · [v3.0.0 Nassila Native](https://github.com/gsakkaf93/Nassila/releases/tag/v3.0.0).
 
 ## Who is this for?
 
