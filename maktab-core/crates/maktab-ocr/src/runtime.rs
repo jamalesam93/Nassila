@@ -74,15 +74,7 @@ pub fn find_ort_dylib(model_dir: Option<&Path>) -> Option<PathBuf> {
         );
     }
 
-    // 5. Nassila dev workspace onnxruntime-node prebuilt binary (napi-v6 & napi-v3).
-    #[cfg(target_os = "windows")]
-    {
-        let nassila_ort = PathBuf::from(r"E:\Cursor Projects\Nassila\node_modules\onnxruntime-node\bin");
-        candidates.push(nassila_ort.join("napi-v6").join("win32").join("x64").join(ORT_LIB_NAME));
-        candidates.push(nassila_ort.join("napi-v3").join("win32").join("x64").join(ORT_LIB_NAME));
-    }
-
-    // 6. Older ORT 1.20 fallback in LiteParse runtime if newer 1.29 wasn't found.
+    // 5. Older ORT 1.20 fallback in LiteParse runtime if newer 1.29 wasn't found.
     #[cfg(target_os = "windows")]
     if let Ok(local_app_data) = std::env::var("LOCALAPPDATA") {
         let base = PathBuf::from(local_app_data);

@@ -30,6 +30,7 @@ hex = "0.4"
 base64 = "0.22"
 walkdir = "2"
 regex = "1"
+zip = { version = "9.10", default-features = false, features = ["deflate"] }
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 
 # Native in-process Maktab Core (vendored MIT/Apache-2.0 Rust crates)

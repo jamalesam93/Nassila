@@ -3111,6 +3111,7 @@ dependencies = [
  "tokio",
  "url",
  "walkdir",
+ "zip",
 ]
 
 [[package]]

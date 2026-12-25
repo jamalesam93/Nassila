@@ -140,7 +140,7 @@ export default function SourceFetchSettings() {
                     : t('settings.maktabOcr.baseMissing')}
                 </div>
               </div>
-              {ocrStatus.baseReady ? (
+              {ocrStatus.baseReady && ocrStatus.ortReady ? (
                 <span className="rounded-full bg-[var(--verdict-pass-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--verdict-pass)]">
                   {t('settings.maktabOcr.badgeReady')}
                 </span>

@@ -216,7 +216,10 @@ function parseSingleCitation(text: string, index: number): CslItem | null {
   let confidence = 0
   let remaining = text
 
-  remaining = remaining.replace(/^\s*\[?\d+[\].)]\s*/, '')
+  // Do not strip leading `10.` from a bare DOI (`10.1038/...`) as a numbered-list prefix.
+  if (!/^\s*10\.\d{4,9}\//.test(remaining)) {
+    remaining = remaining.replace(/^\s*\[?\d+[\].)]\s*/, '')
+  }
 
   // URL must come BEFORE inline DOI extraction. DOIs like `10.1101/...` appear inside
   // medRxiv/bioRxiv URLs (`.../content/10.1101/...`); matching DOI first strips that
@@ -449,6 +452,8 @@ function parseSingleCitation(text: string, index: number): CslItem | null {
   if (!item.title && !item.author?.length) {
     if (item.URL && looksLikeBareUrlOnly) {
       item.title = placeholderWebpageTitleFromUrl(item.URL)
+    } else if (item.DOI) {
+      item.title = `DOI: ${item.DOI}`
     } else {
       return null
     }

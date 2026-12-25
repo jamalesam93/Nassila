@@ -16,4 +16,10 @@ describe('plain-text doi.org URL extraction', () => {
     const { items } = await parsePlainText(line)
     expect(items[0]?.DOI).toBe('10.1532/PICO.28.6.816')
   })
+
+  it('does not strip 10. from a bare DOI as a numbered-list prefix', async () => {
+    const { items } = await parsePlainText('10.1038/s41586-019-1390-1')
+    expect(items).toHaveLength(1)
+    expect(items[0]?.DOI).toBe('10.1038/s41586-019-1390-1')
+  })
 })

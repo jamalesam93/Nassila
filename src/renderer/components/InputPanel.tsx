@@ -6,6 +6,11 @@ import { useCitationEngine } from '../hooks/use-citation-engine'
 import type { InputFormat } from '../../engine/types'
 import { Button } from './ui/button'
 
+type ParseStatusState =
+  | { key: string; params?: Record<string, string | number> }
+  | { raw: string }
+  | null
+
 function inputFormatFromFileExtension(ext: string | undefined): InputFormat | undefined {
   if (!ext) return undefined
   if (ext === 'bib') return 'bibtex'
@@ -25,27 +30,27 @@ export default function InputPanel() {
   const [isDragOver, setIsDragOver] = useState(false)
   const [parsing, setParsing] = useState(false)
   const [resolving, setResolving] = useState(false)
-  const [parseStatus, setParseStatus] = useState<string>('')
+  const [parseStatus, setParseStatus] = useState<ParseStatusState>(null)
   const networkStatus = useCitationStore((s) => s.networkStatus)
   const { processRawInput, resolveId, batchResolveIds, ingestItems } = useCitationEngine()
 
   const handleParse = async () => {
     if (!rawInput.trim()) return
     setParsing(true)
-    setParseStatus('')
+    setParseStatus(null)
     setBibliographyImportStatus('')
     try {
       const result = await processRawInput(rawInput)
       if (result.items.length > 0) {
-        setParseStatus(t('inputPanel.parseStatusParsed', { count: result.items.length }))
+        setParseStatus({ key: 'inputPanel.parseStatusParsed', params: { count: result.items.length } })
         setRawInput('')
       } else if (result.errors.length > 0) {
-        setParseStatus(t('inputPanel.parseStatusErrors', { errors: result.errors.join('; ') }))
+        setParseStatus({ key: 'inputPanel.parseStatusErrors', params: { errors: result.errors.join('; ') } })
       } else {
-        setParseStatus(t('inputPanel.parseStatusNone'))
+        setParseStatus({ key: 'inputPanel.parseStatusNone' })
       }
     } catch (e) {
-      setParseStatus(t('inputPanel.parseStatusError', { message: (e as Error).message }))
+      setParseStatus({ key: 'inputPanel.parseStatusError', params: { message: (e as Error).message } })
     } finally {
       setParsing(false)
     }
@@ -54,7 +59,7 @@ export default function InputPanel() {
   const handleResolveIdentifier = async () => {
     if (!identifierInput.trim()) return
     setResolving(true)
-    setParseStatus('')
+    setParseStatus(null)
     try {
       const identifiers = identifierInput
         .split(/\r?\n/)
@@ -64,23 +69,29 @@ export default function InputPanel() {
       if (identifiers.length > 1) {
         const items = await batchResolveIds(identifiers)
         if (items.length > 0) {
-          setParseStatus(t('inputPanel.resolveStatusBatch', { resolved: items.length, total: identifiers.length }))
+          setParseStatus({
+            key: 'inputPanel.resolveStatusBatch',
+            params: { resolved: items.length, total: identifiers.length }
+          })
           setIdentifierInput('')
         } else {
-          setParseStatus(t('inputPanel.resolveStatusNone'))
+          setParseStatus({ key: 'inputPanel.resolveStatusNone' })
         }
         return
       }
 
       const item = await resolveId(identifiers[0])
       if (item) {
-        setParseStatus(t('inputPanel.resolveStatusOne', { title: item.title ?? item.id }))
+        setParseStatus({
+          key: 'inputPanel.resolveStatusOne',
+          params: { title: item.title ?? item.id }
+        })
         setIdentifierInput('')
       } else {
-        setParseStatus(t('inputPanel.resolveStatusOneFail'))
+        setParseStatus({ key: 'inputPanel.resolveStatusOneFail' })
       }
     } catch (e) {
-      setParseStatus(t('inputPanel.resolveStatusError', { message: (e as Error).message }))
+      setParseStatus({ key: 'inputPanel.resolveStatusError', params: { message: (e as Error).message } })
     } finally {
       setResolving(false)
     }
@@ -100,8 +111,10 @@ export default function InputPanel() {
             }
             setParseStatus(
               result.items.length > 0
-                ? t('inputPanel.importStatus', { count: result.items.length, file: file.name })
-                : result.errors[0] ?? t('inputPanel.importDocxFail', { file: file.name })
+                ? { key: 'inputPanel.importStatus', params: { count: result.items.length, file: file.name } }
+                : result.errors[0]
+                  ? { raw: result.errors[0] }
+                  : { key: 'inputPanel.importDocxFail', params: { file: file.name } }
             )
             continue
           }
@@ -109,13 +122,19 @@ export default function InputPanel() {
           const text = await file.text()
           const formatHint = inputFormatFromFileExtension(ext)
           const result = await processRawInput(text, formatHint)
-          setParseStatus(t('inputPanel.importStatus', { count: result.items.length, file: file.name }))
+          setParseStatus({
+            key: 'inputPanel.importStatus',
+            params: { count: result.items.length, file: file.name }
+          })
         } catch (e) {
-          setParseStatus(t('inputPanel.importReadError', { file: file.name, message: (e as Error).message }))
+          setParseStatus({
+            key: 'inputPanel.importReadError',
+            params: { file: file.name, message: (e as Error).message }
+          })
         }
       }
     },
-    [ingestItems, processRawInput, t]
+    [ingestItems, processRawInput]
   )
 
   const handleDragOver = useCallback((e: React.DragEvent) => {
@@ -136,6 +155,11 @@ export default function InputPanel() {
   )
 
   const nonemptyLines = rawInput.split('\n').filter((l) => l.trim()).length
+  const statusText = parseStatus
+    ? 'raw' in parseStatus
+      ? parseStatus.raw
+      : t(parseStatus.key, parseStatus.params)
+    : bibliographyImportStatus
 
   return (
     <div className="flex h-full flex-col">
@@ -194,9 +218,9 @@ export default function InputPanel() {
               ? t('inputPanel.lineCount', { count: nonemptyLines })
               : t('inputPanel.noInput')}
           </span>
-          {parseStatus || bibliographyImportStatus ? (
-            <span className="truncate text-xs text-primary">
-              {parseStatus || bibliographyImportStatus}
+          {statusText ? (
+            <span className="truncate text-xs text-primary" title={statusText}>
+              {statusText}
             </span>
           ) : null}
         </div>

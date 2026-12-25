@@ -1,7 +1,7 @@
 use std::collections::{BTreeMap, HashMap};
 use std::fs::{self, File};
-use std::io::Write;
-use std::path::PathBuf;
+use std::io::{self, Write};
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use futures_util::StreamExt;
@@ -20,6 +20,9 @@ use crate::state::ensure_subdir;
 
 const WARAQA_PRIMARY_BASE: &str = "https://huggingface.co/ieasybooks-org/waraqa/resolve/main";
 const WARAQA_FALLBACK_BASE: &str = "https://huggingface.co/iw4p/ketab-ocr/resolve/main";
+#[cfg(target_os = "windows")]
+const ORT_WIN_X64_ZIP_URL: &str =
+    "https://github.com/microsoft/onnxruntime/releases/download/v1.20.1/onnxruntime-win-x64-1.20.1.zip";
 const DEFAULT_OCR_DPI: u32 = 200;
 
 pub const OCR_PROGRESS_EVENT: &str = "maktab:ocr-download-progress";
@@ -111,7 +114,8 @@ pub async fn maktab_ocr_download_pack(
         .build()
         .map_err(|e| format!("Failed to initialize download client: {e}"))?;
 
-    let total = rel_files.len();
+    let needs_ort = pack.trim() == "base" && cfg!(target_os = "windows") && find_ort_dylib(Some(&dir)).is_none();
+    let total = rel_files.len() + usize::from(needs_ort);
     for (idx, rel) in rel_files.iter().enumerate() {
         let dest = dir.join(rel);
         if dest.is_file() {
@@ -201,7 +205,132 @@ pub async fn maktab_ocr_download_pack(
         );
     }
 
+    #[cfg(target_os = "windows")]
+    if needs_ort {
+        download_and_extract_ort_dll(&app, &client, &dir, &pack, rel_files.len(), total).await?;
+    }
+
     Ok(build_status(&dir))
+}
+
+#[cfg(target_os = "windows")]
+async fn download_and_extract_ort_dll(
+    app: &AppHandle,
+    client: &reqwest::Client,
+    dir: &Path,
+    pack: &str,
+    completed_before: usize,
+    total: usize,
+) -> Result<(), String> {
+    let runtime_dir = dir.join("runtime");
+    fs::create_dir_all(&runtime_dir)
+        .map_err(|e| format!("Failed to create OCR runtime directory: {e}"))?;
+
+    let dest_dll = runtime_dir.join("onnxruntime.dll");
+    let zip_part = runtime_dir.join("onnxruntime-win-x64.zip.part");
+
+    let resp = client
+        .get(ORT_WIN_X64_ZIP_URL)
+        .send()
+        .await
+        .map_err(|e| format!("Failed to download ONNX Runtime: {e}"))?;
+
+    if !resp.status().is_success() {
+        return Err(format!(
+            "Download failed for onnxruntime.dll: HTTP {}",
+            resp.status()
+        ));
+    }
+
+    let total_bytes = resp.content_length();
+    let mut out_zip = File::create(&zip_part)
+        .map_err(|e| format!("Failed to create temp ONNX Runtime archive: {e}"))?;
+
+    let mut downloaded = 0u64;
+    let mut last_emit = 0u64;
+    let mut stream = resp.bytes_stream();
+    while let Some(chunk_res) = stream.next().await {
+        let chunk = chunk_res.map_err(|e| format!("Stream error downloading ONNX Runtime: {e}"))?;
+        out_zip
+            .write_all(&chunk)
+            .map_err(|e| format!("Disk write error for ONNX Runtime archive: {e}"))?;
+        downloaded += chunk.len() as u64;
+        if downloaded - last_emit >= 512 * 1024 || total_bytes == Some(downloaded) {
+            last_emit = downloaded;
+            let _ = app.emit(
+                OCR_PROGRESS_EVENT,
+                OcrDownloadProgressPayload {
+                    pack: pack.to_owned(),
+                    file: "runtime/onnxruntime.dll".to_owned(),
+                    completed: completed_before,
+                    total,
+                    bytes_downloaded: downloaded,
+                    total_bytes,
+                },
+            );
+        }
+    }
+    out_zip
+        .flush()
+        .map_err(|e| format!("Failed to flush ONNX Runtime archive: {e}"))?;
+    drop(out_zip);
+
+    let extract_res = (|| -> Result<(), String> {
+        let archive_file = File::open(&zip_part)
+            .map_err(|e| format!("Failed to open ONNX Runtime archive: {e}"))?;
+        let mut archive = zip::ZipArchive::new(archive_file)
+            .map_err(|e| format!("Invalid ONNX Runtime zip archive: {e}"))?;
+
+        let mut target_idx = None;
+        for i in 0..archive.len() {
+            let entry = archive
+                .by_index(i)
+                .map_err(|e| format!("Failed to inspect ONNX Runtime archive: {e}"))?;
+            let name = entry
+                .name()
+                .map_err(|e| format!("Failed to read zip entry name: {e}"))?;
+            let normalized = name.replace('\\', "/");
+            if normalized.ends_with("/lib/onnxruntime.dll") || normalized == "lib/onnxruntime.dll" {
+                target_idx = Some(i);
+                break;
+            }
+        }
+        let idx = target_idx
+            .ok_or_else(|| "onnxruntime.dll was not found inside the downloaded archive".to_owned())?;
+        let mut entry = archive
+            .by_index(idx)
+            .map_err(|e| format!("Failed to read onnxruntime.dll from archive: {e}"))?;
+
+        let dll_part = runtime_dir.join("onnxruntime.dll.part");
+        let mut dll_file = File::create(&dll_part)
+            .map_err(|e| format!("Failed to create temp onnxruntime.dll: {e}"))?;
+        io::copy(&mut entry, &mut dll_file)
+            .map_err(|e| format!("Failed to extract onnxruntime.dll: {e}"))?;
+        dll_file
+            .flush()
+            .map_err(|e| format!("Failed to flush onnxruntime.dll: {e}"))?;
+        drop(dll_file);
+
+        fs::rename(&dll_part, &dest_dll)
+            .map_err(|e| format!("Failed to finalize onnxruntime.dll: {e}"))?;
+        Ok(())
+    })();
+
+    let _ = fs::remove_file(&zip_part);
+    extract_res?;
+
+    let _ = app.emit(
+        OCR_PROGRESS_EVENT,
+        OcrDownloadProgressPayload {
+            pack: pack.to_owned(),
+            file: "runtime/onnxruntime.dll".to_owned(),
+            completed: completed_before + 1,
+            total,
+            bytes_downloaded: downloaded,
+            total_bytes: Some(downloaded),
+        },
+    );
+    Ok(())
 }
 
 #[tauri::command]
