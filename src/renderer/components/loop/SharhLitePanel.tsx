@@ -56,33 +56,33 @@ export default function SharhLitePanel({ report }: Props) {
   }
 
   return (
-    <section className="border-t border-border px-4 py-3 text-sm" aria-label={t('sharhLite.title')}>
+    <section className="border-t border-border bg-surface/40 px-4 py-3 text-sm" aria-label={t('sharhLite.title')}>
       <h3 className="text-sm font-semibold">{t('sharhLite.title')}</h3>
       <p className="mt-1 text-xs text-muted-foreground">{t('sharhLite.subtitle')}</p>
       <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-xs sm:grid-cols-3">
         <div>
           <dt className="text-muted-foreground">{t('sharhLite.supported')}</dt>
-          <dd className="font-medium">{summary.supported}</dd>
+          <dd className="font-medium tabular-nums">{summary.supported}</dd>
         </div>
         <div>
           <dt className="text-muted-foreground">{t('sharhLite.weak')}</dt>
-          <dd className="font-medium">{summary.weak}</dd>
+          <dd className="font-medium tabular-nums">{summary.weak}</dd>
         </div>
         <div>
           <dt className="text-muted-foreground">{t('sharhLite.contradicted')}</dt>
-          <dd className="font-medium">{summary.contradicted}</dd>
+          <dd className="font-medium tabular-nums">{summary.contradicted}</dd>
         </div>
         <div>
           <dt className="text-muted-foreground">{t('sharhLite.notInSource')}</dt>
-          <dd className="font-medium">{summary.notInSource}</dd>
+          <dd className="font-medium tabular-nums">{summary.notInSource}</dd>
         </div>
         <div>
           <dt className="text-muted-foreground">{t('sharhLite.unmapped')}</dt>
-          <dd className="font-medium">{summary.unmappedCitations}</dd>
+          <dd className="font-medium tabular-nums">{summary.unmappedCitations}</dd>
         </div>
         <div>
           <dt className="text-muted-foreground">{t('sharhLite.invalidQuotes')}</dt>
-          <dd className="font-medium">{summary.invalidQuotes}</dd>
+          <dd className="font-medium tabular-nums">{summary.invalidQuotes}</dd>
         </div>
       </dl>
 
@@ -93,16 +93,16 @@ export default function SharhLitePanel({ report }: Props) {
       <div className="mt-3 space-y-1">
         <h4 className="text-xs font-semibold">{t('sharhLite.preflight')}</h4>
         {preflight.ok ? (
-          <p className="text-xs text-green-700 dark:text-green-400">{t('sharhLite.preflightOk')}</p>
+          <p className="text-xs text-verdict-pass">{t('sharhLite.preflightOk')}</p>
         ) : (
-          <ul className="list-inside list-disc text-xs text-red-700 dark:text-red-400">
+          <ul className="list-inside list-disc text-xs text-verdict-fail">
             {preflight.blockers.map((b) => (
               <li key={b}>{b}</li>
             ))}
           </ul>
         )}
         {preflight.warnings.length > 0 ? (
-          <ul className="list-inside list-disc text-xs text-amber-700 dark:text-amber-400">
+          <ul className="list-inside list-disc text-xs text-verdict-warn">
             {preflight.warnings.map((w) => (
               <li key={w}>{w}</li>
             ))}

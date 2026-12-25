@@ -1,7 +1,6 @@
 import { useEffect } from 'react'
 import { applyPrefsToStore } from './use-manuscript-audit-prefs-sync'
 import { useManuscriptAuditStore } from '../stores/manuscript-audit-store'
-import { registerMaktabOcrBackendWhenReady, registerMaktabNativePdfBackendWhenReady, registerArabicRecognizerAdapterWhenReady } from '../maktab/register-maktab-ocr'
 
 type StructureTemplate = { id: string; name: string; headings: Record<string, string[]> }
 
@@ -46,12 +45,6 @@ const BUILTIN_TEMPLATES: StructureTemplate[] = [
 export function useOuroborosLoopBootstrap() {
   const setTemplates = useManuscriptAuditStore((s) => s.setTemplates)
   const setLlmPrefsHydrated = useManuscriptAuditStore((s) => s.setLlmPrefsHydrated)
-
-  useEffect(() => {
-    void registerMaktabOcrBackendWhenReady()
-    void registerMaktabNativePdfBackendWhenReady()
-    void registerArabicRecognizerAdapterWhenReady()
-  }, [])
 
   useEffect(() => {
     void window.api

@@ -25,8 +25,8 @@ export function MismatchResolutionActions({
   }
 
   return (
-    <div className="mt-2 space-y-1.5 border-t border-yellow-500/20 pt-2">
-      <p className="text-xs text-yellow-800/90 dark:text-yellow-300/90">
+    <div className="mt-2 space-y-1.5 border-t border-verdict-warn/30 pt-2">
+      <p className="text-xs text-verdict-warn">
         {t('outputPanel.doiTitleConflictHint')}
       </p>
       <div className="flex flex-wrap gap-1.5">
@@ -34,7 +34,7 @@ export function MismatchResolutionActions({
           type="button"
           variant="outline"
           size="sm"
-          className="h-7 border-green-600/40 bg-green-500/10 text-xs text-green-800 hover:bg-green-500/20 dark:text-green-200"
+          className="h-7 border-verdict-pass/40 bg-verdict-pass-soft text-xs text-verdict-pass hover:opacity-90"
           disabled={!networkOnline || busy !== null}
           onClick={() => {
             setBusy('doi')

@@ -1,0 +1,17 @@
+[package]
+name = "maktab-docx"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Direct OOXML Arabic-first DOCX parser emitting maktab-ir DocumentIr"
+
+[dependencies]
+maktab-ir.workspace = true
+zip.workspace = true
+quick-xml.workspace = true
+thiserror.workspace = true
+regex.workspace = true
+unicode-normalization.workspace = true
+serde.workspace = true
+serde_json.workspace = true

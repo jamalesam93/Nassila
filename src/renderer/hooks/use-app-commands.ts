@@ -27,6 +27,7 @@ type ThemeMode = 'light' | 'dark' | 'system'
 export function useAppCommands() {
   const { t } = useTranslation()
   const setAboutModalOpen = useShellStore((s) => s.setAboutModalOpen)
+  const openAboutForUpdateCheck = useShellStore((s) => s.openAboutForUpdateCheck)
   const setSettingsModalOpen = useShellStore((s) => s.setSettingsModalOpen)
   const setRawManuscriptText = useManuscriptAuditStore((s) => s.setRawManuscriptText)
   const setAuditError = useManuscriptAuditStore((s) => s.setError)
@@ -75,7 +76,6 @@ export function useAppCommands() {
       let text = ''
       let sourceFormat: 'docx' | 'pdf' | 'text' = 'text'
       const setImportProgress = useManuscriptAuditStore.getState().setImportProgress
-      let unsubscribeOcr: (() => void) | undefined
 
       try {
         setImportProgress({ phase: 'reading', processed: 0, total: 0, elapsedMs: 0 })
@@ -83,53 +83,40 @@ export function useAppCommands() {
         setReviewNotice(null)
 
         if (ext === 'docx') {
-          const buf = await window.api?.readFileBinary(first)
-          if (buf) {
-            const { extractStructuredDocx } = await import('../../engine/maktab/docx-extract')
-            const extraction = await extractStructuredDocx(buf)
-            text = extraction.text
-            sourceFormat = 'docx'
-            if (extraction.warnings.length > 0) {
-              setReviewNotice(
-                t('manuscriptAudit.docxWarnings', { count: extraction.warnings.length })
-              )
-            }
+          if (!window.api?.maktabExtractDocxPath) {
+            throw new Error(t('manuscriptAudit.importBridgeMissing'))
+          }
+          const bundle = await window.api.maktabExtractDocxPath(first)
+          text = bundle.legacy.text
+          sourceFormat = 'docx'
+          if (bundle.legacy.warnings.length > 0) {
+            setReviewNotice(
+              t('manuscriptAudit.docxWarnings', { count: bundle.legacy.warnings.length })
+            )
           }
         } else if (ext === 'pdf') {
-          const buf = await window.api?.readFileBinary(first)
-          if (buf) {
-            setImportProgress({ phase: 'checking', processed: 0, total: 0, elapsedMs: 0 })
-            if (typeof window.api?.onMaktabOcrProgress === 'function') {
-              unsubscribeOcr = window.api.onMaktabOcrProgress((progress) => {
-                setImportProgress({
-                  phase: 'ocr',
-                  processed: progress.processed,
-                  total: progress.total,
-                  elapsedMs: progress.elapsedMs ?? 0
-                })
-              })
-            }
-            const { extractFromPdf } = await import('../../engine/maktab/extract')
-            const enhancedOcr = useManuscriptAuditStore.getState().enhancedOcr
-            const extraction = await extractFromPdf(buf, {
-              mode: enhancedOcr ? 'ocr_preferred' : 'auto'
-            })
-            text = extraction.text
-            sourceFormat = 'pdf'
-            if (extraction.needsReview) {
-              setAuditError(null)
-              setReviewNotice(
-                extraction.warnings.length > 0
-                  ? translatePdfImportWarnings(extraction.warnings)
-                  : t('manuscriptAudit.reviewNeeded')
-              )
-            } else if (extraction.warnings.length > 0) {
-              setReviewNotice(null)
-              setAuditError(translatePdfImportWarnings(extraction.warnings))
-            } else {
-              setReviewNotice(null)
-              setAuditError(null)
-            }
+          if (!window.api?.maktabExtractPdfPath) {
+            throw new Error(t('manuscriptAudit.importBridgeMissing'))
+          }
+          setImportProgress({ phase: 'checking', processed: 0, total: 0, elapsedMs: 0 })
+          const ocrEnabled = useManuscriptAuditStore.getState().enhancedOcr
+          const bundle = await window.api.maktabExtractPdfPath(first, { ocrEnabled })
+          const extraction = bundle.legacy
+          text = extraction.text
+          sourceFormat = 'pdf'
+          if (extraction.needsReview) {
+            setAuditError(null)
+            setReviewNotice(
+              extraction.warnings.length > 0
+                ? translatePdfImportWarnings(extraction.warnings)
+                : t('manuscriptAudit.reviewNeeded')
+            )
+          } else if (extraction.warnings.length > 0) {
+            setReviewNotice(null)
+            setAuditError(translatePdfImportWarnings(extraction.warnings))
+          } else {
+            setReviewNotice(null)
+            setAuditError(null)
           }
         } else {
           text = (await window.api?.readFile(first)) ?? ''
@@ -147,7 +134,6 @@ export function useAppCommands() {
       } catch (e) {
         setAuditError(t('manuscriptAudit.importFailed', { message: (e as Error).message }))
       } finally {
-        unsubscribeOcr?.()
         setImportProgress(null)
       }
     },
@@ -434,6 +420,9 @@ export function useAppCommands() {
       case APP_MENU_COMMANDS.SHOW_SETTINGS:
         setSettingsModalOpen(true)
         return
+      case APP_MENU_COMMANDS.CHECK_FOR_UPDATES:
+        openAboutForUpdateCheck()
+        return
       case APP_MENU_COMMANDS.SHOW_ABOUT:
         setAboutModalOpen(true)
         return
@@ -455,6 +444,7 @@ export function useAppCommands() {
     importReferences,
     runAutocorrectWithNotify,
     setAboutModalOpen,
+    openAboutForUpdateCheck,
     setSettingsModalOpen,
     setThemeMode,
     t,

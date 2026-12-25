@@ -5,6 +5,15 @@ export interface FetchPolicy {
   timeoutMs?: number
 }
 
+export type FetchTransport = (input: string | URL, init: RequestInit) => Promise<Response>
+
+let customFetchTransport: FetchTransport | null = null
+
+/** Installs an alternate transport (e.g. Tauri Rust reqwest SSRF-safe proxy) for policy fetches. */
+export function setFetchTransport(transport: FetchTransport | null): void {
+  customFetchTransport = transport
+}
+
 export interface ResponseReadPolicy {
   maxBytes?: number
 }
@@ -67,7 +76,8 @@ export async function fetchWithPolicy(
   init.signal?.addEventListener('abort', abortExternal, { once: true })
 
   try {
-    return await fetch(input, {
+    const impl = customFetchTransport ?? fetch
+    return await impl(input, {
       ...init,
       signal: controller.signal
     })

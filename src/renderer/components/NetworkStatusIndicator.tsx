@@ -1,8 +1,8 @@
 import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LuRefreshCw, LuWifi, LuWifiOff } from 'react-icons/lu'
-import { useCitationStore } from '../stores/citation-store'
 import { refreshNetworkStatus } from '../lib/network-status'
+import { useCitationStore } from '../stores/citation-store'
 import { Button } from './ui/button'
 import { Icon } from './ui/icon'
 
@@ -25,24 +25,16 @@ export function NetworkStatusIndicator({ className = '' }: NetworkStatusIndicato
     }
   }, [setNetworkStatus])
 
+  const statusTone = networkStatus === 'online' ? 'text-verdict-pass' : 'text-verdict-fail'
+
   return (
     <div className={`inline-flex shrink-0 items-center gap-1.5 ${className}`}>
       <Icon
         icon={networkStatus === 'online' ? LuWifi : LuWifiOff}
         size={14}
-        className={
-          networkStatus === 'online'
-            ? 'text-green-600 dark:text-green-400'
-            : 'text-destructive'
-        }
+        className={statusTone}
       />
-      <span
-        className={
-          networkStatus === 'online'
-            ? 'text-xs font-medium text-green-600 dark:text-green-400'
-            : 'text-xs font-medium text-destructive'
-        }
-      >
+      <span className={`whitespace-nowrap text-xs font-medium ${statusTone}`}>
         {networkStatus === 'online' ? t('statusBar.online') : t('statusBar.offline')}
       </span>
       {networkStatus === 'offline' ? (

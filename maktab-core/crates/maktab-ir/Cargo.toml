@@ -1,0 +1,15 @@
+[package]
+name = "maktab-ir"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Unified Document Intermediate Representation and Nassila 2.2.0 compatibility layer for maktab-core"
+
+[dependencies]
+serde.workspace = true
+sha2.workspace = true
+hex.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

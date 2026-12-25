@@ -3,8 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { useCitationStore } from '../stores/citation-store'
 import { useManuscriptAuditStore } from '../stores/manuscript-audit-store'
 import { useShellStore } from '../stores/shell-store'
-import { previewManuscript } from '../utils/manuscript-preview'
 import { bibliographyTaskMessage } from '../utils/bibliography-task-message'
+import { previewManuscript } from '../utils/manuscript-preview'
 
 export default function StatusBar() {
   const { t } = useTranslation()
@@ -26,7 +26,9 @@ export default function StatusBar() {
   const manuscriptPreview = useMemo(() => previewManuscript(raw), [raw])
 
   const baseClass =
-    'flex shrink-0 items-center gap-3 overflow-hidden whitespace-nowrap border-t border-border bg-card px-4 py-1.5 text-xs text-muted-foreground rtl:flex-row-reverse'
+    'flex h-[26px] shrink-0 items-center gap-2.5 overflow-hidden whitespace-nowrap border-t border-border bg-surface px-3 text-xs text-muted-foreground tabular-nums'
+
+  const cellClass = 'border-s border-border ps-2.5 first:border-s-0 first:ps-0 tabular-nums'
 
   if (appSurface === 'loop') {
     const findingCount = report?.findings.length ?? 0
@@ -34,7 +36,7 @@ export default function StatusBar() {
     return (
       <div className={baseClass}>
         {importProgress ? (
-          <span role="status">
+          <span role="status" className={cellClass}>
             {importProgress.phase === 'ocr' && importProgress.total > 0
               ? t('manuscriptAudit.importingOcr', {
                   processed: importProgress.processed,
@@ -50,7 +52,7 @@ export default function StatusBar() {
           </span>
         ) : null}
         {!importProgress && manuscriptPreview.ok ? (
-          <span>
+          <span className={cellClass}>
             {t('loop.previewStats', {
               words: manuscriptPreview.wordCount,
               cites: manuscriptPreview.inTextCitationCount
@@ -58,18 +60,20 @@ export default function StatusBar() {
           </span>
         ) : null}
         {!importProgress && running ? (
-          <span>
-            {t('manuscriptAudit.phase.' + step)}
-            {auditProgress && auditProgress.total > 0
-              ? ` · ${t('manuscriptAudit.progress', {
+          <>
+            <span className={cellClass}>{t('manuscriptAudit.phase.' + step)}</span>
+            {auditProgress && auditProgress.total > 0 ? (
+              <span className={cellClass}>
+                {t('manuscriptAudit.progress', {
                   processed: auditProgress.processed,
                   total: auditProgress.total
-                })}`
-              : null}
-          </span>
+                })}
+              </span>
+            ) : null}
+          </>
         ) : null}
         {!importProgress && findingCount > 0 ? (
-          <span>{t('loop.statusFindings', { count: findingCount })}</span>
+          <span className={`${cellClass} tabular-nums`}>{t('loop.statusFindings', { count: findingCount })}</span>
         ) : null}
       </div>
     )
@@ -79,19 +83,23 @@ export default function StatusBar() {
 
   return (
     <div className={baseClass}>
-      {taskMessage ? <span>{taskMessage}</span> : null}
-      {issueCount > 0 && (
-        <span className="text-destructive">{t('statusBar.issues', { count: issueCount })}</span>
-      )}
-      {predatoryFlags.length > 0 && (
-        <span className="text-red-700 dark:text-red-300">
+      {taskMessage ? <span className={cellClass}>{taskMessage}</span> : null}
+      {issueCount > 0 ? (
+        <span className={`${cellClass} text-verdict-fail`}>
+          {t('statusBar.issues', { count: issueCount })}
+        </span>
+      ) : null}
+      {predatoryFlags.length > 0 ? (
+        <span className={`${cellClass} text-verdict-fail`}>
           {t('statusBar.predatory', { count: predatoryFlags.length })}
         </span>
-      )}
-      {duplicateCount > 0 && (
-        <span>{t('statusBar.duplicates', { count: duplicateCount })}</span>
-      )}
-      {selectedStyleId ? <span>{t('statusBar.target', { id: selectedStyleId })}</span> : null}
+      ) : null}
+      {duplicateCount > 0 ? (
+        <span className={`${cellClass} tabular-nums`}>{t('statusBar.duplicates', { count: duplicateCount })}</span>
+      ) : null}
+      {selectedStyleId ? (
+        <span className={cellClass}>{t('statusBar.target', { id: selectedStyleId })}</span>
+      ) : null}
     </div>
   )
 }

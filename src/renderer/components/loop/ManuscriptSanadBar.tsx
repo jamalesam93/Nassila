@@ -112,7 +112,7 @@ export default function ManuscriptSanadBar() {
 
   return (
 
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm rtl:flex-row-reverse">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
 
       <label className="flex cursor-pointer items-center gap-2">
 
@@ -138,11 +138,7 @@ export default function ManuscriptSanadBar() {
 
         <>
 
-          <span className="hidden text-muted-foreground sm:inline" aria-hidden>
-
-            ·
-
-          </span>
+          <span className="hidden h-3.5 w-px bg-border sm:inline-block" aria-hidden />
 
 
 
@@ -190,7 +186,7 @@ export default function ManuscriptSanadBar() {
 
             <span className="max-w-[14rem] truncate text-xs text-muted-foreground" title={llmModel}>
 
-              {llmPresetId === CLOUD_LLM_PRESET_ID ? providerShort : `${providerShort} · ${modelSummary}`}
+              {llmPresetId === CLOUD_LLM_PRESET_ID ? providerShort : `${providerShort} — ${modelSummary}`}
 
             </span>
 
@@ -200,7 +196,7 @@ export default function ManuscriptSanadBar() {
 
           <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
 
-            <span className="inline-block h-1.5 w-1.5 rounded-full bg-green-500" aria-hidden />
+            <span className="inline-block h-1.5 w-1.5 rounded-full bg-verdict-pass" aria-hidden />
 
             {t('loop.sanadBar.statusOn')}
 

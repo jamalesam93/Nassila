@@ -6,6 +6,7 @@ const STORAGE_KEY = 'nassila.firstRunBannerDismissed'
 
 export default function FirstRunBibliographyBanner() {
   const { t } = useTranslation()
+  const appSurface = useShellStore((s) => s.appSurface)
   const setAppSurface = useShellStore((s) => s.setAppSurface)
   const [visible, setVisible] = useState(false)
 
@@ -17,7 +18,7 @@ export default function FirstRunBibliographyBanner() {
     }
   }, [])
 
-  if (!visible) return null
+  if (!visible || appSurface === 'bibliography') return null
 
   const dismiss = () => {
     try {
@@ -30,13 +31,13 @@ export default function FirstRunBibliographyBanner() {
 
   return (
     <div
-      className="flex flex-wrap items-center gap-3 border-b border-border bg-muted/40 px-4 py-2 text-sm text-foreground"
+      className="flex flex-wrap items-center gap-3 border-b border-border bg-accent-warm-soft/60 px-4 py-1.5 text-xs text-foreground"
       role="status"
     >
       <p className="min-w-0 flex-1">{t('shell.firstRunBanner')}</p>
       <button
         type="button"
-        className="shrink-0 rounded border border-border bg-card px-2 py-1 text-xs hover:bg-accent"
+        className="shrink-0 whitespace-nowrap rounded-md border border-border bg-surface-elevated px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         onClick={() => {
           setAppSurface('bibliography')
           dismiss()
@@ -46,7 +47,7 @@ export default function FirstRunBibliographyBanner() {
       </button>
       <button
         type="button"
-        className="shrink-0 text-xs text-muted-foreground underline-offset-2 hover:underline"
+        className="shrink-0 whitespace-nowrap text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         onClick={dismiss}
       >
         {t('shell.firstRunDismiss')}

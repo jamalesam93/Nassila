@@ -18,6 +18,7 @@ export const APP_MENU_COMMANDS = {
   SET_THEME_DARK: 'set-theme-dark',
   TOGGLE_THEME: 'toggle-theme',
   SHOW_SETTINGS: 'show-settings',
+  CHECK_FOR_UPDATES: 'check-for-updates',
   SHOW_ABOUT: 'show-about',
   OPEN_DOCS: 'open-docs',
   REPORT_ISSUE: 'report-issue',

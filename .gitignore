@@ -51,4 +51,10 @@ resources/indra-ocr/models/
 resources/indra-ocr/venv/
 resources/indra-ocr/checksums.sha256
 resources/indra-ocr/.nassila-indra-ocr-ready
+# Local build & Tauri outputs
+dist-tauri/
+src-tauri/target/
+src-tauri/gen/
+maktab-core/target/
+
 .eval-arabic-ocr/

@@ -1,0 +1,19 @@
+[package]
+name = "maktab-embed"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "100% local/offline EmbeddingGemma-2 (Apache-2.0, 270M text-only @ 256d MRL) intelligence layer for maktab-core"
+
+[dependencies]
+maktab-ir.workspace = true
+regex.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+unicode-normalization.workspace = true
+
+[dev-dependencies]
+maktab-cite.workspace = true
+maktab-docx.workspace = true

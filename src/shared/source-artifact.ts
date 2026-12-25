@@ -1,4 +1,16 @@
-import type { MaktabExtractionTier, MaktabLanguage } from '../engine/maktab/types'
+export type MaktabLanguage = 'eng' | 'fra' | 'ara'
+export type MaktabExtractionTier = 'embedded_text' | 'ocr'
+
+export interface MaktabExtractionResult {
+  text: string
+  pageCount: number
+  pageBoundaries?: SourcePageBoundary[]
+  pageConfidences?: number[]
+  warnings: string[]
+  tier: MaktabExtractionTier
+  languages: MaktabLanguage[]
+  needsReview: boolean
+}
 
 export const SOURCE_ARTIFACT_ATTACH_CHANNEL = 'sourceArtifact:attach'
 

@@ -1,15 +1,34 @@
-import mammoth from 'mammoth'
 import type { CslItem } from '../types'
 import type { ParseResult } from './index'
 import { parsePlainText } from './plain-text'
 import { resolveDoi, searchCrossRef } from '../resolver/crossref'
 import { segmentManuscriptText } from '../manuscript/segments'
-import { extractFromPdf } from '../maktab/extract'
 
 const MAX_DOCUMENT_BYTES = 15 * 1024 * 1024
 const MAX_EXTRACTED_TEXT_CHARS = 2_000_000
 
-export async function parseDocx(buffer: ArrayBuffer): Promise<ParseResult> {
+async function defaultExtractDocxText(buffer: ArrayBuffer): Promise<string> {
+  const api = (globalThis as { window?: { api?: { maktabExtractDocxBytes?: (b: ArrayBuffer) => Promise<{ legacy: { text: string } }> } } }).window?.api
+  if (!api?.maktabExtractDocxBytes) {
+    throw new Error('Native maktab-core DOCX extractor is unavailable')
+  }
+  const bundle = await api.maktabExtractDocxBytes(buffer)
+  return bundle.legacy.text
+}
+
+async function defaultExtractPdf(buffer: ArrayBuffer): Promise<{ text: string; warnings: string[] }> {
+  const api = (globalThis as { window?: { api?: { maktabExtractPdfBytes?: (b: ArrayBuffer) => Promise<{ legacy: { text: string; warnings: string[] } }> } } }).window?.api
+  if (!api?.maktabExtractPdfBytes) {
+    throw new Error('Native maktab-core PDF extractor is unavailable')
+  }
+  const bundle = await api.maktabExtractPdfBytes(buffer)
+  return { text: bundle.legacy.text, warnings: bundle.legacy.warnings }
+}
+
+export async function parseDocx(
+  buffer: ArrayBuffer,
+  extractText: (buffer: ArrayBuffer) => Promise<string> = defaultExtractDocxText
+): Promise<ParseResult> {
   const errors: string[] = []
   const items: CslItem[] = []
 
@@ -18,8 +37,7 @@ export async function parseDocx(buffer: ArrayBuffer): Promise<ParseResult> {
       return { items: [], errors: ['DOCX file is too large to parse safely'], format: 'docx' }
     }
 
-    const result = await mammoth.extractRawText({ arrayBuffer: buffer })
-    const text = result.value
+    const text = await extractText(buffer)
     if (text.length > MAX_EXTRACTED_TEXT_CHARS) {
       return { items: [], errors: ['DOCX text extraction exceeded the safe size limit'], format: 'docx' }
     }
@@ -57,7 +75,10 @@ export async function parseDocx(buffer: ArrayBuffer): Promise<ParseResult> {
   return { items, errors, format: 'docx' }
 }
 
-export async function parsePdf(buffer: ArrayBuffer): Promise<ParseResult> {
+export async function parsePdf(
+  buffer: ArrayBuffer,
+  extractPdf: (buffer: ArrayBuffer) => Promise<{ text: string; warnings: string[] }> = defaultExtractPdf
+): Promise<ParseResult> {
   const errors: string[] = []
   const items: CslItem[] = []
 
@@ -68,7 +89,7 @@ export async function parsePdf(buffer: ArrayBuffer): Promise<ParseResult> {
 
     let fullText: string
     try {
-      const extraction = await extractFromPdf(buffer, { mode: 'auto' })
+      const extraction = await extractPdf(buffer)
       fullText = extraction.text
       if (extraction.warnings.length > 0) {
         errors.push(...extraction.warnings)

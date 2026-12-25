@@ -13,12 +13,12 @@ export default function BibliographyDrawer() {
     <>
       <button
         type="button"
-        className="fixed inset-0 z-20 bg-black/20"
+        className="fixed inset-0 z-20 bg-foreground/20"
         aria-label={t('shell.drawerClose')}
         onClick={() => setOpen(false)}
       />
       <aside
-        className="fixed inset-y-0 end-0 z-30 flex w-full max-w-sm flex-col border-s border-border bg-card shadow-lg"
+        className="fixed inset-y-0 end-0 z-30 flex w-full max-w-sm flex-col border-s border-border bg-surface-elevated shadow-md"
         aria-label={t('shell.drawerAria')}
       >
         <div className="flex shrink-0 items-center justify-between border-b border-border px-3 py-2">

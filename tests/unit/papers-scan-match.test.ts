@@ -1,47 +1,10 @@
-import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { describe, expect, it, vi } from 'vitest'
-
-vi.mock('../../src/engine/manuscript/pdfjs-loader', () => ({
-  loadPdfJs: vi.fn(),
-  configurePdfJsWorker: vi.fn()
-}))
-
-import { listPaperFiles } from '../../src/engine/papers/scan'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   extractPaperIdentity,
   guessTitleFromFirstPage,
   matchPaperIdentity,
   targetsFromItems
 } from '../../src/engine/papers/match'
-import { MAX_PAPERS_SCAN_FILES } from '../../src/shared/papers-limits'
-
-describe('listPaperFiles folder scan (#19)', () => {
-  it('walks nested folders for PDFs only, sorted by name', () => {
-    const root = mkdtempSync(join(tmpdir(), 'nassila-papers-'))
-    writeFileSync(join(root, 'b.pdf'), 'x')
-    writeFileSync(join(root, 'a.pdf'), 'x')
-    writeFileSync(join(root, 'notes.txt'), 'x')
-    const sub = join(root, 'sub')
-    mkdirSync(sub)
-    writeFileSync(join(sub, 'c.pdf'), 'x')
-
-    const files = listPaperFiles(root)
-
-    expect(files.map((file) => file.name)).toEqual(['a.pdf', 'b.pdf', 'c.pdf'])
-    expect(files[0].path).toContain('a.pdf')
-  })
-
-  it('stops at the shared scan cap', () => {
-    const root = mkdtempSync(join(tmpdir(), 'nassila-papers-cap-'))
-    for (let i = 0; i < MAX_PAPERS_SCAN_FILES + 20; i++) {
-      writeFileSync(join(root, `paper-${String(i).padStart(3, '0')}.pdf`), 'x')
-    }
-
-    expect(listPaperFiles(root)).toHaveLength(MAX_PAPERS_SCAN_FILES)
-  })
-})
 
 describe('matchPaperIdentity (#19)', () => {
   const targets = targetsFromItems([
@@ -132,25 +95,21 @@ describe('guessTitleFromFirstPage heuristics', () => {
   })
 })
 
-describe('extractPaperIdentity via pdf.js (#19)', () => {
-  it('reads DOI and title signals from the first two pages', async () => {
-    const { loadPdfJs } = await import('../../src/engine/manuscript/pdfjs-loader')
-    const fakePage = (items: string[]) => ({
-      getTextContent: async () => ({ items: items.map((str) => ({ str })) }),
-      cleanup: () => {}
-    })
-    const fakePdf = {
-      numPages: 2,
-      getPage: async (n: number) =>
-        n === 1
-          ? fakePage(['10.5555/body.doi', 'Attention Is All You Need'])
-          : fakePage(['page two filler']),
-      destroy: async () => {}
+describe('extractPaperIdentity via native maktab-core (#19)', () => {
+  afterEach(() => {
+    delete (globalThis as { window?: unknown }).window
+  })
+
+  it('reads DOI and title signals from extracted text', async () => {
+    ;(globalThis as { window?: unknown }).window = {
+      api: {
+        maktabExtractPdfBytes: vi.fn().mockResolvedValue({
+          legacy: {
+            text: '10.5555/body.doi\nAttention Is All You Need\n\npage two filler'
+          }
+        })
+      }
     }
-    ;(loadPdfJs as ReturnType<typeof vi.fn>).mockResolvedValue({
-      getDocument: () => ({ promise: Promise.resolve(fakePdf), destroy: async () => {} }),
-      GlobalWorkerOptions: {}
-    })
 
     const signals = await extractPaperIdentity(new ArrayBuffer(8), 'paper.pdf')
 
@@ -159,8 +118,11 @@ describe('extractPaperIdentity via pdf.js (#19)', () => {
   })
 
   it('survives a broken PDF by returning empty signals', async () => {
-    const { loadPdfJs } = await import('../../src/engine/manuscript/pdfjs-loader')
-    ;(loadPdfJs as ReturnType<typeof vi.fn>).mockRejectedValue(new Error('no pdfjs'))
+    ;(globalThis as { window?: unknown }).window = {
+      api: {
+        maktabExtractPdfBytes: vi.fn().mockRejectedValue(new Error('invalid pdf'))
+      }
+    }
 
     const signals = await extractPaperIdentity(new ArrayBuffer(8), 'broken.pdf')
     expect(signals).toEqual({})

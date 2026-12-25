@@ -30,10 +30,10 @@ export function sourceProviderKey(source: EvidenceSource | undefined): string {
 }
 
 const STATUS_PILL: Record<LayerVerdict['status'], string> = {
-  pass: 'bg-green-100 text-green-900 dark:bg-green-950/50 dark:text-green-100',
-  fail: 'bg-red-100 text-red-900 dark:bg-red-950/50 dark:text-red-100',
-  warn: 'bg-amber-100 text-amber-900 dark:bg-amber-950/50 dark:text-amber-100',
-  insufficient_evidence: 'bg-slate-200 text-slate-800 dark:bg-slate-800/60 dark:text-slate-100',
+  pass: 'border-s-2 border-verdict-pass bg-verdict-pass-soft text-verdict-pass',
+  fail: 'border-s-2 border-verdict-fail bg-verdict-fail-soft text-verdict-fail',
+  warn: 'border-s-2 border-verdict-warn bg-verdict-warn-soft text-verdict-warn',
+  insufficient_evidence: 'border-s-2 border-verdict-muted bg-muted text-verdict-muted',
   skipped: 'bg-muted text-muted-foreground'
 }
 
@@ -51,8 +51,8 @@ export function QuoteValidationChip({ status }: { status: 'found' | 'not_found' 
   const { t } = useTranslation()
   const tone =
     status === 'found'
-      ? 'bg-sky-100 text-sky-900 dark:bg-sky-950/50 dark:text-sky-100'
-      : 'bg-red-100 text-red-900 dark:bg-red-950/50 dark:text-red-100'
+      ? 'bg-verdict-info-soft text-verdict-info'
+      : 'bg-verdict-fail-soft text-verdict-fail'
   return (
     <span className={`inline-flex shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium ${tone}`}>
       {t(status === 'found' ? 'loop.quoteFound' : 'loop.quoteNotFound')}
@@ -102,9 +102,11 @@ export function ExcerptBlock({ site }: { site: CiteGroundingSite }) {
     <div className="mt-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="text-xs font-medium text-foreground">{t('loop.sourceExcerptHeading')}</p>
-        <span className="text-[10px] text-muted-foreground">
-          {t(sourceProviderKey(site.sourceExcerptSource))}
-          {site.sourceExcerptLabel ? ` · ${site.sourceExcerptLabel}` : ''}
+        <span className="inline-flex items-center gap-1.5 text-[10px] text-muted-foreground">
+          <span>{t(sourceProviderKey(site.sourceExcerptSource))}</span>
+          {site.sourceExcerptLabel ? (
+            <span className="border-s border-border ps-1.5">{site.sourceExcerptLabel}</span>
+          ) : null}
         </span>
       </div>
       {site.sourceExcerptUrl ? (
@@ -118,7 +120,7 @@ export function ExcerptBlock({ site }: { site: CiteGroundingSite }) {
           <span className="truncate">{t('loop.sourceExcerptLink')}</span>
         </a>
       ) : null}
-      <p className="mt-1.5 whitespace-pre-wrap rounded border border-border/80 bg-background px-2.5 py-2 text-xs leading-relaxed text-foreground">
+      <p className="mt-1.5 whitespace-pre-wrap rounded border border-border/80 bg-surface-elevated px-2.5 py-2 text-xs leading-relaxed text-foreground">
         {site.sourceExcerpt}
       </p>
     </div>
@@ -141,7 +143,7 @@ export function SiteBlock({ site, index, defaultOpen }: { site: CiteGroundingSit
           </span>
           <StatusPill verdict={site.passageVerdict} compact />
         </div>
-        <p className="mt-0.5 text-[10px] text-muted-foreground">
+        <p className="mt-0.5 text-[10px] text-muted-foreground tabular-nums">
           {t('loop.overlapHint', { pct: overlapPct, bucket: site.deterministicBucket })}
         </p>
         {site.inTextSpan.locator ? (
@@ -183,7 +185,7 @@ export function SiteBlock({ site, index, defaultOpen }: { site: CiteGroundingSit
                         {claim.sourceQuotes.map((quote, qi) => (
                           <li
                             key={qi}
-                            className="border-s-2 border-primary/40 ps-2 text-xs italic leading-relaxed text-foreground rtl:border-s-0 rtl:border-e-2 rtl:ps-0 rtl:pe-2"
+                            className="border-s-2 border-accent-warm/50 ps-2.5 text-xs italic leading-relaxed text-foreground"
                           >
                             {quote}
                           </li>
@@ -207,7 +209,7 @@ export function SiteBlock({ site, index, defaultOpen }: { site: CiteGroundingSit
         )}
 
         {site.llmParseWarning ? (
-          <p className="mt-2 text-xs text-amber-800 dark:text-amber-300">{site.llmParseWarning}</p>
+          <p className="mt-2 text-xs text-verdict-warn">{site.llmParseWarning}</p>
         ) : null}
       </div>
     </details>

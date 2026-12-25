@@ -8,13 +8,13 @@ import { Icon } from './icon'
 function toastClass(kind: ToastItem['kind']): string {
   switch (kind) {
     case 'success':
-      return 'border-green-600/40 bg-green-50 text-green-950 dark:bg-green-950/90 dark:text-green-50'
+      return 'border-s-2 border-verdict-pass bg-verdict-pass-soft text-foreground'
     case 'warn':
-      return 'border-amber-600/40 bg-amber-50 text-amber-950 dark:bg-amber-950/90 dark:text-amber-50'
+      return 'border-s-2 border-verdict-warn bg-verdict-warn-soft text-foreground'
     case 'error':
-      return 'border-red-600/40 bg-red-50 text-red-950 dark:bg-red-950/90 dark:text-red-50'
+      return 'border-s-2 border-verdict-fail bg-verdict-fail-soft text-foreground'
     default:
-      return 'border-border bg-card text-foreground'
+      return 'border-border bg-surface-elevated text-foreground'
   }
 }
 

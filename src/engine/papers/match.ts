@@ -101,38 +101,21 @@ export async function extractPaperIdentity(
   buffer: ArrayBuffer,
   fileName: string
 ): Promise<PaperIdentitySignals> {
-  let pageItems: string[][] = []
-  let loadingTask: { destroy?: () => Promise<void> } | null = null
+  let bodyText = ''
   try {
-    const { loadPdfJs, configurePdfJsWorker } = await import('../manuscript/pdfjs-loader')
-    const pdfjsLib = await loadPdfJs()
-    await configurePdfJsWorker(pdfjsLib)
-    // Copy bytes — pdf.js may transfer/detach the underlying buffer.
-    const task = pdfjsLib.getDocument({ data: new Uint8Array(buffer.slice(0)) })
-    loadingTask = task
-    const pdf = await task.promise
-    const pageCount = Math.min(pdf.numPages, FIRST_PAGES)
-    for (let i = 1; i <= pageCount; i++) {
-      const page = await pdf.getPage(i)
-      const content = await page.getTextContent()
-      pageItems.push(
-        (content.items as { str?: string }[])
-          .map((item) => (item.str ?? '').trim())
-          .filter(Boolean)
-      )
-      if (page.cleanup) void page.cleanup()
+    const api = (globalThis as { window?: { api?: { maktabExtractPdfBytes?: (b: ArrayBuffer) => Promise<{ legacy: { text: string } }> } } }).window?.api
+    if (api?.maktabExtractPdfBytes) {
+      const bundle = await api.maktabExtractPdfBytes(buffer)
+      bodyText = bundle.legacy.text.slice(0, 6000)
     }
   } catch {
-    pageItems = []
-  } finally {
-    await loadingTask?.destroy?.().catch(() => {})
+    bodyText = ''
   }
 
-  const bodyText = pageItems.map((items) => items.join(' ')).join('\n')
   const doi = doiFromBodyText(bodyText) ?? doiFromFileName(fileName)
-
+  const firstPageText = bodyText.split(/\n{2,}/).slice(0, FIRST_PAGES).join('\n')
   const titleGuess = guessTitleFromFirstPage(
-    (pageItems[0] ?? []).join('\n').replace(DOI_LINE_NOISE, '\n')
+    firstPageText.replace(DOI_LINE_NOISE, '\n')
   )
 
   return {

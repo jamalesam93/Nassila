@@ -1,5 +1,6 @@
 import {
   useCallback,
+  useEffect,
   useId,
   useLayoutEffect,
   useRef,
@@ -10,15 +11,37 @@ import {
 import { createPortal } from 'react-dom'
 
 const VIEWPORT_PAD = 10
+const HOVER_DELAY_MS = 350
+
+type TooltipSide = 'top' | 'bottom' | 'end'
 
 function computePlacement(
   trigger: DOMRect,
   tipWidth: number,
   tipHeight: number,
-  side: 'top' | 'bottom'
+  side: TooltipSide
 ): { top: number; left: number; transform: string } {
   const vw = window.innerWidth
   const vh = window.innerHeight
+
+  if (side === 'end') {
+    const isRtl = typeof document !== 'undefined' && document.documentElement.dir === 'rtl'
+    let top = trigger.top + trigger.height / 2
+    if (top - tipHeight / 2 < VIEWPORT_PAD) top = VIEWPORT_PAD + tipHeight / 2
+    if (top + tipHeight / 2 > vh - VIEWPORT_PAD) top = vh - VIEWPORT_PAD - tipHeight / 2
+    if (isRtl) {
+      return {
+        top,
+        left: Math.max(VIEWPORT_PAD, trigger.left - 8),
+        transform: 'translate(-100%, -50%)'
+      }
+    }
+    return {
+      top,
+      left: Math.min(vw - VIEWPORT_PAD, trigger.right + 8),
+      transform: 'translate(0, -50%)'
+    }
+  }
 
   let top = side === 'bottom' ? trigger.bottom + 6 : trigger.top - 6
   let left = trigger.left + trigger.width / 2
@@ -37,13 +60,15 @@ function computePlacement(
     const bottom = top + tipHeight
     if (bottom > vh - VIEWPORT_PAD) {
       top = trigger.top - 6
-      transform = transform.replace('translate(-50%, 0)', 'translate(-50%, -100%)')
+      transform = transform
+        .replace('translate(-50%, 0)', 'translate(-50%, -100%)')
         .replace('translate(0, 0)', 'translate(0, -100%)')
         .replace('translate(-100%, 0)', 'translate(-100%, -100%)')
     }
   } else if (top - tipHeight < VIEWPORT_PAD) {
     top = trigger.bottom + 6
-    transform = transform.replace('translate(-50%, -100%)', 'translate(-50%, 0)')
+    transform = transform
+      .replace('translate(-50%, -100%)', 'translate(-50%, 0)')
       .replace('translate(0, -100%)', 'translate(0, 0)')
       .replace('translate(-100%, -100%)', 'translate(-100%, 0)')
   }
@@ -66,11 +91,12 @@ function TooltipAriaTitle(props: { label: ReactNode; children: ReactNode }) {
 function TooltipFloating(props: {
   label: ReactNode
   children: ReactNode
-  side?: 'top' | 'bottom'
+  side?: TooltipSide
 }) {
   const tooltipId = useId()
   const triggerRef = useRef<HTMLSpanElement>(null)
   const tooltipRef = useRef<HTMLSpanElement>(null)
+  const hoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const suppressFocusShowRef = useRef(false)
   const [open, setOpen] = useState(false)
   const [style, setStyle] = useState<CSSProperties>({
@@ -82,6 +108,15 @@ function TooltipFloating(props: {
     visibility: 'hidden'
   })
   const side = props.side ?? 'bottom'
+
+  const clearHoverTimer = useCallback(() => {
+    if (hoverTimerRef.current !== null) {
+      clearTimeout(hoverTimerRef.current)
+      hoverTimerRef.current = null
+    }
+  }, [])
+
+  useEffect(() => () => clearHoverTimer(), [clearHoverTimer])
 
   const reposition = useCallback(() => {
     const trigger = triggerRef.current
@@ -103,6 +138,7 @@ function TooltipFloating(props: {
   }, [side])
 
   const show = useCallback(() => {
+    clearHoverTimer()
     const trigger = triggerRef.current
     if (!trigger) return
     const rect = trigger.getBoundingClientRect()
@@ -115,9 +151,20 @@ function TooltipFloating(props: {
       visibility: 'hidden'
     })
     setOpen(true)
-  }, [side])
+  }, [clearHoverTimer, side])
 
-  const hide = useCallback(() => setOpen(false), [])
+  const showDelayed = useCallback(() => {
+    clearHoverTimer()
+    hoverTimerRef.current = setTimeout(() => {
+      hoverTimerRef.current = null
+      show()
+    }, HOVER_DELAY_MS)
+  }, [clearHoverTimer, show])
+
+  const hide = useCallback(() => {
+    clearHoverTimer()
+    setOpen(false)
+  }, [clearHoverTimer])
 
   useLayoutEffect(() => {
     if (!open) return
@@ -166,7 +213,7 @@ function TooltipFloating(props: {
     <span
       ref={triggerRef}
       className="relative inline-flex align-middle"
-      onMouseEnter={show}
+      onMouseEnter={showDelayed}
       onMouseLeave={hide}
       onFocus={(e) => {
         if (suppressFocusShowRef.current) {
@@ -191,7 +238,7 @@ function TooltipFloating(props: {
             id={tooltipId}
             role="tooltip"
             style={style}
-            className="pointer-events-none box-border max-w-[min(18rem,calc(100vw-1.25rem))] rounded-md border border-border bg-popover px-2.5 py-1.5 text-start text-[11px] leading-snug text-popover-foreground shadow-md"
+            className="pointer-events-none box-border max-w-[18rem] rounded-md border border-border bg-popover px-2.5 py-1.5 text-start text-[11px] leading-snug text-popover-foreground shadow-md"
           >
             {props.label}
           </span>,
@@ -202,14 +249,14 @@ function TooltipFloating(props: {
 }
 
 /**
- * Accessible hover helper. Floating tooltips render in a portal so they are not
- * clipped by app regions with overflow:hidden; position is clamped to the viewport.
+ * Accessible hover/focus helper. Hover waits 350ms; keyboard focus shows instantly (Hallmark gate 17).
+ * Floating tooltips render in a portal so they are not clipped by overflow:hidden regions.
  */
 export function Tooltip(props: {
   label: ReactNode
   children: ReactNode
   preferredMode?: 'floating' | 'aria-title'
-  side?: 'top' | 'bottom'
+  side?: TooltipSide
 }) {
   if (props.preferredMode === 'aria-title') {
     return <TooltipAriaTitle label={props.label}>{props.children}</TooltipAriaTitle>

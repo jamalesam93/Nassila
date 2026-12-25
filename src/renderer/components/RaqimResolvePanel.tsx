@@ -355,9 +355,9 @@ export default function RaqimResolvePanel({ item }: RaqimResolvePanelProps) {
           </div>
 
           {networkStatus !== 'online' && (
-            <p className="text-xs text-amber-700 dark:text-amber-300">{t('raqimResolve.offline')}</p>
+            <p className="text-xs text-verdict-warn">{t('raqimResolve.offline')}</p>
           )}
-          {error && <p className="text-xs text-red-700 dark:text-red-300">{error}</p>}
+          {error && <p className="text-xs text-verdict-fail">{error}</p>}
           {searched && !busy && candidates.length === 0 && !error && (
             <p className="text-xs text-muted-foreground">{t('raqimResolve.noCandidates')}</p>
           )}
@@ -451,12 +451,12 @@ export default function RaqimResolvePanel({ item }: RaqimResolvePanelProps) {
                       </span>
                     </span>
                     {candidate.matchedFields.length > 0 && (
-                      <span className="mt-0.5 block text-green-700 dark:text-green-300">
+                      <span className="mt-0.5 block text-verdict-pass">
                         {t('raqimResolve.matchedFields', { fields: candidate.matchedFields.join(', ') })}
                       </span>
                     )}
                     {candidate.mismatchReasons.length > 0 && (
-                      <span className="mt-0.5 block text-amber-700 dark:text-amber-300">
+                      <span className="mt-0.5 block text-verdict-warn">
                         {t('raqimResolve.mismatchReasons', {
                           fields: candidate.mismatchReasons.join(', ')
                         })}

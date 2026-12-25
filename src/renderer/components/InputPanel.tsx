@@ -139,18 +139,17 @@ export default function InputPanel() {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="border-b border-border px-4 py-2">
+      <div className="border-b border-border bg-surface-elevated px-5 py-3">
         <h2 className="text-sm font-semibold text-foreground">{t('panels.input')}</h2>
-        <p className="mt-0.5 text-xs leading-snug text-muted-foreground">{t('inputPanel.panelSubtitle')}</p>
       </div>
 
-      <div className="flex items-center gap-2 border-b border-border px-4 py-2 rtl:flex-row-reverse">
+      <div className="flex items-center gap-2 border-b border-border bg-surface-elevated px-5 py-2.5">
         <input
           type="text"
           value={identifierInput}
           onChange={(e) => setIdentifierInput(e.target.value)}
           placeholder={t('inputPanel.identifierPlaceholder')}
-          className="flex-1 rounded-md border border-input bg-background px-3 py-1.5 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+          className="flex-1 rounded-lg border border-input bg-surface px-3 py-1.5 font-mono text-xs placeholder:font-sans placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
           onKeyDown={(e) => e.key === 'Enter' && handleResolveIdentifier()}
         />
         <Button
@@ -175,7 +174,7 @@ export default function InputPanel() {
           value={rawInput}
           onChange={(e) => setRawInput(e.target.value)}
           placeholder={t('inputPanel.citationsPlaceholder')}
-          className="h-full w-full resize-none bg-transparent px-4 py-3 text-sm font-mono placeholder:text-muted-foreground/60 focus:outline-none"
+          className="h-full w-full resize-none bg-surface-elevated px-5 py-4 font-mono text-sm leading-relaxed text-foreground placeholder:text-muted-foreground/60 focus:outline-none"
           spellCheck={false}
         />
         {isDragOver && (
@@ -188,18 +187,15 @@ export default function InputPanel() {
         )}
       </div>
 
-      <div className="flex items-center justify-between border-t border-border px-4 py-2 rtl:flex-row-reverse">
-        <div className="flex items-center gap-2 min-w-0 flex-1 mr-2 rtl:mr-0 rtl:ml-2">
-          <span className="text-xs text-muted-foreground shrink-0">
+      <div className="flex items-center justify-between border-t border-border bg-surface-elevated px-5 py-2.5">
+        <div className="me-2 flex min-w-0 flex-1 items-center gap-2">
+          <span className="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">
             {rawInput.trim()
               ? t('inputPanel.lineCount', { count: nonemptyLines })
               : t('inputPanel.noInput')}
           </span>
-          {!rawInput.trim() ? (
-            <span className="text-[11px] text-muted-foreground/70 truncate rtl:text-right">{t('inputPanel.idleComposeHint')}</span>
-          ) : null}
           {parseStatus || bibliographyImportStatus ? (
-            <span className="text-xs text-primary truncate">
+            <span className="truncate text-xs text-primary">
               {parseStatus || bibliographyImportStatus}
             </span>
           ) : null}

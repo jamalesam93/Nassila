@@ -145,14 +145,15 @@ export default function LoopAuditDetail({ finding, onReaudit }: LoopAuditDetailP
           ) : null}
         </div>
         {artifact ? (
-          <p className="mt-2 truncate text-[11px] text-muted-foreground" title={artifact.path}>
+          <p className="mt-2 truncate text-[11px] text-muted-foreground tabular-nums" title={artifact.path}>
+            {/* sloplint-waive: middle-dot - exact attachment line asserted by loop-audit-detail-attach.test.tsx */}
             {t('loop.pdfAttached')} · {artifact.pageCount} · {artifact.tier} · {artifact.sha256.slice(0, 12)}
           </p>
         ) : null}
       </header>
 
       <section className="border-b border-border px-4 py-3">
-        <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t('loop.verdictSection')}</h4>
+        <h4 className="text-xs font-semibold text-foreground">{t('loop.verdictSection')}</h4>
         <div className="mt-2">
           <LayerRow label={t('loop.layers.registry')} verdict={finding.layers.registry} />
           <LayerRow label={t('loop.layers.metadata')} verdict={finding.layers.metadata} />
@@ -166,19 +167,24 @@ export default function LoopAuditDetail({ finding, onReaudit }: LoopAuditDetailP
           {t('loop.sourceCoverage')}: {t(coverageLabelKey(finding.l3Coverage))}
         </p>
         {finding.l3Coverage === 'abstract_only_closed' ? (
-          <p className="mt-1 text-xs text-amber-800 dark:text-amber-200">
+          <p className="mt-1 text-xs text-verdict-warn">
             {t('loop.coverage.abstractOnlyCaution')}
           </p>
         ) : null}
         {claims.length > 0 ? (
-          <p className="mt-1 text-xs text-muted-foreground">
-            {t('loop.claimSummaryDetail', {
-              supported: claims.filter((c) => c.verdict === 'supported').length,
-              total: claims.length
-            })}
-            {' · '}
-            {t('loop.contradictedClaims')}: {contradictionCount} · {t('loop.otherCautions')}:{' '}
-            {otherCautionCount}
+          <p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground tabular-nums">
+            <span>
+              {t('loop.claimSummaryDetail', {
+                supported: claims.filter((c) => c.verdict === 'supported').length,
+                total: claims.length
+              })}
+            </span>
+            <span className="border-s border-border ps-2">
+              {t('loop.contradictedClaims')}: {contradictionCount}
+            </span>
+            <span className="border-s border-border ps-2">
+              {t('loop.otherCautions')}: {otherCautionCount}
+            </span>
           </p>
         ) : null}
       </section>
@@ -187,7 +193,7 @@ export default function LoopAuditDetail({ finding, onReaudit }: LoopAuditDetailP
         <section className="min-h-0 flex-1 px-4 py-3">
           <h4 className="text-xs font-semibold text-foreground">
             {t('loop.groundingSites')}
-            <span className="ms-1.5 font-normal text-muted-foreground">({citeCount})</span>
+            <span className="ms-1.5 font-normal text-muted-foreground tabular-nums">({citeCount})</span>
           </h4>
           <div className="mt-2">
             {finding.citeSites!.map((site, i) => (
@@ -201,7 +207,7 @@ export default function LoopAuditDetail({ finding, onReaudit }: LoopAuditDetailP
 
       {showShahid ? (
         <section className="border-t border-border px-4 py-3">
-          <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          <h4 className="text-xs font-semibold text-foreground">
             {t('loop.shahid.title')}
           </h4>
           {shahidEvidence.length === 0 ? (

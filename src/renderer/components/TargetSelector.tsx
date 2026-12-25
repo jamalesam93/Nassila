@@ -207,7 +207,7 @@ export default function TargetSelector() {
                     <div className="flex items-center gap-2">
                       <span className="text-sm font-medium text-foreground flex-1">{entry.name}</span>
                       {entry.source === 'crossref' && (
-                        <span className="shrink-0 rounded bg-blue-100 dark:bg-blue-900/30 px-1.5 py-0.5 text-[9px] font-medium text-blue-700 dark:text-blue-300">
+                        <span className="shrink-0 rounded bg-verdict-info-soft px-1.5 py-0.5 text-[9px] font-medium text-verdict-info">
                           {t('targetSelector.crossRefBadge')}
                         </span>
                       )}

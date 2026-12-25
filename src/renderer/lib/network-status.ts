@@ -1,4 +1,4 @@
-import type { NetworkStatus } from '../../preload/index'
+import type { NetworkStatus } from '../../shared/desktop-api'
 
 export type NetworkCheckOptions = { reset?: boolean }
 

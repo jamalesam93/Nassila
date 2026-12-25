@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto'
+import { sha256Hex as computeSha256Hex } from '../crypto/sha256'
 import type { CslItem } from '../types'
 import type { CitationFinding } from './types'
 import type { ManuscriptAuditServices } from './audit-runner'
@@ -171,7 +171,7 @@ export function buildTrailFinding(input: TrailFindingInput): AuditTrailFinding {
 }
 
 function sha256Hex(text: string): string {
-  return createHash('sha256').update(text).digest('hex')
+  return computeSha256Hex(text)
 }
 
 function makeEvent(

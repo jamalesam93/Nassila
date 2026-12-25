@@ -17,8 +17,8 @@ import { describe, expect, it } from 'vitest'
 const testDir = dirname(fileURLToPath(import.meta.url))
 const rendererDir = join(testDir, '..', '..', 'src', 'renderer')
 
-/** Renderer files allowed to import network-bound engine modules (IPC-guarded fallbacks). */
-const ALLOWED = ['hooks/use-citation-engine.ts']
+/** Renderer files allowed to import network-bound engine modules (IPC-guarded fallbacks & Tauri proxy bridge). */
+const ALLOWED = ['hooks/use-citation-engine.ts', 'bridge/tauri-api.ts']
 
 const NETWORK_BOUND_IMPORT = /from\s+['"][^'"]*engine\/(?:resolver(?:\/|['"])|autocorrect\/enhance|network\/http)/
 
@@ -26,8 +26,8 @@ const NETWORK_BOUND_IMPORT = /from\s+['"][^'"]*engine\/(?:resolver(?:\/|['"])|au
 const NATIVE_OCR_IMPORT =
   /from\s+['"][^'"]*(?:maktab\/native-pdf-inspector|@firecrawl\/pdf-inspector(?:-wasm)?['"]|main\/maktab\/)/
 
-/** Type-only IPC adapters may import native-backend interfaces. */
-const NATIVE_OCR_ALLOWED = new Set(['maktab/register-maktab-ocr.ts'])
+/** No renderer files may import legacy Node OCR/native PDF backends. */
+const NATIVE_OCR_ALLOWED = new Set<string>()
 
 function tsFiles(dir: string): string[] {
   const files: string[] = []
@@ -65,6 +65,10 @@ describe('renderer network boundary', () => {
     expect(engine).toContain('window.api?.enhanceCitations')
     expect(engine).toContain('window.api?.resolveIdentifiers')
     expect(engine).toContain('window.api?.verifyUnifiedRegistry')
+
+    const tauriBridge = readFileSync(join(rendererDir, 'bridge', 'tauri-api.ts'), 'utf-8')
+    expect(tauriBridge).toContain('setFetchTransport')
+    expect(tauriBridge).toContain("'http_proxy_fetch'")
   })
 
   it('keeps native pdf-inspector and main OCR backends out of the renderer', () => {

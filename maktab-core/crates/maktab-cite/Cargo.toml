@@ -1,0 +1,16 @@
+[package]
+name = "maktab-cite"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Multi-topology reference splitter, AR/EN in-text citation parser, and Arabic CSL engine"
+
+[dependencies]
+maktab-ir.workspace = true
+regex.workspace = true
+unicode-normalization.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

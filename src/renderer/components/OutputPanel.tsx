@@ -82,23 +82,23 @@ export default function OutputPanel() {
   const STATUS_STYLES = useMemo(
     () =>
       ({
-        pending: { border: 'border-border', bg: 'bg-card', dot: 'bg-muted-foreground', label: '' },
+        pending: { border: 'border-border', bg: 'bg-transparent', dot: 'bg-verdict-muted', label: '' },
         'has-issues': {
-          border: 'border-red-400',
-          bg: 'bg-red-50 dark:bg-red-950/30',
-          dot: 'bg-red-500',
+          border: 'border-s-verdict-fail',
+          bg: 'bg-verdict-fail-soft/50',
+          dot: 'bg-verdict-fail',
           label: t('citationUi.needsFix')
         },
         fixed: {
-          border: 'border-green-400',
-          bg: 'bg-green-50 dark:bg-green-950/30',
-          dot: 'bg-green-500',
+          border: 'border-s-verdict-pass',
+          bg: 'bg-verdict-pass-soft/40',
+          dot: 'bg-verdict-pass',
           label: t('citationUi.fixed')
         },
         'partially-fixed': {
-          border: 'border-amber-400',
-          bg: 'bg-amber-50 dark:bg-amber-950/30',
-          dot: 'bg-amber-500',
+          border: 'border-s-verdict-warn',
+          bg: 'bg-verdict-warn-soft/50',
+          dot: 'bg-verdict-warn',
           label: t('citationUi.partiallyFixed')
         }
       }) satisfies Record<CitationStatus, { border: string; bg: string; dot: string; label: string }>,
@@ -150,30 +150,29 @@ export default function OutputPanel() {
   )
 
   return (
-    <div className="flex h-full flex-col">
-      <div className="flex items-start justify-between gap-2 border-b border-border px-4 py-2 rtl:flex-row-reverse">
+    <div className="flex h-full flex-col bg-surface-elevated">
+      <div className="flex items-center justify-between gap-2 border-b border-border px-5 py-3">
         <div className="min-w-0 flex-1">
           <h2 className="text-sm font-semibold text-foreground">{t('panels.output')}</h2>
-          <p className="text-xs leading-snug text-muted-foreground">{t('outputPanel.panelSubtitle')}</p>
         </div>
         <div className="flex shrink-0 flex-wrap items-start justify-end gap-2">
           {citations.length > 0 && (
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 tabular-nums">
               {statusCounts.fixed > 0 && (
-                <span className="flex items-center gap-1 text-xs text-green-600 dark:text-green-400">
-                  <span className="h-1.5 w-1.5 rounded-full bg-green-500" />
+                <span className="flex items-center gap-1 text-xs text-verdict-pass tabular-nums">
+                  <span className="h-1.5 w-1.5 rounded-full bg-verdict-pass" />
                   {statusCounts.fixed}
                 </span>
               )}
               {(statusCounts['partially-fixed'] ?? 0) > 0 && (
-                <span className="flex items-center gap-1 text-xs text-amber-600 dark:text-amber-400">
-                  <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                <span className="flex items-center gap-1 text-xs text-verdict-warn tabular-nums">
+                  <span className="h-1.5 w-1.5 rounded-full bg-verdict-warn" />
                   {statusCounts['partially-fixed']}
                 </span>
               )}
               {statusCounts['has-issues'] > 0 && (
-                <span className="flex items-center gap-1 text-xs text-red-600 dark:text-red-400">
-                  <span className="h-1.5 w-1.5 rounded-full bg-red-500" />
+                <span className="flex items-center gap-1 text-xs text-verdict-fail tabular-nums">
+                  <span className="h-1.5 w-1.5 rounded-full bg-verdict-fail" />
                   {statusCounts['has-issues']}
                 </span>
               )}
@@ -238,11 +237,10 @@ export default function OutputPanel() {
 
       <div className="relative flex-1 overflow-auto px-4 py-3" aria-busy={listBusy}>
         {citations.length === 0 ? (
-          <div className="flex h-full items-center justify-center">
+          <div className="flex h-full items-center justify-center p-6">
             <div className="text-center">
-              <p className="text-sm text-muted-foreground">{t('outputPanel.emptyTitle')}</p>
-              <p className="mt-1 text-xs text-muted-foreground/70">{t('outputPanel.emptyHint')}</p>
-              <p className="mt-2 text-[11px] text-muted-foreground/65">{t('outputPanel.emptyHeroLine')}</p>
+              <p className="text-sm font-medium text-foreground">{t('outputPanel.emptyTitle')}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{t('outputPanel.emptyHint')}</p>
             </div>
           </div>
         ) : displayEntries.length === 0 ? (
@@ -275,7 +273,7 @@ export default function OutputPanel() {
                   id={citationRowId(item.id, index)}
                   className={`py-3 transition-colors duration-300 ${
                     emphasized
-                      ? `rounded-md border px-3 ${styles.border} ${styles.bg} ${duplicateStyle?.row ?? ''}`
+                      ? `rounded-sm border-s-2 px-3 ${styles.border} ${styles.bg} ${duplicateStyle?.row ?? ''}`
                       : duplicateStyle?.row ?? ''
                   }`}
                 >
@@ -318,7 +316,7 @@ export default function OutputPanel() {
                       )}
                       {item.URL && (
                         <p
-                          className="mt-0.5 ps-4 text-xs text-blue-600 dark:text-blue-400 truncate flex items-center gap-1.5"
+                          className="mt-0.5 ps-4 text-xs text-verdict-info truncate flex items-center gap-1.5"
                           title={item.URL}
                         >
                           <span className="font-medium">{t('outputPanel.labelUrl')}: </span>
@@ -334,7 +332,7 @@ export default function OutputPanel() {
                       )}
                       {item.DOI && (
                         <a
-                          className="mt-0.5 block truncate ps-4 text-xs text-green-700 underline-offset-2 hover:underline dark:text-green-300"
+                          className="mt-0.5 block truncate ps-4 text-xs text-verdict-pass underline-offset-2 hover:underline"
                           href={doiUrl(item.DOI)}
                           rel="noreferrer"
                           target="_blank"
@@ -374,10 +372,10 @@ export default function OutputPanel() {
                           <span
                             className={`rounded px-1.5 py-0.5 text-xs font-semibold ${
                               predatoryFlag.tier === 'predatory'
-                                ? 'bg-red-100 text-red-800 dark:bg-red-900/50 dark:text-red-200'
-                                : 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200'
+                                ? 'bg-verdict-fail-soft text-verdict-fail'
+                                : 'bg-verdict-warn-soft text-verdict-warn'
                             }`}
-                            title={`${predatoryFlag.tier === 'predatory' ? t('predatoryPanel.tierPredatory') : t('predatoryPanel.tierSuspicious')}: ${predatoryFlag.matchedOn} · ${predatoryFlag.matchedValue}`}
+                            title={`${predatoryFlag.tier === 'predatory' ? t('predatoryPanel.tierPredatory') : t('predatoryPanel.tierSuspicious')}: ${predatoryFlag.matchedOn} — ${predatoryFlag.matchedValue}`}
                           >
                             {predatoryFlag.tier === 'predatory'
                               ? t('predatoryPanel.badgePredatory')
@@ -385,32 +383,32 @@ export default function OutputPanel() {
                           </span>
                         )}
                         {itemMismatches.length > 0 && (
-                          <span className="rounded bg-yellow-100 px-1.5 py-0.5 text-xs font-semibold text-yellow-800 dark:bg-yellow-900/50 dark:text-yellow-200">
+                          <span className="rounded bg-verdict-warn-soft px-1.5 py-0.5 text-xs font-semibold text-verdict-warn">
                             {t('outputPanel.registryMismatchBadge', { count: itemMismatches.length })}
                           </span>
                         )}
                         {item.DOI && (
-                          <span className="rounded bg-green-100 dark:bg-green-900/40 px-1.5 py-0.5 text-xs font-mono text-green-700 dark:text-green-300">
+                          <span className="rounded bg-verdict-pass-soft px-1.5 py-0.5 font-mono text-xs text-verdict-pass">
                             DOI
                           </span>
                         )}
                         {item.URL && (
-                          <span className="rounded bg-blue-100 dark:bg-blue-900/40 px-1.5 py-0.5 text-xs font-mono text-blue-700 dark:text-blue-300">
+                          <span className="rounded bg-verdict-info-soft px-1.5 py-0.5 font-mono text-xs text-verdict-info">
                             URL
                           </span>
                         )}
                         {!item.DOI && !item.URL && status !== 'pending' && isGrayLitType(item.type) && (
-                          <span className="rounded bg-red-100 dark:bg-red-900/40 px-1.5 py-0.5 text-xs font-mono text-red-700 dark:text-red-300">
+                          <span className="rounded bg-verdict-fail-soft px-1.5 py-0.5 font-mono text-xs text-verdict-fail">
                             {t('outputPanel.noLink')}
                           </span>
                         )}
                         {!item.DOI && !isGrayLitType(item.type) && status !== 'pending' && (
                           <>
-                            <span className="rounded bg-red-100 dark:bg-red-900/40 px-1.5 py-0.5 text-xs font-mono text-red-700 dark:text-red-300">
+                            <span className="rounded bg-verdict-fail-soft px-1.5 py-0.5 font-mono text-xs text-verdict-fail">
                               {t('outputPanel.noDoi')}
                             </span>
                             <button
-                              className="rounded border border-green-500/30 bg-green-500/10 px-1.5 py-0.5 text-xs font-medium text-green-700 hover:bg-green-500/20 disabled:cursor-not-allowed disabled:opacity-50 dark:text-green-300"
+                              className="rounded border border-verdict-pass/35 bg-verdict-pass-soft px-1.5 py-0.5 text-xs font-medium text-verdict-pass hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
                               disabled={networkStatus !== 'online' || pendingDoiId === item.id}
                               onClick={() => {
                                 setPendingDoiId(item.id)
@@ -428,18 +426,18 @@ export default function OutputPanel() {
                           </>
                         )}
                         {item.volume && (
-                          <span className="rounded bg-green-100 dark:bg-green-900/40 px-1.5 py-0.5 text-xs font-mono text-green-700 dark:text-green-300">
+                          <span className="rounded bg-surface px-1.5 py-0.5 font-mono text-xs text-foreground">
                             {t('outputPanel.vol', { vol: item.volume })}
                           </span>
                         )}
                         {item.version && (
-                          <span className="rounded bg-purple-100 dark:bg-purple-900/40 px-1.5 py-0.5 text-xs font-mono text-purple-700 dark:text-purple-300">
+                          <span className="rounded bg-accent-warm-soft px-1.5 py-0.5 font-mono text-xs text-accent-warm">
                             {t('outputPanel.versionChip', { v: item.version })}
                           </span>
                         )}
                         {item.accessed && (
                           <span
-                            className="rounded bg-sky-100 dark:bg-sky-900/40 px-1.5 py-0.5 text-xs font-mono text-sky-700 dark:text-sky-300"
+                            className="rounded bg-verdict-info-soft px-1.5 py-0.5 font-mono text-xs text-verdict-info"
                             title={accessedLabel}
                           >
                             {t('outputPanel.accessed')}
@@ -450,10 +448,10 @@ export default function OutputPanel() {
                           <span
                             className={`text-xs font-medium ${
                               status === 'fixed'
-                                ? 'text-green-600 dark:text-green-400'
+                                ? 'text-verdict-pass'
                                 : status === 'partially-fixed'
-                                  ? 'text-amber-600 dark:text-amber-400'
-                                  : 'text-red-600 dark:text-red-400'
+                                  ? 'text-verdict-warn'
+                                  : 'text-verdict-fail'
                             }`}
                           >
                             {styles.label}
@@ -476,16 +474,16 @@ export default function OutputPanel() {
                         </div>
                       )}
                       {itemMismatches.length > 0 && (
-                        <div className="mt-1.5 ps-4 space-y-1 rounded-md border border-yellow-500/25 bg-yellow-500/5 px-2 py-1.5">
+                        <div className="mt-1.5 ms-4 space-y-1 border-s-2 border-verdict-warn bg-verdict-warn-soft/70 px-2.5 py-1.5">
                           {itemMismatches.map((m) => (
                             <div key={m.id} className="text-xs">
-                              <p className="font-medium text-yellow-800 dark:text-yellow-300">
+                              <p className="font-medium text-verdict-warn">
                                 {mismatchFieldLabel(item, m, t)}
                               </p>
-                              <p className="text-yellow-800/80 dark:text-yellow-300/80">
+                              <p className="text-foreground/85">
                                 {t('issuePanel.yours', { value: m.userValue })}
                               </p>
-                              <p className="text-yellow-800/80 dark:text-yellow-300/80">
+                              <p className="text-foreground/85">
                                 {t('issuePanel.canonical', { source: m.source, value: m.canonicalValue })}
                               </p>
                               <MismatchResolutionActions
@@ -515,7 +513,7 @@ export default function OutputPanel() {
                       <span
                         className={`rounded px-1.5 py-0.5 text-xs font-medium ${
                           isGrayLitType(item.type)
-                            ? 'bg-violet-100 dark:bg-violet-900/40 text-violet-700 dark:text-violet-300'
+                            ? 'bg-accent-warm-soft text-accent-warm'
                             : 'bg-secondary text-secondary-foreground'
                         }`}
                       >

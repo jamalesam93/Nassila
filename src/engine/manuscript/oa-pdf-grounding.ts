@@ -1,4 +1,4 @@
-import { extractFromPdf } from '../maktab/extract'
+import type { MaktabExtractionResult } from '../../shared/source-artifact'
 import type { EvidenceSnippet } from './types'
 
 export type OaPdfFullTextSource = {
@@ -10,15 +10,27 @@ export type OaPdfFullTextSource = {
   extractionTier: 'pdf_embedded_text' | 'pdf_ocr'
 }
 
-type ExtractFn = typeof extractFromPdf
+type ExtractFn = (
+  buffer: ArrayBuffer,
+  options?: { mode?: 'auto' | 'embedded_only' | 'ocr_preferred' }
+) => Promise<MaktabExtractionResult>
+
+async function defaultNativeExtractPdf(buffer: ArrayBuffer): Promise<MaktabExtractionResult> {
+  const api = (globalThis as { window?: { api?: { maktabExtractPdfBytes?: (b: ArrayBuffer) => Promise<{ legacy: MaktabExtractionResult }> } } }).window?.api
+  if (!api?.maktabExtractPdfBytes) {
+    throw new Error('Native maktab-core PDF extractor is unavailable')
+  }
+  const bundle = await api.maktabExtractPdfBytes(buffer)
+  return bundle.legacy
+}
 
 /**
- * Masdar-lite: turn OA PDF bytes into full-text grounding input via Maktab extractFromPdf.
+ * Masdar-lite: turn OA PDF bytes into full-text grounding input via native maktab-core.
  */
 export async function fullTextFromOaPdfBytes(
   pdfBytes: ArrayBuffer,
   url: string,
-  extract: ExtractFn = extractFromPdf
+  extract: ExtractFn = defaultNativeExtractPdf
 ): Promise<OaPdfFullTextSource | null> {
   if (!pdfBytes?.byteLength) return null
 

@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
+import { LuCopy, LuFlag } from 'react-icons/lu'
 import { useCitationStore, type CitationStatus } from '../stores/citation-store'
 import { useShellStore } from '../stores/shell-store'
 import { requestConfirm } from '../stores/confirm-store'
@@ -10,6 +11,7 @@ import type { OutputListFilter } from '../utils/output-filters'
 import { getCitationStatus } from '../utils/output-filters'
 import { setPredatoryListCache } from '../../engine/predatory/list-store'
 import { duplicateColors } from '../utils/duplicate-colors'
+import { Icon } from './ui/icon'
 import { SeverityIcon } from './ui/severity-icon'
 import { citationRowId, scrollToCitationRow } from '../utils/citation-row-dom'
 
@@ -54,7 +56,7 @@ function formatLayerVerdict(t: (k: string) => string, v: LayerVerdict): string {
 }
 
 function layerDetailText(v: LayerVerdict): string {
-  if (v.status === 'fail' || v.status === 'warn') return v.reasons.join(' · ')
+  if (v.status === 'fail' || v.status === 'warn') return v.reasons.join('; ')
   if (v.status === 'insufficient_evidence') return v.reason
   if (v.status === 'skipped' && v.reason !== 'not_applicable') return v.reason
   return ''
@@ -88,18 +90,18 @@ export default function IssuePanel() {
       ({
         pending: null,
         'has-issues': {
-          bg: 'bg-red-100 dark:bg-red-900/40',
-          text: 'text-red-700 dark:text-red-300',
+          bg: 'bg-verdict-fail-soft',
+          text: 'text-verdict-fail',
           label: t('citationUi.needsFix')
         },
         fixed: {
-          bg: 'bg-green-100 dark:bg-green-900/40',
-          text: 'text-green-700 dark:text-green-300',
+          bg: 'bg-verdict-pass-soft',
+          text: 'text-verdict-pass',
           label: t('citationUi.fixed')
         },
         'partially-fixed': {
-          bg: 'bg-amber-100 dark:bg-amber-900/40',
-          text: 'text-amber-700 dark:text-amber-300',
+          bg: 'bg-verdict-warn-soft',
+          text: 'text-verdict-warn',
           label: t('citationUi.partiallyFixed')
         }
       }) satisfies Record<
@@ -186,21 +188,21 @@ export default function IssuePanel() {
         </div>
         <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
           {fixedCount > 0 && (
-            <span className="rounded-full bg-green-100 dark:bg-green-900/40 px-2 py-0.5 text-xs font-medium text-green-700 dark:text-green-300">
+            <span className="rounded-full bg-verdict-pass-soft px-2 py-0.5 text-xs font-medium text-verdict-pass tabular-nums">
               {t('issuePanel.fixedCount', { count: fixedCount })}
             </span>
           )}
           {partialCount > 0 && (
-            <span className="rounded-full bg-amber-100 dark:bg-amber-900/40 px-2 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-300">
+            <span className="rounded-full bg-verdict-warn-soft px-2 py-0.5 text-xs font-medium text-verdict-warn tabular-nums">
               {t('issuePanel.partialCount', { count: partialCount })}
             </span>
           )}
           {predatoryFlags.length > 0 && (
             <span
-              className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+              className={`rounded-full px-2 py-0.5 text-xs font-medium tabular-nums ${
                 predatoryFlags.some((f) => f.tier === 'predatory')
-                  ? 'bg-red-100 dark:bg-red-900/40 text-red-800 dark:text-red-200'
-                  : 'bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200'
+                  ? 'bg-verdict-fail-soft text-verdict-fail'
+                  : 'bg-verdict-warn-soft text-verdict-warn'
               }`}
             >
               {t('predatoryPanel.flaggedCount', { count: predatoryFlags.length })}
@@ -249,7 +251,7 @@ export default function IssuePanel() {
         ) : (
           <div className="space-y-2 px-3 py-2">
             {predatoryUpdateAvailable && (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-blue-500/30 bg-blue-500/10 px-3 py-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border-s-2 border-verdict-info bg-verdict-info-soft px-3 py-2">
                 <p className="text-[11px] text-foreground/90">{t('predatoryPanel.updateAvailableBanner')}</p>
                 <button
                   type="button"
@@ -335,7 +337,7 @@ export default function IssuePanel() {
                   </div>
                   {status === 'fixed' ? (
                     <div className="px-3 py-1.5">
-                      <p className="text-xs text-green-600 dark:text-green-400">{t('issuePanel.allResolved')}</p>
+                      <p className="text-xs text-verdict-pass">{t('issuePanel.allResolved')}</p>
                     </div>
                   ) : citIssues.length > 0 ? (
                     <div className="space-y-0.5 px-3 py-1.5">
@@ -387,7 +389,7 @@ export default function IssuePanel() {
                 <button
                   key={m.id}
                   type="button"
-                  className="w-full rounded-md border border-yellow-500/30 bg-yellow-500/10 px-3 py-2 text-start transition hover:border-yellow-600/50 hover:bg-yellow-500/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="w-full rounded-sm border-s-2 border-verdict-warn bg-verdict-warn-soft/75 px-3 py-2 text-start transition-colors hover:bg-verdict-warn-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   onClick={() => scrollToCitationRow(m.citationId)}
                   aria-label={t('issuePanel.mismatchJumpAria', { title: citeTitle, field: m.field })}
                 >
@@ -397,18 +399,21 @@ export default function IssuePanel() {
                       <p className="truncate text-xs font-medium text-foreground/90" title={citeTitle}>
                         {citeTitle}
                       </p>
-                      <p className="text-xs text-muted-foreground">
-                        {cite ? firstAuthorLabel(cite) : m.citationId}
-                        {cite?.issued?.['date-parts']?.[0]?.[0] != null &&
-                          ` · ${cite.issued['date-parts'][0][0]}`}
+                      <p className="inline-flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground tabular-nums">
+                        <span>{cite ? firstAuthorLabel(cite) : m.citationId}</span>
+                        {cite?.issued?.['date-parts']?.[0]?.[0] != null ? (
+                          <span className="border-s border-border ps-1.5">
+                            {cite.issued['date-parts'][0][0]}
+                          </span>
+                        ) : null}
                       </p>
-                      <p className="mt-1 text-xs font-medium text-yellow-700 dark:text-yellow-400">
+                      <p className="mt-1 text-xs font-medium text-verdict-warn">
                         {t('issuePanel.mismatchField', { field: m.field })}
                       </p>
-                      <p className="mt-0.5 text-xs text-yellow-700/75 dark:text-yellow-400/75">
+                      <p className="mt-0.5 text-xs text-foreground/80">
                         {t('issuePanel.yours', { value: m.userValue })}
                       </p>
-                      <p className="text-xs text-yellow-700/75 dark:text-yellow-400/75">
+                      <p className="text-xs text-foreground/80">
                         {t('issuePanel.canonical', { source: m.source, value: m.canonicalValue })}
                       </p>
                       <p className="mt-1 text-xs text-muted-foreground underline-offset-2 hover:underline">
@@ -430,37 +435,38 @@ export default function IssuePanel() {
               return (
                 <div
                   key={flag.id}
-                  className={`rounded-md border px-3 py-2 ${
+                  className={`rounded-sm border-s-2 px-3 py-2 ${
                     tierIsPred
-                      ? 'border-red-500/40 bg-red-500/10'
-                      : 'border-amber-500/40 bg-amber-500/10'
+                      ? 'border-verdict-fail bg-verdict-fail-soft/75'
+                      : 'border-verdict-warn bg-verdict-warn-soft/75'
                   }`}
                 >
                   <div className="flex items-start gap-2">
-                    <span
-                      className={`mt-0.5 text-xs font-bold ${
-                        tierIsPred ? 'text-red-600 dark:text-red-400' : 'text-amber-600 dark:text-amber-400'
-                      }`}
-                    >
-                      ⚑
-                    </span>
+                    <Icon
+                      icon={LuFlag}
+                      size={12}
+                      className={`mt-0.5 ${tierIsPred ? 'text-verdict-fail' : 'text-verdict-warn'}`}
+                    />
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <p className="truncate text-xs font-medium text-foreground">{title}</p>
                         <span
                           className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${
                             tierIsPred
-                              ? 'bg-red-200/80 text-red-900 dark:bg-red-900/50 dark:text-red-100'
-                              : 'bg-amber-200/80 text-amber-900 dark:bg-amber-900/50 dark:text-amber-100'
+                              ? 'bg-verdict-fail-soft text-verdict-fail'
+                              : 'bg-verdict-warn-soft text-verdict-warn'
                           }`}
                         >
                           {tierIsPred ? t('predatoryPanel.tierPredatory') : t('predatoryPanel.tierSuspicious')}
                         </span>
                       </div>
-                      <p className="text-xs text-muted-foreground">
-                        {cite ? firstAuthorLabel(cite) : flag.citationId}
-                        {cite?.issued?.['date-parts']?.[0]?.[0] != null &&
-                          ` · ${cite.issued['date-parts'][0][0]}`}
+                      <p className="inline-flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground tabular-nums">
+                        <span>{cite ? firstAuthorLabel(cite) : flag.citationId}</span>
+                        {cite?.issued?.['date-parts']?.[0]?.[0] != null ? (
+                          <span className="border-s border-border ps-1.5">
+                            {cite.issued['date-parts'][0][0]}
+                          </span>
+                        ) : null}
                       </p>
                       <p className="mt-1 text-[11px] text-foreground/85">{predatoryExplanation(flag, t)}</p>
                       {flag.sourceEntry.reason ? (
@@ -526,13 +532,13 @@ export default function IssuePanel() {
                 ).card}`}
               >
                 <div className="flex items-start gap-2">
-                  <span
-                    className={`mt-0.5 text-xs font-bold ${
+                  <Icon
+                    icon={LuCopy}
+                    size={12}
+                    className={`mt-0.5 ${
                       duplicateColors(duplicateGroupByCitation[dup.items[0]?.id ?? '']?.colorIndex ?? 0).text
                     }`}
-                  >
-                    ⊜
-                  </span>
+                  />
                   <div className="min-w-0 flex-1">
                     <p
                       className={`text-xs font-medium ${
@@ -565,10 +571,13 @@ export default function IssuePanel() {
                             <p className="truncate text-xs font-medium text-foreground">
                               {item.title ?? item.id}
                             </p>
-                            <p className="text-xs text-muted-foreground">
-                              {firstAuthorLabel(item)}
-                              {item.issued?.['date-parts']?.[0]?.[0] &&
-                                ` · ${item.issued['date-parts'][0][0]}`}
+                            <p className="inline-flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground tabular-nums">
+                              <span>{firstAuthorLabel(item)}</span>
+                              {item.issued?.['date-parts']?.[0]?.[0] ? (
+                                <span className="border-s border-border ps-1.5">
+                                  {item.issued['date-parts'][0][0]}
+                                </span>
+                              ) : null}
                             </p>
                           </div>
                           <div className="flex shrink-0 flex-col gap-0.5">

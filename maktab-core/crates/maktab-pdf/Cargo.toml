@@ -1,0 +1,23 @@
+[package]
+name = "maktab-pdf"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Hybrid digital PDF inspection, per-page OCR quality gate, and pure-Rust hayro rasterizer"
+
+[features]
+default = ["raster-hayro"]
+raster-hayro = ["dep:hayro"]
+
+[dependencies]
+maktab-ir.workspace = true
+pdf-inspector.workspace = true
+hayro = { workspace = true, optional = true }
+image.workspace = true
+regex.workspace = true
+thiserror.workspace = true
+serde.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

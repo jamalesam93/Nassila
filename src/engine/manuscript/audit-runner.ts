@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto'
+import { sha256Hex } from '../crypto/sha256'
 import { classifyGreyTags } from '../audit/grey'
 import { buildChecklistFromText } from '../audit/checklist'
 import { checkStructure } from '../audit/structure'
@@ -1113,7 +1113,7 @@ function sourceExcerptFields(
 }
 
 function hashSourceText(text: string): string {
-  return `sha256:${createHash('sha256').update(text).digest('hex')}`
+  return `sha256:${sha256Hex(text)}`
 }
 
 function stripXmlOrHtmlToText(input: string): string {

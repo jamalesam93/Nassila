@@ -9,9 +9,9 @@ const SEVERITY_ICON: Record<IssueSeverity, IconType> = {
 }
 
 const SEVERITY_COLOR: Record<IssueSeverity, string> = {
-  error: 'text-red-500',
-  warning: 'text-amber-500',
-  info: 'text-blue-500'
+  error: 'text-verdict-fail',
+  warning: 'text-verdict-warn',
+  info: 'text-verdict-info'
 }
 
 type SeverityIconProps = {

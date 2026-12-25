@@ -1,0 +1,19 @@
+maktab-ocr (Nassila / Maktab)
+Copyright 2026 Nassila Contributors
+
+This crate implements a pure-Rust ONNX OCR pipeline built for Nassila/Maktab around
+Apache-2.0 ONNX weights published by iEasyBooks / Waraqa
+(https://github.com/ieasybooks/waraqa), derived from Ketab OCR
+(https://github.com/iw4p/ketab-ocr), licensed under the Apache License, Version 2.0.
+
+ONNX model weights consumed at runtime (Apache License, Version 2.0):
+- Arabic line recognizer (`models/v1-int8.onnx` / `models/v1.onnx`):
+  Waraqa Arabic OCR (adapted from Ketab OCR v9, Apache-2.0)
+- Text line detector (`book/lines.onnx`):
+  PaddleOCR PP-OCRv5 mobile detector (DBNet), Apache-2.0
+- English / numeric fallback recognizer (`book/english.onnx`):
+  PaddleOCR PP-OCRv5 English mobile recognizer, Apache-2.0
+- Optional layout detector (`book/layout.onnx`):
+  Docling Heron (RT-DETRv2) / Waraqa turath fine-tune, Apache-2.0
+- Optional table structure model (`book/tables.onnx`):
+  PaddleOCR SLANet+ (RapidAI rapid-table ONNX export), Apache-2.0

@@ -601,18 +601,20 @@ export default function LocalModelsSettings() {
 
         <p className="text-xs font-medium text-foreground">{t('manuscriptAudit.apiKeyField')}</p>
 
-        <p className="mt-0.5 text-[11px] text-muted-foreground">
-
-          {hasLlmKey ? t('manuscriptAudit.keyStateSet') : t('manuscriptAudit.keyStateEmpty')}
-
-          {shortKeyAllowed ? ` · ${t('settings.localModels.localKeyHint')}` : null}
-
-          {isCloud && cloudDetected && cloudDetected !== 'unknown'
-
-            ? ` · ${t(`settings.localModels.cloudDetected.${cloudDetected}`)}`
-
-            : null}
-
+        <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[11px] text-muted-foreground">
+          <span>
+            {hasLlmKey ? t('manuscriptAudit.keyStateSet') : t('manuscriptAudit.keyStateEmpty')}
+          </span>
+          {shortKeyAllowed ? (
+            <span className="border-s border-border ps-2">
+              {t('settings.localModels.localKeyHint')}
+            </span>
+          ) : null}
+          {isCloud && cloudDetected && cloudDetected !== 'unknown' ? (
+            <span className="border-s border-border ps-2">
+              {t(`settings.localModels.cloudDetected.${cloudDetected}`)}
+            </span>
+          ) : null}
         </p>
 
         <input

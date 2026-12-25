@@ -1,0 +1,44 @@
+[package]
+name = "nassila-desktop"
+version = "3.0.0"
+description = "Nassila 3.0 Native — offline academic manuscript verifier and bibliography workbench"
+authors = ["Nassila contributors"]
+edition = "2024"
+license = "LicenseRef-MITNC-1.1"
+
+[lib]
+name = "nassila_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-notification = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["full"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json", "gzip", "stream"] }
+futures-util = "0.3"
+url = "2"
+dirs = "6"
+keyring = { version = "3", features = ["windows-native"] }
+sha2 = "0.10"
+hex = "0.4"
+base64 = "0.22"
+walkdir = "2"
+regex = "1"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+
+# Native in-process Maktab Core (vendored MIT/Apache-2.0 Rust crates)
+maktab-ir = { path = "../maktab-core/crates/maktab-ir" }
+maktab-docx = { path = "../maktab-core/crates/maktab-docx" }
+maktab-pdf = { path = "../maktab-core/crates/maktab-pdf" }
+maktab-ocr = { path = "../maktab-core/crates/maktab-ocr" }
+maktab-cite = { path = "../maktab-core/crates/maktab-cite" }
+maktab-embed = { path = "../maktab-core/crates/maktab-embed" }
+
+[dev-dependencies]
+tempfile = "3"

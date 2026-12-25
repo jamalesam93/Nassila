@@ -36,13 +36,26 @@ interface LoopSourcesPanelProps {
 function statusDotClass(status: string): string {
   switch (status) {
     case 'pass':
-      return 'bg-green-500'
+      return 'bg-verdict-pass'
     case 'fail':
-      return 'bg-red-500'
+      return 'bg-verdict-fail'
     case 'warn':
-      return 'bg-amber-500'
+      return 'bg-verdict-warn'
     default:
-      return 'bg-muted-foreground/50'
+      return 'bg-verdict-muted'
+  }
+}
+
+function statusBorderClass(status: string): string {
+  switch (status) {
+    case 'pass':
+      return 'border-verdict-pass'
+    case 'fail':
+      return 'border-verdict-fail'
+    case 'warn':
+      return 'border-verdict-warn'
+    default:
+      return 'border-transparent'
   }
 }
 
@@ -139,7 +152,7 @@ export default function LoopSourcesPanel({
   }
 
   return (
-    <section className="flex min-h-0 flex-1 flex-col overflow-hidden">
+    <section className="flex min-h-0 flex-1 flex-col overflow-hidden bg-surface/40">
       <div className="shrink-0 border-b border-border px-4 py-2">
         <h3 className="text-sm font-semibold">{t('loop.sourcesTitle')}</h3>
         <p className="text-xs text-muted-foreground">{t('loop.sourcesHint')}</p>
@@ -233,10 +246,10 @@ export default function LoopSourcesPanel({
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
           <div className="max-h-[40%] min-h-0 shrink-0 overflow-auto border-b border-border lg:max-h-[45%]">
             <table className="w-full text-sm">
-              <thead className="sticky top-0 z-10 border-b border-border bg-background text-start text-xs text-muted-foreground shadow-[0_1px_0_0_hsl(var(--border))] rtl:text-end">
+              <thead className="sticky top-0 z-10 border-b border-border bg-surface text-start text-xs text-muted-foreground shadow-[0_1px_0_0_hsl(var(--border))] rtl:text-end">
                 <tr className="rtl:[&>th:last-child]:text-start">
-                  <th className="bg-background px-3 py-2 font-medium">{t('loop.colReference')}</th>
-                  <th className="bg-background px-2 py-2 font-medium">{t('loop.colPassage')}</th>
+                  <th className="bg-surface px-3 py-2 font-medium">{t('loop.colReference')}</th>
+                  <th className="bg-surface px-2 py-2 font-medium">{t('loop.colPassage')}</th>
                 </tr>
               </thead>
               <tbody
@@ -285,22 +298,24 @@ export default function LoopSourcesPanel({
                       tabIndex={active || (!selectedBibKey && index === 0) ? 0 : -1}
                       role="row"
                       aria-selected={active}
-                      className={`cursor-pointer border-t border-border outline-none focus-visible:ring-2 focus-visible:ring-ring ${active ? 'bg-accent/50' : 'hover:bg-muted/40'}`}
+                      className={`cursor-pointer border-s-2 border-t border-t-border outline-none focus-visible:ring-2 focus-visible:ring-ring ${statusBorderClass(f.layers.passage.status)} ${active ? 'bg-accent-warm-soft/70' : 'hover:bg-accent/50'}`}
                       onClick={() => setSelectedBibKey(f.bibKey)}
                       onFocus={() => setSelectedBibKey(f.bibKey)}
                     >
                       <td className="px-3 py-2 align-top">
-                        <span className="line-clamp-2 font-medium">{label}</span>
-                        <span className="mt-0.5 block text-[10px] text-muted-foreground">
-                          {claimSummary}
-                          {coverageNote ? ` · ${coverageNote}` : null}
+                        <span className="line-clamp-2 font-medium text-foreground">{label}</span>
+                        <span className="mt-0.5 inline-flex flex-wrap items-center gap-1.5 text-[10px] text-muted-foreground tabular-nums">
+                          <span>{claimSummary}</span>
+                          {coverageNote ? (
+                            <span className="border-s border-border ps-1.5">{coverageNote}</span>
+                          ) : null}
                         </span>
                       </td>
                       <td className="px-2 py-2 align-top">
                         <span
                           className={`inline-block h-2 w-2 rounded-full ${statusDotClass(f.layers.passage.status)}`}
                           aria-label={`${f.layers.passage.status}; ${claimSummary}`}
-                          title={`${f.layers.passage.status} · ${claimSummary}`}
+                          title={`${f.layers.passage.status} — ${claimSummary}`}
                         />
                       </td>
                     </tr>
@@ -318,7 +333,7 @@ export default function LoopSourcesPanel({
                     phase: t(`manuscriptAudit.phase.${step}`),
                     progress:
                       auditProgress && auditProgress.total > 0
-                        ? ` · ${t('manuscriptAudit.progress', {
+                        ? ` — ${t('manuscriptAudit.progress', {
                             processed: auditProgress.processed,
                             total: auditProgress.total
                           })}`
