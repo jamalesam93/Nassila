@@ -1,4 +1,5 @@
 import { sha256Hex } from '../crypto/sha256'
+import { stripHtml } from '../shared/text'
 import { classifyGreyTags } from '../audit/grey'
 import { buildChecklistFromText } from '../audit/checklist'
 import { checkStructure } from '../audit/structure'
@@ -11,6 +12,12 @@ import type {
 } from '../../shared/manuscript-audit-contract'
 import type { LoadedSourceArtifact, SourceArtifact } from '../../shared/source-artifact'
 import { bibEntriesFromCitationLibrary } from './bibliography-bridge'
+import {
+  bibEntriesFromDocumentIr,
+  hasUnmatchedCitations,
+  mappingsFromDocumentIr,
+  type DocumentIr
+} from './ir-adapter'
 import {
   buildGroundingLlmMessages,
   downgradeInvalidSupportedClaims,
@@ -28,11 +35,8 @@ import {
   withQuoteValidationState,
   worstDeterministicBucket
 } from './grounding-llm'
-import { parseInTextCitations } from './intext'
 import { referenceIntegrityRiskFromRegistry } from './integrity-risk'
 import {
-  buildBibEntriesFromReferencesText,
-  mapInTextToBibliography,
   selectMappedBibliographyEntries,
   summarizeCitationMappings,
   applyDedupeAliases,
@@ -54,7 +58,6 @@ import {
   type InjectionFinding
 } from './prompt-injection-scan'
 import { buildPassageWindow } from './passage-window'
-import { segmentManuscriptText } from './segments'
 import {
   extractDeterministicEvidenceFromMarkdown,
   linkEvidenceToCiteSites,
@@ -111,6 +114,16 @@ export interface ManuscriptAuditServices {
     signal: AbortSignal
   ): Promise<string>
   loadSourceArtifact(artifact: SourceArtifact, signal: AbortSignal): Promise<LoadedSourceArtifact>
+  analyzeText?(text: string): Promise<{ ir: DocumentIr; bodyText?: string; citationUtf16Spans?: [number, number][] }>
+  resolveCrossScript?(embedUrl: string, ir: DocumentIr): Promise<DocumentIr>
+  retrieveExcerpts?(params: {
+    embedUrl: string
+    sourceHash: string
+    sourceText: string
+    pageBoundaries?: SourceArtifact['pageBoundaries']
+    query: string
+    maxExcerptChars?: number
+  }): Promise<{ excerpt: string; pageHint?: string; rankedHits: Record<string, unknown>[] }>
 }
 
 export interface RunManuscriptAuditOptions {
@@ -167,7 +180,7 @@ export async function runManuscriptAudit(
   throwIfAborted(options.signal)
   const now = options.now ?? (() => new Date())
   const auditTimestamp = now().toISOString()
-  const prepared = await prepareAudit(request, services.appVersion)
+  const prepared = await prepareAudit(request, services)
   const progress = options.onProgress ?? (() => {})
   const recorder = options.recorder
   const limits = { ...DEFAULT_AUDIT_CONCURRENCY, ...options.concurrency }
@@ -271,29 +284,59 @@ export async function runManuscriptAudit(
   }
 }
 
-async function prepareAudit(request: ManuscriptAuditStartRequest, appVersion: string): Promise<PreparedAudit> {
-  const segmented = segmentManuscriptText(request.rawText)
-  const useBibliography = request.referenceSource === 'bibliography'
+async function prepareAudit(request: ManuscriptAuditStartRequest, services: ManuscriptAuditServices): Promise<PreparedAudit> {
+  const appVersion = services.appVersion
+  let ir = request.documentIr
+  let bodyText = request.irBodyText ?? request.rawText
+  let citationSpans = request.irCitationSpans ?? []
 
-  if (!useBibliography && !segmented.referencesText) {
+  if (!ir && services.analyzeText) {
+    const bundle = await services.analyzeText(request.rawText)
+    ir = bundle.ir
+    if (bundle.bodyText !== undefined) bodyText = bundle.bodyText
+    if (bundle.citationUtf16Spans) citationSpans = bundle.citationUtf16Spans
+  }
+  if (!ir) {
+    throw new ManuscriptAuditInputError('no_references')
+  }
+
+  const useBibliography = request.referenceSource === 'bibliography'
+  const hasIrRefs = ir.reference_sections.some((s) => s.entries.length > 0)
+
+  if (!useBibliography && !hasIrRefs) {
     throw new ManuscriptAuditInputError('no_references')
   }
   if (useBibliography && request.libraryCitations.length === 0) {
     throw new ManuscriptAuditInputError('bibliography_empty')
   }
-
-  const inText = parseInTextCitations(segmented.bodyText)
-  if (useBibliography && inText.citations.length === 0) {
+  if (useBibliography && ir.citations.length === 0) {
     throw new ManuscriptAuditInputError('no_in_text_cites')
   }
 
-  const bibliography = useBibliography
-    ? { entries: bibEntriesFromCitationLibrary(request.libraryCitations) }
-    : await buildBibEntriesFromReferencesText(segmented.referencesText!)
-  const mappings = mapInTextToBibliography(inText.citations, bibliography.entries)
+  if (
+    !useBibliography &&
+    request.embed?.enabled &&
+    request.embed.baseUrl.trim() &&
+    services.resolveCrossScript &&
+    hasUnmatchedCitations(ir)
+  ) {
+    try {
+      ir = await services.resolveCrossScript(request.embed.baseUrl.trim(), ir)
+    } catch {
+      // Graceful fallback when optional local EmbeddingGemma-2 server is unreachable.
+    }
+  }
+
+  const bibliographyEntries = useBibliography
+    ? bibEntriesFromCitationLibrary(request.libraryCitations)
+    : await bibEntriesFromDocumentIr(ir)
+  const mappings = useBibliography
+    ? mappingsFromDocumentIr(ir, citationSpans, bibliographyEntries)
+    : mappingsFromDocumentIr(ir, citationSpans)
+
   // #19: collapse duplicate bibliography entries; numeric cite sites stay intact
   // because mapping ran on the original keys and aliases rewrite them afterwards.
-  const dedupe = dedupeBibEntries(bibliography.entries)
+  const dedupe = dedupeBibEntries(bibliographyEntries)
   applyDedupeAliases(mappings, dedupe.aliases)
   // Phase 0-C: only mapped bibliography entries can enter L3.
   const mappedEntries = selectMappedBibliographyEntries(dedupe.entries, mappings)
@@ -313,7 +356,7 @@ async function prepareAudit(request: ManuscriptAuditStartRequest, appVersion: st
 
   const shell: Omit<AuditReport, 'findings' | 'generatedAt'> = {
     manuscript: {
-      wordCount: segmented.fullText.split(/\s+/).filter(Boolean).length,
+      wordCount: request.rawText.split(/\s+/).filter(Boolean).length,
       sourceFormat: request.manuscriptSourceFormat
     },
     template: {
@@ -338,8 +381,8 @@ async function prepareAudit(request: ManuscriptAuditStartRequest, appVersion: st
   }
 
   return {
-    bodyText: segmented.bodyText,
-    fullText: segmented.fullText,
+    bodyText,
+    fullText: request.rawText,
     entries,
     mappings,
     citationMapping,
@@ -693,12 +736,37 @@ async function evaluateCiteSite(
     resolved.kind === 'full_text' ? resolved.snippetSource : 'abstract'
   const url = resolved.url
   const label = resolved.kind === 'full_text' ? resolved.coverage.replace(/_/g, ' ') : 'abstract'
-  const chunkSelection = selectSourceChunksForGroundingWithBoundaries(
-    passage,
-    sourceText,
-    GROUNDING_EXCERPT_MAX_CHARS,
-    resolved.kind === 'full_text' ? resolved.pageBoundaries : undefined
-  )
+  const effectiveSourceHash = sourceHash ?? hashSourceText(sourceText)
+  let chunkSelection: { excerpt: string; pageHint?: string } | null = null
+  if (
+    request.embed?.enabled &&
+    request.embed.baseUrl.trim() &&
+    services.retrieveExcerpts
+  ) {
+    try {
+      const semantic = await services.retrieveExcerpts({
+        embedUrl: request.embed.baseUrl.trim(),
+        sourceHash: effectiveSourceHash,
+        sourceText,
+        pageBoundaries: resolved.kind === 'full_text' ? resolved.pageBoundaries : undefined,
+        query: passage,
+        maxExcerptChars: GROUNDING_EXCERPT_MAX_CHARS
+      })
+      if (semantic.excerpt.trim()) {
+        chunkSelection = { excerpt: semantic.excerpt, pageHint: semantic.pageHint }
+      }
+    } catch {
+      // Fall back seamlessly to deterministic lexical chunking.
+    }
+  }
+  if (!chunkSelection) {
+    chunkSelection = selectSourceChunksForGroundingWithBoundaries(
+      passage,
+      sourceText,
+      GROUNDING_EXCERPT_MAX_CHARS,
+      resolved.kind === 'full_text' ? resolved.pageBoundaries : undefined
+    )
+  }
   const injectionFindings = resolved.injectionFindings ?? []
   const sanitizedExcerpt = sanitizeSourceText(chunkSelection.excerpt)
   const excerptFields = {
@@ -709,7 +777,7 @@ async function evaluateCiteSite(
       url,
       resolved.retrievedAt,
       resolved.extractionTier,
-      sourceHash ?? hashSourceText(sourceText)
+      effectiveSourceHash
     ),
     sourcePageHint: chunkSelection.pageHint
   }
@@ -993,69 +1061,52 @@ function defaultAction(): UserAction {
   return { kind: 'none' }
 }
 
-function unparsedFinding(entry: BibEntry, spans: InTextSpan[], userAction: UserAction): CitationFinding {
-  const registry = {
-    status: 'insufficient_evidence' as const,
-    reason: 'Reference entry could not be parsed into structured metadata'
-  }
+function earlyFinding(
+  entry: BibEntry,
+  spans: InTextSpan[],
+  userAction: UserAction,
+  layers: CitationFinding['layers'],
+  risk: CitationFinding['referenceIntegrityRisk'],
+  withItem = false
+): CitationFinding {
   return {
     bibKey: entry.key,
     inTextSpans: spans,
-    referenceIntegrityRisk: referenceIntegrityRiskFromRegistry(registry),
-    layers: {
-      registry,
-      metadata: { status: 'skipped', reason: 'not_applicable' },
-      passage: { status: 'skipped', reason: 'not_applicable' }
-    },
+    ...(withItem && entry.item ? { resolvedItem: entry.item } : {}),
+    referenceIntegrityRisk: risk,
+    layers,
     l3Coverage: 'unavailable',
     evidence: [{ source: 'abstract', text: entry.raw }],
-    greyTags: [],
+    greyTags: withItem && entry.item ? classifyGreyTags(entry.item) : [],
     userAction
   }
+}
+
+function unparsedFinding(entry: BibEntry, spans: InTextSpan[], userAction: UserAction): CitationFinding {
+  const registry = { status: 'insufficient_evidence' as const, reason: 'Reference entry could not be parsed into structured metadata' }
+  return earlyFinding(entry, spans, userAction, {
+    registry,
+    metadata: { status: 'skipped', reason: 'not_applicable' },
+    passage: { status: 'skipped', reason: 'not_applicable' }
+  }, referenceIntegrityRiskFromRegistry(registry))
 }
 
 function offlineFinding(entry: BibEntry, spans: InTextSpan[], userAction: UserAction): CitationFinding {
-  const item = entry.item!
-  return {
-    bibKey: entry.key,
-    inTextSpans: spans,
-    resolvedItem: item,
-    referenceIntegrityRisk: referenceIntegrityRiskFromRegistry({ status: 'skipped', reason: 'offline' }),
-    layers: {
-      registry: { status: 'skipped', reason: 'offline' },
-      metadata: { status: 'skipped', reason: 'offline' },
-      passage: { status: 'skipped', reason: 'offline' }
-    },
-    l3Coverage: 'unavailable',
-    evidence: [{ source: 'abstract', text: entry.raw }],
-    greyTags: classifyGreyTags(item),
-    userAction
-  }
+  return earlyFinding(entry, spans, userAction, {
+    registry: { status: 'skipped', reason: 'offline' },
+    metadata: { status: 'skipped', reason: 'offline' },
+    passage: { status: 'skipped', reason: 'offline' }
+  }, referenceIntegrityRiskFromRegistry({ status: 'skipped', reason: 'offline' }), true)
 }
 
-function recoverableFailureFinding(
-  entry: BibEntry,
-  mappings: CitationMapping[],
-  request: ManuscriptAuditStartRequest,
-  error: unknown
-): CitationFinding {
+function recoverableFailureFinding(entry: BibEntry, mappings: CitationMapping[], request: ManuscriptAuditStartRequest, error: unknown): CitationFinding {
   const message = error instanceof Error ? error.message : String(error)
   const reason = `Audit stage failed; partial report preserved: ${message}`.slice(0, 500)
-  return {
-    bibKey: entry.key,
-    inTextSpans: spansForEntry(entry.key, mappings),
-    resolvedItem: entry.item,
-    referenceIntegrityRisk: 'manual_review',
-    layers: {
-      registry: { status: 'insufficient_evidence', reason },
-      metadata: { status: 'skipped', reason: 'not_applicable' },
-      passage: { status: 'insufficient_evidence', reason }
-    },
-    l3Coverage: 'unavailable',
-    evidence: [{ source: 'abstract', text: entry.raw }],
-    greyTags: entry.item ? classifyGreyTags(entry.item) : [],
-    userAction: request.userActionsByBibKey[entry.key] ?? defaultAction()
-  }
+  return earlyFinding(entry, spansForEntry(entry.key, mappings), request.userActionsByBibKey[entry.key] ?? defaultAction(), {
+    registry: { status: 'insufficient_evidence', reason },
+    metadata: { status: 'skipped', reason: 'not_applicable' },
+    passage: { status: 'insufficient_evidence', reason }
+  }, 'manual_review', true)
 }
 
 function buildChecklist(request: ManuscriptAuditStartRequest, fullText: string): AuditReport['checklist'] {
@@ -1117,12 +1168,11 @@ function hashSourceText(text: string): string {
 }
 
 function stripXmlOrHtmlToText(input: string): string {
-  return input
-    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
-    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
+  return stripHtml(
+    input
+      .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+      .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+  )
 }
 
 function storeLlmSlice(raw: string): string {

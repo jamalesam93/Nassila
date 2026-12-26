@@ -1123,4 +1123,135 @@ mod tests {
         assert!(law3.authors[0].literal.is_none());
         assert_eq!(law3.year.as_deref(), Some("2017"));
     }
+
+    #[test]
+    fn handles_north_african_ref_headers_prisma_textboxes_detached_markers_and_affiliations() {
+        use maktab_ir::{HeadingMeta, HeadingSource, Provenance};
+
+        let mut doc = DocumentIr::new(SourceFormat::Docx, "302-regressions".to_owned());
+        doc.blocks = vec![
+            BlockIr {
+                id: 0,
+                page: Some(1),
+                kind: BlockKind::Heading(HeadingMeta {
+                    level: 2,
+                    source: HeadingSource::Styled,
+                    style_id: None,
+                }),
+                role: SemanticRole::Unknown,
+                text: "Gamal Esam Ahmed Alsakkaf<sup>1</sup>".to_owned(),
+                spans: Vec::new(),
+                bbox: None,
+                provenance: Provenance::PdfDigital,
+                confidence: None,
+                rtl: false,
+            },
+            BlockIr {
+                id: 1,
+                page: Some(1),
+                kind: BlockKind::Paragraph,
+                role: SemanticRole::Unknown,
+                text: "<sup>1</sup>Department of Clinical Pharmacy, Faculty of Pharmacy, Near East University".to_owned(),
+                spans: Vec::new(),
+                bbox: None,
+                provenance: Provenance::PdfDigital,
+                confidence: None,
+                rtl: false,
+            },
+            BlockIr {
+                id: 2,
+                page: Some(1),
+                kind: BlockKind::Paragraph,
+                role: SemanticRole::Unknown,
+                text: "Clinical outcomes improved significantly [14].".to_owned(),
+                spans: Vec::new(),
+                bbox: None,
+                provenance: Provenance::PdfDigital,
+                confidence: None,
+                rtl: false,
+            },
+            BlockIr {
+                id: 3,
+                page: Some(2),
+                kind: BlockKind::Heading(HeadingMeta {
+                    level: 1,
+                    source: HeadingSource::Styled,
+                    style_id: None,
+                }),
+                role: SemanticRole::Unknown,
+                text: "لائحة المصادر والمراجع".to_owned(),
+                spans: Vec::new(),
+                bbox: None,
+                provenance: Provenance::PdfDigital,
+                confidence: None,
+                rtl: true,
+            },
+            BlockIr {
+                id: 4,
+                page: Some(2),
+                kind: BlockKind::Heading(HeadingMeta {
+                    level: 2,
+                    source: HeadingSource::Styled,
+                    style_id: None,
+                }),
+                role: SemanticRole::Unknown,
+                text: "1- المراجع باللغة العربية:".to_owned(),
+                spans: Vec::new(),
+                bbox: None,
+                provenance: Provenance::PdfDigital,
+                confidence: None,
+                rtl: true,
+            },
+            BlockIr {
+                id: 5,
+                page: Some(2),
+                kind: BlockKind::Paragraph,
+                role: SemanticRole::Unknown,
+                text: "[14]".to_owned(),
+                spans: Vec::new(),
+                bbox: None,
+                provenance: Provenance::PdfDigital,
+                confidence: None,
+                rtl: false,
+            },
+            BlockIr {
+                id: 6,
+                page: Some(2),
+                kind: BlockKind::Paragraph,
+                role: SemanticRole::Unknown,
+                text: "Smith J. Clinical trials in Yemen. Lancet. 2024;400(1):10-20.".to_owned(),
+                spans: Vec::new(),
+                bbox: None,
+                provenance: Provenance::PdfDigital,
+                confidence: None,
+                rtl: false,
+            },
+            BlockIr {
+                id: 7,
+                page: Some(3),
+                kind: BlockKind::TextBox,
+                role: SemanticRole::Unknown,
+                text: "Records identified from databases (n = 312)".to_owned(),
+                spans: Vec::new(),
+                bbox: None,
+                provenance: Provenance::PdfDigital,
+                confidence: None,
+                rtl: false,
+            },
+        ];
+
+        analyze_document(&mut doc);
+
+        // Front-matter author/affiliation <sup>1</sup> must NOT be treated as a citation.
+        assert_eq!(doc.citations.len(), 1);
+        assert_eq!(doc.citations[0].raw, "[14]");
+
+        // `لائحة المصادر والمراجع` recognized, `1- المراجع باللغة العربية:` treated as subheading,
+        // detached `[14]` merged with block 6 into `ref-14`, and PRISMA TextBox skipped.
+        assert_eq!(doc.reference_sections.len(), 1);
+        assert_eq!(doc.reference_sections[0].entries.len(), 1);
+        assert_eq!(doc.reference_sections[0].entries[0].key, "ref-14");
+        assert!(doc.reference_sections[0].entries[0].raw.contains("Smith J."));
+        assert_eq!(doc.citation_mappings[0].matched_keys, vec!["ref-14".to_owned()]);
+    }
 }

@@ -4,7 +4,7 @@
 use std::sync::OnceLock;
 
 use maktab_ir::{
-    BlockIr, CitationKind, DocumentIr, InTextCitationIr, InlineSpanKind, SemanticRole,
+    BlockIr, BlockKind, CitationKind, DocumentIr, InTextCitationIr, InlineSpanKind, SemanticRole,
 };
 use regex::Regex;
 
@@ -195,10 +195,58 @@ fn is_occupied(occupied: &[(usize, usize)], range: (usize, usize)) -> bool {
     occupied.iter().any(|&r| ranges_overlap(r, range))
 }
 
+fn affiliation_cue_re() -> &'static Regex {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    RE.get_or_init(|| {
+        Regex::new(
+            r"(?iu)(?:\b(?:department|faculty|university|college|hospital|institute|school|center|centre|orcid|correspond(?:ing)?|email)\b|@|جامعه|كليه|قسم|معهد|مستشفي)",
+        )
+        .expect("valid regex")
+    })
+}
+
+fn is_front_matter_affiliation_sup(
+    block: &BlockIr,
+    block_idx: usize,
+    sup_start: usize,
+    sup_end: usize,
+) -> bool {
+    if matches!(block.kind, BlockKind::Heading(_)) {
+        return true;
+    }
+    let trimmed = block.text.trim();
+    let leading_ws = block.text.len() - block.text.trim_start().len();
+    if sup_start <= leading_ws {
+        return true;
+    }
+    if block_idx < 10 && trimmed.chars().count() < 160 {
+        let norm = normalize_arabic(trimmed);
+        if affiliation_cue_re().is_match(&norm) {
+            return true;
+        }
+        let ends_sentence = trimmed.ends_with(['.', '؟', '!', '؛']);
+        let after = block.text.get(sup_end..).unwrap_or("").trim_start();
+        let followed_by_sentence_punct = after.starts_with(['.', '؟', '!', '؛']);
+        let before = &block.text[..sup_start.min(block.text.len())];
+        if !ends_sentence
+            && !followed_by_sentence_punct
+            && !before.contains('.')
+            && before.split_whitespace().count() <= 8
+        {
+            return true;
+        }
+    }
+    false
+}
+
 /// Extracts all candidate in-text citations from a single [`BlockIr`], without yet applying
 /// document-level dominant-style suppression of bare `(N)` numeric parens.
 #[must_use]
 pub fn extract_block_citations(block: &BlockIr) -> Vec<InTextCitationIr> {
+    extract_block_citations_at(block, usize::MAX)
+}
+
+fn extract_block_citations_at(block: &BlockIr, block_idx: usize) -> Vec<InTextCitationIr> {
     let text = &block.text;
     if text.trim().is_empty() {
         return Vec::new();
@@ -255,6 +303,7 @@ pub fn extract_block_citations(block: &BlockIr) -> Vec<InTextCitationIr> {
             InlineSpanKind::Superscript => {
                 if start < end
                     && !is_occupied(&occupied, (start, end))
+                    && !is_front_matter_affiliation_sup(block, block_idx, start, end)
                     && let Some(slice) = text.get(start..end)
                 {
                     let inner = slice
@@ -345,7 +394,9 @@ pub fn extract_block_citations(block: &BlockIr) -> Vec<InTextCitationIr> {
     for caps in superscript_tag_re().captures_iter(&folded) {
         let m = caps.get(0).expect("match 0");
         let orig = (map[m.start()], map[m.end()]);
-        if is_occupied(&occupied, orig) {
+        if is_occupied(&occupied, orig)
+            || is_front_matter_affiliation_sup(block, block_idx, orig.0, orig.1)
+        {
             continue;
         }
         let nums = parse_numeric_list_safe(&caps[1]);
@@ -626,11 +677,11 @@ pub fn extract_citations(doc: &mut DocumentIr) {
     doc.citations.clear();
 
     let mut raw_cites = Vec::new();
-    for block in &doc.blocks {
+    for (block_idx, block) in doc.blocks.iter().enumerate() {
         if block.role != SemanticRole::Body {
             continue;
         }
-        raw_cites.extend(extract_block_citations(block));
+        raw_cites.extend(extract_block_citations_at(block, block_idx));
     }
 
     let strong_non_paren_numeric = raw_cites

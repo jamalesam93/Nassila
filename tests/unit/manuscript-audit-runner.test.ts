@@ -9,16 +9,29 @@ import type {
   ManuscriptAuditProgressEvent,
   ManuscriptAuditStartRequest
 } from '../../src/shared/manuscript-audit-contract'
+import { buildSimpleIr } from '../fixtures/ir-fixture'
 
 function request(runId: string): ManuscriptAuditStartRequest {
+  const body = 'Introduction\n\nAlpha evidence is discussed (Smith, 2020). Beta evidence follows (Jones, 2021).'
+  const smithStart = body.indexOf('(Smith, 2020)')
+  const jonesStart = body.indexOf('(Jones, 2021)')
   return {
     runId,
-    rawText: [
-      'Introduction',
-      'Alpha evidence is discussed (Smith, 2020). Beta evidence follows (Jones, 2021).'
-    ].join('\n\n'),
+    rawText: body,
     manuscriptSourceFormat: 'docx',
     referenceSource: 'bibliography',
+    documentIr: buildSimpleIr({
+      bodyParagraphs: [body],
+      citations: [
+        { kind: 'author_year', raw: '(Smith, 2020)', block_id: 0, start: smithStart, end: smithStart + 13, authors: ['Smith'], year: 2020 },
+        { kind: 'author_year', raw: '(Jones, 2021)', block_id: 0, start: jonesStart, end: jonesStart + 13, authors: ['Jones'], year: 2021 }
+      ]
+    }),
+    irBodyText: body,
+    irCitationSpans: [
+      [smithStart, smithStart + 13],
+      [jonesStart, jonesStart + 13]
+    ],
     libraryCitations: [
       {
         id: 'alpha',
@@ -162,12 +175,30 @@ describe('manuscript audit runner', () => {
 
   it('re-audits every cite site for one bibliography key only', async () => {
     const filtered = request('filtered-0001')
-    filtered.rawText = [
+    const body = [
       'Introduction',
       'Alpha evidence is discussed (Smith, 2020).',
       'Later, Alpha evidence is repeated (Smith, 2020). Beta evidence follows (Jones, 2021).'
     ].join('\n\n')
-    filtered.bibKeyFilter = '1'
+    const s1 = body.indexOf('(Smith, 2020)')
+    const s2 = body.indexOf('(Smith, 2020)', s1 + 1)
+    const j1 = body.indexOf('(Jones, 2021)')
+    filtered.rawText = body
+    filtered.irBodyText = body
+    filtered.irCitationSpans = [
+      [s1, s1 + 13],
+      [s2, s2 + 13],
+      [j1, j1 + 13]
+    ]
+    filtered.documentIr = buildSimpleIr({
+      bodyParagraphs: [body],
+      citations: [
+        { kind: 'author_year', raw: '(Smith, 2020)', block_id: 0, start: s1, end: s1 + 13, authors: ['Smith'], year: 2020 },
+        { kind: 'author_year', raw: '(Smith, 2020)', block_id: 0, start: s2, end: s2 + 13, authors: ['Smith'], year: 2020 },
+        { kind: 'author_year', raw: '(Jones, 2021)', block_id: 0, start: j1, end: j1 + 13, authors: ['Jones'], year: 2021 }
+      ]
+    })
+    filtered.bibKeyFilter = ['1']
     const auditServices = services()
 
     const report = await runManuscriptAudit(filtered, auditServices, {
@@ -185,7 +216,7 @@ describe('manuscript audit runner', () => {
   it('grounds a filtered reference offline from its attached PDF cache', async () => {
     const filtered = request('offline-source-1')
     filtered.networkStatus = 'offline'
-    filtered.bibKeyFilter = '1'
+    filtered.bibKeyFilter = ['1']
     filtered.sourceArtifactsByBibKey = {
       '1': {
         path: 'C:\\papers\\alpha.pdf',

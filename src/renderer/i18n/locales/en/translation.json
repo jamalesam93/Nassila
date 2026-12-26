@@ -16,9 +16,6 @@
     "drawerClose": "Close",
     "drawerAria": "Bibliography settings drawer",
     "exportAudit": "Export audit report",
-    "firstRunBanner": "Tip: import and clean your bibliography first, then audit the manuscript.",
-    "firstRunDismiss": "Got it",
-    "firstRunOpenBib": "Open Bibliography",
     "railAria": "Workspace navigation",
     "focusEnter": "Focus mode",
     "focusExit": "Exit focus",
@@ -77,56 +74,27 @@
     "saveFailed": "Could not save project"
   },
   "toolbar": {
-    "brandSubtitle": "Verify your references. Ground your claims.",
-    "brandSubtitleManuscriptAudit": "Manuscript audit workspace",
-    "manuscriptWords_one": "{{count}} word",
-    "manuscriptWords_other": "{{count}} words",
-    "manuscriptAuditStep": "Run: {{step}}",
-    "citations_one": "{{count}} citation",
-    "citations_other": "{{count}} citations",
-    "issues_one": "{{count}} issue",
-    "issues_other": "{{count}} issues",
-    "duplicateGroups_one": "{{count}} duplicate group",
-    "duplicateGroups_other": "{{count}} duplicate groups",
     "style": "Style: {{id}}",
-    "online": "Online",
-    "offline": "Offline",
     "import": "Import",
-    "importManuscript": "Import manuscript",
-    "importManuscriptHint": "Load a DOCX, PDF, or text/Markdown manuscript (Ctrl+I).",
     "importHint": "Load .bib, .ris, or CSL-JSON (Ctrl+I). DOCX/PDF extract reference lists when you import those files.",
     "export": "Export",
     "exportRis": "Export RIS (.ris)",
     "exportBibtex": "Export BibTeX (.bib)",
     "exportCslJson": "Export CSL-JSON (.json)",
     "exportOther": "Export plain text (.txt)",
-    "exportHint": "Save formatted bibliography from the selected CSL style, or citation list in another mode. Shortcut: Ctrl+E.",
     "autocorrect": "Autocorrect",
     "autocorrectBusy": "Correcting…",
-    "autocorrectHint": "Fix common citation issues and fill missing metadata from DOI/PubMed where possible.",
     "findDois": "Find DOIs",
     "findingDoisBusy": "Finding…",
-    "findDoisHint": "Try Crossref, PubMed, and OpenAlex to attach DOIs where none is present.",
     "verifyRegistry": "Verify references",
     "verifyingBusy": "Verifying…",
     "verifyRegistryHint": "Run unified registry check (L1 resolution + L2 metadata) on up to {{maxItems}} prioritized rows per run; may apply Crossref/PubMed field fixes. Shortcut: Ctrl+Shift+V.",
     "duplicates": "Duplicates",
-    "duplicatesHint": "Scan the library for likely duplicate entries by title, DOI, and authors.",
     "undo": "Undo",
-    "undoHint": "Undo last change to the library. Ctrl+Z.",
     "redo": "Redo",
-    "redoHint": "Redo undone change. Ctrl+Shift+Z",
     "clearAll": "Clear all",
-    "clearAllHint": "Remove every citation after confirmation. Edit menu includes the same command.",
     "clearConfirm": "Remove all citations from the library? Undo is available afterward.",
     "more": "More"
-  },
-  "workflow": {
-    "aria": "Suggested workflow steps",
-    "import": "Import",
-    "parse": "Parse & validate",
-    "verify": "Verify",
-    "export": "Export"
   },
   "sidebar": {
     "tabsAria": "Sidebar panels",
@@ -190,12 +158,9 @@
         "openai": "Detected OpenAI"
       },
       "nassilaTierTitle": "Nassila Sanad models",
-      "tierLabel": "Model tier",
       "tier": {
         "7b": "Sanad (7B FT-7L)"
       },
-      "showAdvanced": "Advanced endpoint…",
-      "hideAdvanced": "Hide advanced",
       "endpointLabel": "Base URL",
       "endpointPlaceholder": "https://api.example.com or http://localhost:8080",
       "modelLabel": "Model",
@@ -222,6 +187,15 @@
       "clearCache": "Clear extraction cache",
       "clearing": "Clearing…",
       "cacheCleared": "Extraction cache cleared."
+    },
+    "embed": {
+      "title": "Semantic retrieval & cross-script (optional)",
+      "subtitle": "Connect a local EmbeddingGemma-2 server for Arabic/English heading detection, cross-script citation matching, and hybrid excerpt retrieval.",
+      "enable": "Enable local semantic embeddings",
+      "endpointLabel": "Local embeddings server URL (loopback only)",
+      "testConnection": "Test embeddings server",
+      "connected": "Embeddings server connected (256d ready)",
+      "fallbackNote": "If unreachable, Nassila falls back automatically to deterministic lexical matching."
     }
   },
   "sanadSetup": {
@@ -256,14 +230,6 @@
     "offline": "This action needs a network connection",
     "copied": "Copied"
   },
-  "tabs": {
-    "referencesHint": "Parse, validate, autocorrect, and format your reference library with CSL styles.",
-    "manuscriptAuditHint": "Paste or import a full manuscript to map in-text cites to bibliography and run registry/metadata/passage checks per reference."
-  },
-  "modes": {
-    "references": "References",
-    "manuscriptAudit": "Manuscript audit"
-  },
   "about": {
     "title": "About {{name}}",
     "subtitle": "Verify your references. Ground your claims.",
@@ -284,29 +250,7 @@
     "oss": "Powered by citeproc-js, Citation.js, and community CSL styles.",
     "credit": "Made by Gamalix"
   },
-  "integrity": {
-    "highBadge": "Unverified — no registry match",
-    "highTitle": "Could not confirm this reference in searched indexes",
-    "highBody": "The DOI/PMID did not resolve, or no high-confidence match was found in Crossref / PubMed / OpenAlex. This does not prove the reference is fabricated (it may be new, mis-parsed, or outside coverage) — review manually before submission.",
-    "manualBadge": "Manual review (grey / web)",
-    "manualBody": "This type is often outside core indexes. Treat as valid when the source is trustworthy.",
-    "locatorOk": "Locator found in registry",
-    "skipped": "Skipped (offline or not applicable)",
-    "summaryHigh_one": "{{count}} reference could not be confirmed in scholarly indexes",
-    "summaryHigh_other": "{{count}} references could not be confirmed in scholarly indexes",
-    "footnote": "Integrity flags are evidence-style hints from automated registry search, not legal or journal certification."
-  },
-  "audit": {
-    "integrityNotice": "References marked “unverified” failed database resolution or had no confident match — check before you trust them."
-  },
   "manuscriptAudit": {
-    "tabsAria": "Manuscript audit workspace",
-    "tabManuscript": "Manuscript",
-    "tabSettings": "Settings",
-    "tabResults": "Results",
-    "badgePdf": "Source: PDF — structure check best-effort",
-    "badgeDocx": "Source: DOCX",
-    "subtitle": "Paste or import a manuscript with references. L1 resolves identifiers, L2 compares metadata, L3 checks passages per in-text cite (optional LLM claim grounding).",
     "importBridgeMissing": "File import is unavailable (the app bridge is not loaded). Try restarting the app or use a production build.",
     "importEmpty": "Imported file is empty or could not be read.",
     "importFailed": "Import failed: {{message}}",
@@ -336,27 +280,11 @@
     "importingChecking": "Checking PDF text…",
     "importingOcr": "OCR in progress — page {{processed}} of {{total}} ({{percent}}%)",
     "importingOcrEta": " · ~{{minutes}} min left",
-    "auditRunning": "Audit in progress — you can cancel from the toolbar.",
-    "emptyManuscriptTitle": "No manuscript loaded",
-    "emptyManuscriptHint": "Paste text or import DOCX / PDF via the toolbar (File menu or Ctrl+I). You can drag a manuscript file onto this area when the desktop provides a file path.",
-    "emptyManuscriptImport": "Open import…",
-    "resultsCleanHint": "No findings were flagged for mapped citations. Integrity badges and checklist items still merit a quick skim before submission.",
-    "llmDisclaimer": "When enabled, claim-grounding excerpts are sent only to your chosen LLM endpoint. Verify what your provider retains in their policy. Prefer local stacks (e.g. llama.cpp on localhost) for sensitive manuscripts.",
-    "acknowledgeAction": "Acknowledge",
-    "ignoreAction": "Ignore",
     "editorPlaceholder": "Paste manuscript text (including references), or use Import to load DOCX / PDF…",
     "clear": "Clear",
     "cancel": "Cancel",
-    "run": "Run audit",
     "structureTitle": "Structure template",
     "strictMode": "Strict section order",
-    "connectionsTitle": "Connections & privacy",
-    "connectionsPrivacy": "LLM API keys are stored encrypted (when the OS supports it) under the app userData folder (secrets.json). Unpaywall email and these form fields are saved locally in manuscript-audit-preferences.json. Nothing is uploaded to Nassila servers. Outbound calls still go to Unpaywall, registries, and your chosen LLM endpoint when you run an audit.",
-    "unpaywallEmail": "Unpaywall email",
-    "unpaywallPlaceholder": "Required for open-access lookups (Unpaywall policy)",
-    "enableLlm": "Enable LLM claim grounding",
-    "baseUrlPlaceholder": "OpenAI-compatible base URL",
-    "modelPlaceholder": "Model id",
     "keyStateSet": "API key: stored on this device",
     "keyStateEmpty": "API key: not set",
     "apiKeyField": "API key or local placeholder",
@@ -364,28 +292,11 @@
     "apiKeyPlaceholderLocal": "Any non-empty token (llama.cpp / local servers often accept short placeholders)",
     "saveKey": "Save key",
     "clearKey": "Clear key",
-    "testConnection": "Test LLM",
     "keySaved": "Key saved locally.",
     "keyCleared": "Key cleared.",
     "keySaveFailed": "Could not save key",
-    "testOk": "LLM responded successfully.",
-    "testFailed": "LLM test failed",
-    "statusTitle": "Run status",
-    "stepLabel": "Step",
-    "noReport": "Run an audit to see results here.",
-    "summaryWords": "Words",
-    "summaryL3Pass": "L3 pass",
-    "summaryL3Warn": "L3 warn",
-    "summaryL3Fail": "L3 fail",
-    "summaryL3Skipped": "L3 skipped",
-    "summaryL3Insufficient": "L3 insufficient",
     "exportJson": "Export JSON",
-    "exportMarkdown": "Export Markdown",
-    "checklist": "Checklist",
-    "noMappedCitations": "No mapped citations yet.",
-    "truncateFindings": "Showing first {{count}} references…",
-    "dataSourcesTitle": "Data sources",
-    "citeSitesTitle": "In-text citation sites"
+    "exportMarkdown": "Export Markdown"
   },
   "panels": {
     "targetStyle": "Target Style",
@@ -405,11 +316,9 @@
     "searching": "Searching…",
     "noJournalsFound": "No journals found for \"{{query}}\"",
     "recentlyUsed": "Recently used",
-    "crossRefBadge": "CrossRef",
-    "typicalStyle": "Typical: {{style}}"
+    "crossRefBadge": "CrossRef"
   },
   "inputPanel": {
-    "panelSubtitle": "Paste references or drop files, then parse. Resolve DOIs/PMIDs in the row above.",
     "identifierPlaceholder": "Paste a DOI, ISBN, PMID, URL, or one identifier per line…",
     "resolve": "Resolve",
     "resolving": "Resolving…",
@@ -433,14 +342,11 @@
     "importMultiFiles": "{{count}} files",
     "importDocxFail": "Could not import {{file}}",
     "importReadError": "Error reading {{file}}: {{message}}",
-    "idleComposeHint": "Drop bibliography files onto this pane or paste a column of references. Line count updates live.",
     "citationsPlaceholder": "Paste citations here, one per line…\n\nOr drag & drop .bib, .ris, .json, .docx, .pdf files.\n\nSupported formats:\n  - BibTeX (@article{…})\n  - RIS (TY  - JUR …)\n  - CSL-JSON ([{\"type\":\"article-journal\",…}])\n  - Plain text (Smith, J. (2024). A study…)"
   },
   "outputPanel": {
-    "panelSubtitle": "Live library: edit rows, attach DOIs, and watch style validation.",
     "emptyTitle": "No citations processed yet.",
     "emptyHint": "Import or paste citations in the Input panel, then select a target style.",
-    "emptyHeroLine": "Tip: citeproc preview updates instantly after you attach a DOI.",
     "scrollDuplicateTitle": "Scroll to another entry in this duplicate group",
     "matchPercent": "⊜ {{pct}}% match",
     "noLink": "No link",
@@ -491,7 +397,6 @@
     "fetchWebpageMeta": "Fetch webpage metadata",
     "fetchingWebpageMeta": "Fetching metadata…",
     "waybackArchive": "Wayback archive",
-    "webpageMetaApplied": "Webpage metadata fetched and applied.",
     "webpageMetaFailed": "Failed to fetch webpage metadata from URL.",
     "webpageMetaNoChanges": "Fetched metadata matches this row — nothing to apply.",
     "suggestGreyLit": "Suggest from URL (offline)",
@@ -519,7 +424,6 @@
       "genre": "Genre",
       "type": "Type"
     },
-    "deadLinkWarning": "Webpage metadata could not be fetched (link may be dead or restricted). Use Wayback archive fallback.",
     "hint": "Search scholarly registries and artifact hosts. A candidate is never applied until you select it.",
     "legislationHint": "Legislation rows are matched against official catalogues (EU ELI, US federal, UK legislation.gov.uk, and allowlisted .gov URLs)—not Crossref or PubMed.",
     "keyType": "Lookup key type",
@@ -574,9 +478,6 @@
     "matchedPublisher": "Publisher \"{{value}}\" appears in the predatory list",
     "matchedFuzzy": "Journal \"{{value}}\" closely matches list entry \"{{name}}\"",
     "source": "List: {{origin}} (v{{version}})",
-    "updateAvailableBanner": "A newer community predatory-journal list may be available.",
-    "updateNow": "Update list",
-    "updateFailed": "Predatory-list update failed — check your connection and try again.",
     "delete": "Delete",
     "keep": "Keep (this session)"
   },
@@ -584,17 +485,6 @@
     "sectionTitle": "Predatory journal list",
     "versionLabel": "Version",
     "originLabel": "Origin",
-    "lastChecked": "Last checked: {{when}}",
-    "lastUpdated": "Last updated: {{when}}",
-    "checkButton": "Check for updates",
-    "updateButton": "Update now",
-    "checking": "Working…",
-    "upToDate": "Your list matches the mirror snapshot (or no update detected).",
-    "newerAvailable": "A newer list snapshot may be available ({{version}}).",
-    "updateApplied": "List updated to v{{version}}.",
-    "offlineDisabled": "Connect to the internet to update the list.",
-    "errorGeneric": "Could not reach the list mirror. Try again later.",
-    "never": "Never",
     "originBundled": "Bundled snapshot",
     "originDownloaded": "Downloaded from mirror",
     "bundledNote": "Using the bundled offline predatory journal baseline. Remote list sync arrives in 3.2.0."
@@ -615,11 +505,9 @@
     "panelSubtitle": "Local validation, registry L1/L2, predatory-journal flags, mismatches, and duplicates.",
     "fixedCount": "{{count}} fixed",
     "partialCount": "{{count}} partial",
-    "needFixCount": "{{count}} need fix",
     "noIssues": "No issues found.",
     "queueEmptyTitle": "Nothing in the signals queue yet",
     "queueEmptyHint": "Autocorrect, registry verification, duplicates, or manual deletes will populate this panel.",
-    "registryTitle": "Registry check (last run)",
     "registryLegend": "L1 = resolve to Crossref, PubMed, or OpenAlex. L2 = compare your fields to the registry record (when L1 found a canonical row).",
     "registrySource": "Source: {{source}}",
     "layerPass": "pass",
@@ -640,19 +528,13 @@
     "unknownAuthor": "Unknown author"
   },
   "statusBar": {
-    "citations_one": "{{count}} citation",
-    "citations_other": "{{count}} citations",
     "issues_one": "{{count}} issue",
     "issues_other": "{{count}} issues",
-    "detected": "Detected: {{name}} ({{pct}}%)",
     "target": "Target: {{id}}",
     "online": "● Online",
     "offline": "○ Offline",
     "retryConnection": "Retry connection",
     "retrying": "Checking…",
-    "fixed": "{{count}} fixed",
-    "partial": "{{count}} partial",
-    "needsFix": "{{count}} need fix",
     "predatory": "{{count}} predatory",
     "duplicates": "{{count}} dup. groups"
   },
@@ -698,90 +580,17 @@
     "review": "Review",
     "review-book": "Book review"
   },
-  "workers": {
-    "navAria": "Ouroboros workers",
-    "availability": {
-      "live": "Available",
-      "partial": "Partial",
-      "stub": "Planned"
-    },
-    "stubTier3Note": "Deterministic Maktab extraction and Masdar-lite OA source ingest are live. Their LLM facets and the full Tier 3 workflow are planned.",
-    "raqim": {
-      "name": "Raqim",
-      "tagline": "Reference library — import, validate, verify, export"
-    },
-    "tasnif": {
-      "name": "Tasnif",
-      "tagline": "Classify duplicates, predatory flags, and issues"
-    },
-    "sanad": {
-      "name": "Sanad",
-      "tagline": "Ground a passage against a source excerpt"
-    },
-    "sharh": {
-      "name": "Sharh",
-      "tagline": "Explain validation and registry mismatches",
-      "stubBody": "Deterministic issue explanations for your reference library. LLM-assisted narrative explanations are planned."
-    },
-    "maktab": {
-      "name": "Maktab",
-      "tagline": "Manuscript ingest (deterministic live)",
-      "stubBody": "DOCX, text, pdf.js, and Tesseract O1 extraction are live. The Maktab LLM facet and O2 offline language packs are planned."
-    },
-    "masdar": {
-      "name": "Masdar",
-      "tagline": "Open-access source text (deterministic live)",
-      "stubBody": "Masdar fetches open-access source text and extracts locally attached PDFs today. The Masdar LLM facet remains planned."
-    },
-    "shahid": {
-      "name": "Shahid",
-      "tagline": "Tables & figures as evidence (partial)",
-      "stubBody": "Deterministic table and figure captions from source Markdown. Multimodal LLM grounding is not available in this release."
-    }
-  },
   "tasnif": {
     "drawerTitle": "Triage",
-    "intro": "Triage your library by duplicates, predatory journal flags, and validation issues. Open a category in the reference table to review rows.",
-    "empty": "No citations yet. Import references in Bibliography to start triage.",
-    "openRaqim": "Open Bibliography",
     "viewInRaqim": "Review in Bibliography →",
     "duplicatesTitle": "Duplicate entries",
-    "duplicatesBody": "Likely duplicate groups detected in your library.",
     "predatoryTitle": "Predatory flags",
-    "predatoryBody": "Entries matching the bundled predatory journal list.",
-    "issuesTitle": "Validation issues",
-    "issuesBody": "Rows with parse, field, or registry problems."
-  },
-  "sharh": {
-    "intro": "Read deterministic explanations for validation issues, registry mismatches, and predatory matches. For full manuscript commentary, Tier 3 workers are planned.",
-    "openIssuesInRaqim": "Show issues in Bibliography"
+    "issuesTitle": "Validation issues"
   },
   "sanad": {
-    "intro": "Paste a manuscript passage and a source excerpt (abstract or paragraph). Sanad checks whether claims are supported using your local llama.cpp model.",
-    "passageLabel": "Passage (your text)",
-    "passagePlaceholder": "e.g. Smith et al. reported a 42% reduction in mortality…",
-    "excerptLabel": "Source excerpt",
-    "excerptPlaceholder": "Paste the abstract or paragraph from the cited paper…",
-    "modelConfig": "Local model",
-    "customEndpoint": "Custom endpoint",
-    "llmEnabled": "Enable LLM grounding",
-    "openSettings": "Settings…",
     "tier": {
       "7b": "Sanad (7B FT-7L)"
     },
-    "tier2LimitNote": "Tier 2: excerpt-only grounding. Full-paper and table/figure evidence require Tier 3 (Masdar, Shahid).",
-    "run": "Run grounding",
-    "running": "Running…",
-    "resultsTitle": "Grounding result",
-    "resultsEmpty": "Run grounding to see verdict and per-claim support.",
-    "disabled": "LLM grounding is disabled. Enable it above or in Settings.",
-    "encryptionBlocked": "Secure storage is unavailable; cannot save API keys for LLM calls.",
-    "parseError": "Could not parse model JSON: {{error}}",
-    "repairedNotice": "Model JSON was auto-repaired before parsing.",
-    "retryNotice": "Recovered on a second LLM attempt.",
-    "showQuotes": "Show source quotes",
-    "hideQuotes": "Hide quotes",
-    "tier3FutureNote": "Deterministic manuscript extraction, OA source fetch, and local PDF attach already route through Maktab and Masdar. The evaluated Tier 3 workflow remains planned.",
     "verdict": {
       "pass": "Supported",
       "fail": "Not supported",
@@ -800,13 +609,8 @@
   },
   "loop": {
     "surface": {
-      "navAria": "Application mode",
-      "manuscript": "Manuscript",
-      "audit": "Manuscript",
-      "bibliography": "Bibliography"
+      "navAria": "Application mode"
     },
-    "title": "Manuscript audit",
-    "intro": "Upload your manuscript, resolve cited sources through scholarly databases and open-access services, then audit claims and references in one flow. Attach a local PDF to re-audit one source in place.",
     "importManuscript": "Upload manuscript…",
     "sanadBar": {
       "grounding": "Sanad grounding",
@@ -820,28 +624,17 @@
     },
     "runAudit": "Run audit",
     "running": "Auditing…",
-    "settings": "Settings…",
     "offlineHint": "Registry and source fetch need a network connection. Bibliography editing still works offline.",
-    "bibliographyFirstHint": "If your reference list is messy or unverified, organize it in Bibliography first (import, verify, fix DOIs), then return to audit.",
-    "openBibliography": "Open Bibliography",
-    "previewEmpty": "Paste or upload a manuscript with a References section.",
     "previewNoReferences": "Could not find a References or Bibliography section.",
     "previewNoInTextCites": "No in-text citations detected for Bibliography-based audit.",
     "previewBibliographySource": "using Bibliography library",
     "exportRefsToBibliography": "Send references to Bibliography",
-    "exportRefsHint": "Parse the embedded reference list into Raqim so you can verify, fix DOIs, and dedupe before re-auditing.",
     "exportRefsDone": "Sent {{count}} references to Bibliography. Verify there, then run audit with Bibliography library enabled.",
     "exportRefsNoItems": "Could not parse any reference rows from the manuscript.",
     "exportRefsStatus": "Imported {{count}} manuscript references ({{errors}} parse warnings).",
     "exportRefsUndoLabel": "Import manuscript references",
     "useBibliographyForAudit": "Audit from Bibliography library",
-    "useBibliographyForAuditHint": "Use {{count}} curated rows in Raqim instead of re-parsing the embedded References section. Numeric cite keys from export are preserved.",
     "previewStats": "{{words}} words · {{cites}} in-text citations detected",
-    "llmOn": "Sanad grounding on",
-    "llmOff": "Sanad grounding off",
-    "sourcesTitle": "Cited sources",
-    "sourcesHint": "Resolved via Crossref, PubMed, OpenAlex, and open-access APIs. Select a row for grounding details.",
-    "pipelineGap": "Open-access source fetch and local PDF attach are live (Masdar).",
     "unpaywallHint": "Add your Unpaywall email once in Settings → General to unlock OA full-text fetch for DOIs.",
     "unpaywallConfigure": "Open Settings",
     "attachPapers": "Attach papers…",
@@ -854,18 +647,12 @@
     "papersCancel": "Cancel",
     "papersNoneFound": "No PDFs matched your references.",
     "statusFindings": "{{count}} sources audited",
-    "sourcesEmpty": "Run an audit to populate cited sources and Sanad verdicts.",
-    "auditInProgressTitle": "Audit in progress",
-    "auditInProgressBody": "{{phase}}{{progress}}. Detail opens when the run finishes.",
-    "auditDetailLocked": "Finish or cancel the audit to review grounding details.",
     "copyEvidence": "Copy evidence",
     "copyEvidenceFailed": "Could not copy evidence",
     "jumpToBibliography": "Jump to Bibliography",
     "jumpToBibliographyMissing": "That reference is not in Bibliography yet — send references from the manuscript first.",
     "selectSource": "Select a cited source to review registry, metadata, and grounding results.",
     "verdictSection": "Sanad verdicts and mismatch explanations",
-    "colReference": "Reference",
-    "colPassage": "Grounding",
     "siteLabel": "In-text cite {{index}}",
     "sourceCoverage": "Source text",
     "passageHeading": "Your passage",
@@ -883,7 +670,6 @@
     "otherCautions": "Other cautions",
     "noClaims": "No per-claim breakdown (grounding off, skipped, or parse failed).",
     "noCiteSites": "No in-text cites were evaluated for this reference.",
-    "masdarPlanned": "Masdar uses registry abstracts, open-access text from Europe PMC / Unpaywall, and locally attached PDFs. Broader automatic full-paper coverage remains planned.",
     "sourceProvider": {
       "europePmc": "Europe PMC",
       "unpaywall": "Unpaywall OA",
@@ -894,7 +680,6 @@
       "unknown": "Source"
     },
     "attachPdfTitle": "Attach cited PDF (optional)",
-    "attachPdfNote": "Extracted once and cached locally by file hash. Attaching re-audits every cite site for this reference.",
     "attachPdfAction": "Attach PDF…",
     "attachPdfClear": "Remove",
     "pdfAttached": "PDF attached",
@@ -930,7 +715,6 @@
       "overallUnrelated": "Model flagged passage as unrelated overall: {{detail}}",
       "modelUnrelatedOverall": "Model flagged unrelated overall: {{detail}}",
       "modelWeakOverall": "Model overall weak: {{detail}}",
-      "verifyManually": "verify manually",
       "weakPassageAlignment": "Weak passage alignment against OA full text",
       "checkFailed": "LLM check failed: {{message}}",
       "invalidJson": "Invalid JSON from model",
@@ -946,11 +730,9 @@
       "fullTextEpmc": "Open-access full text (Europe PMC)",
       "fullTextOa": "Open-access full text",
       "abstractOnly": "Abstract only",
-      "abstractOnlyHint": "abstract coverage",
       "abstractOnlyCaution": "Orange here often means thin abstract coverage — not that Sanad failed. Attach the PDF when you have it.",
       "unavailable": "Source text unavailable"
     },
-    "claimSummaryCompact": "{{supported}}/{{total}} claims supported",
     "claimSummaryDetail": "Claims: {{supported}} supported of {{total}}"
   },
   "sharhLite": {

@@ -1,6 +1,6 @@
 [package]
 name = "nassila-desktop"
-version = "3.0.1"
+version = "3.0.2"
 description = "Nassila 3.0 Native — offline academic manuscript verifier and bibliography workbench"
 authors = ["Nassila contributors"]
 edition = "2024"

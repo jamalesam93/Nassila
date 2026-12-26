@@ -1,6 +1,6 @@
 import type { CslItem } from '../types'
+import { bibEntriesFromDocumentIr, type DocumentIr } from './ir-adapter'
 import type { BibEntry } from './mapping'
-import { buildBibEntriesFromReferencesText } from './mapping'
 
 /** Citation-store ids for rows exported from a manuscript References block. */
 export const MANUSCRIPT_REF_ID_PREFIX = 'manuscript-ref:'
@@ -31,10 +31,6 @@ export function manuscriptBibliographyLine(item: CslItem): string {
   return title ?? doi ?? item.id
 }
 
-function bibEntryRawLine(item: CslItem): string {
-  return manuscriptBibliographyLine(item)
-}
-
 export function cslItemsFromManuscriptBibEntries(entries: BibEntry[]): CslItem[] {
   return entries
     .filter((e): e is BibEntry & { item: CslItem } => Boolean(e.item))
@@ -45,14 +41,11 @@ export function cslItemsFromManuscriptBibEntries(entries: BibEntry[]): CslItem[]
 }
 
 export function bibEntriesFromCitationLibrary(citations: CslItem[]): BibEntry[] {
-  return citations.map((item, idx) => {
-    const key = bibKeyFromManuscriptRefCitationId(item.id) ?? String(idx + 1)
-    return {
-      key,
-      raw: bibEntryRawLine(item),
-      item
-    }
-  })
+  return citations.map((item, idx) => ({
+    key: bibKeyFromManuscriptRefCitationId(item.id) ?? String(idx + 1),
+    raw: manuscriptBibliographyLine(item),
+    item
+  }))
 }
 
 export function mergeManuscriptRefsIntoCitations(existing: CslItem[], incoming: CslItem[]): CslItem[] {
@@ -60,12 +53,15 @@ export function mergeManuscriptRefsIntoCitations(existing: CslItem[], incoming: 
   return [...kept, ...incoming]
 }
 
-export async function manuscriptReferencesToCslItems(referencesText: string): Promise<{
+export async function manuscriptReferencesFromIr(ir: DocumentIr): Promise<{
   items: CslItem[]
   entries: BibEntry[]
   errors: string[]
 }> {
-  const bib = await buildBibEntriesFromReferencesText(referencesText)
-  const items = cslItemsFromManuscriptBibEntries(bib.entries)
-  return { items, entries: bib.entries, errors: bib.errors }
+  const entries = await bibEntriesFromDocumentIr(ir)
+  return {
+    items: cslItemsFromManuscriptBibEntries(entries),
+    entries,
+    errors: []
+  }
 }

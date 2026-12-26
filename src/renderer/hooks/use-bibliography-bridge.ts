@@ -1,7 +1,6 @@
 import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
-import { segmentManuscriptText } from '../../engine/manuscript/segments'
-import { manuscriptReferencesToCslItems } from '../../engine/manuscript/bibliography-bridge'
+import { manuscriptReferencesFromIr } from '../../engine/manuscript/bibliography-bridge'
 import { useCitationEngine } from './use-citation-engine'
 import { useManuscriptAuditStore } from '../stores/manuscript-audit-store'
 import { useShellStore } from '../stores/shell-store'
@@ -21,10 +20,18 @@ export function useBibliographyBridge() {
       const trimmed = rawManuscriptText.trim()
       if (!trimmed) return { ok: false, reason: 'empty' }
 
-      const seg = segmentManuscriptText(trimmed)
-      if (!seg.referencesText?.trim()) return { ok: false, reason: 'no_references' }
+      const store = useManuscriptAuditStore.getState()
+      let ir = store.irTextSignature === rawManuscriptText ? store.documentIr : null
+      if (!ir && window.api?.maktabAnalyzeText) {
+        const bundle = await window.api.maktabAnalyzeText(rawManuscriptText)
+        store.setDocumentBundle(rawManuscriptText, bundle)
+        ir = bundle.ir
+      }
+      if (!ir || !ir.reference_sections.some((s) => s.entries.length > 0)) {
+        return { ok: false, reason: 'no_references' }
+      }
 
-      const { items, errors } = await manuscriptReferencesToCslItems(seg.referencesText)
+      const { items, errors } = await manuscriptReferencesFromIr(ir)
       if (items.length === 0) return { ok: false, reason: 'no_parsed_items' }
 
       ingestManuscriptReferenceItems(items, t('loop.exportRefsUndoLabel'))

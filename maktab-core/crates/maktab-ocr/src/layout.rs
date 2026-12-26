@@ -12,7 +12,7 @@ use ort::value::TensorRef;
 
 use crate::manifest::OcrError;
 use crate::preproc::{Box4, GrayBuf, otsu_threshold};
-use crate::runtime::build_session;
+use crate::runtime::{build_session, required_json_meta};
 
 pub const ASSET_MIN_SCORE: f32 = 0.5;
 const DEFAULT_THRESHOLD: f32 = 0.3;
@@ -60,22 +60,10 @@ pub struct LayoutDetector {
 impl LayoutDetector {
     pub fn load(env: &Environment, model_path: &Path, threads: usize) -> Result<Self, OcrError> {
         let session = build_session(env, model_path, threads)?;
+        let labels: Vec<String> = required_json_meta(&session, model_path, "layout", "labels")?;
         let meta = session
             .metadata()
             .map_err(|e| OcrError::Ort(format!("layout metadata lookup failed: {e}")))?;
-        let labels_raw = meta
-            .custom("labels")
-            .ok_or_else(|| OcrError::InvalidMetadata {
-                model: model_path.display().to_string(),
-                key: "labels".to_owned(),
-                reason: "missing custom metadata key".to_owned(),
-            })?;
-        let labels: Vec<String> =
-            serde_json::from_str(&labels_raw).map_err(|e| OcrError::InvalidMetadata {
-                model: model_path.display().to_string(),
-                key: "labels".to_owned(),
-                reason: e.to_string(),
-            })?;
         let input_size = meta
             .custom("input_size")
             .and_then(|s| s.parse::<usize>().ok())

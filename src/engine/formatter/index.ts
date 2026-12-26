@@ -1,13 +1,6 @@
 import type { CslItem } from '../types'
+import { cleanDoi } from '../shared/text'
 import { createCiteprocEngine, getDefaultLocale } from './citeproc-wrapper'
-
-function cleanDoi(doi: string): string {
-  return doi
-    .replace(/^https?:\/\/(?:dx\.)?doi\.org\//i, '')
-    .replace(/^doi:\s*/i, '')
-    .trim()
-    .replace(/[.)\s]+$/, '')
-}
 
 function escapeHtml(value: string): string {
   return value

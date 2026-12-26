@@ -5,7 +5,58 @@ import { searchOpenAlex } from '../resolver/openalex'
 import { findDoiByTitle, resolvePmid, pmcidToPmid } from '../resolver/pubmed'
 import { fetchUrlMetadata, extractSiteName, extractDoiFromOxfordAcademicUrl, titleHintFromResearchGateUrl } from '../resolver/url'
 import { canonicalize1101PreprintDoi, isJournalArticleUrl } from '../parser/plain-text'
+import { delay } from '../shared/text'
 import type { CorrectionLog } from './index'
+
+function applyResolvedCandidate(
+  original: CslItem,
+  merged: CslItem,
+  resolved: CslItem,
+  log: CorrectionLog[],
+  opts: {
+    checkIdentity?: boolean
+    forceImplausible?: boolean
+    rule?: string
+    titleRule?: string
+    reclassifyRule?: string
+    allowWebpageReclassify?: boolean
+    allowChapterReclassify?: boolean
+    canonicalizePreprint?: boolean
+    fillDoi?: string
+    fillDoiRule?: string
+  } = {}
+): { item: CslItem; log: CorrectionLog[] } | null {
+  if (opts.checkIdentity && !registryIdentityCompatible(original, resolved)) {
+    return { item: original, log: [] }
+  }
+  const replaceMetadata = opts.forceImplausible ?? metadataLooksImplausible(merged)
+  const logStart = log.length
+  let next = mergeFields(merged, resolved, log, { replaceImplausibleAuthors: replaceMetadata })
+  if (opts.rule) relabelNewLogRules(log, logStart, opts.rule)
+  if (opts.fillDoi && !next.DOI) {
+    next.DOI = opts.fillDoi
+    log.push({ citationId: original.id, field: 'DOI', oldValue: undefined, newValue: opts.fillDoi, rule: opts.fillDoiRule ?? opts.titleRule ?? 'meta-doi-fill' })
+  }
+  if (replaceMetadata && resolved.title && next.title !== resolved.title) {
+    const oldTitle = next.title
+    next.title = resolved.title
+    log.push({ citationId: original.id, field: 'title', oldValue: oldTitle, newValue: resolved.title, rule: opts.titleRule ?? 'registry-identity-repair' })
+  }
+  if (opts.canonicalizePreprint && original.DOI && !isDataCiteDoi(original.DOI) && /^10\.1101\//i.test(original.DOI) && resolved.DOI) {
+    if (canonicalize1101PreprintDoi(original.DOI).toLowerCase() === canonicalize1101PreprintDoi(resolved.DOI).toLowerCase() && next.DOI !== resolved.DOI) {
+      log.push({ citationId: original.id, field: 'DOI', oldValue: next.DOI, newValue: resolved.DOI, rule: 'preprint-doi-canonical' })
+      next = { ...next, DOI: resolved.DOI }
+    }
+  }
+  if (opts.allowWebpageReclassify && resolved.type && resolved.type !== 'webpage') {
+    next = { ...next, type: resolved.type }
+    log.push({ citationId: original.id, field: 'type', oldValue: original.type, newValue: resolved.type, rule: opts.reclassifyRule ?? 'reclassify-from-doi' })
+  } else if (opts.allowChapterReclassify && resolved.type === 'chapter' && original.type !== 'chapter') {
+    next = { ...next, type: 'chapter' }
+    log.push({ citationId: original.id, field: 'type', oldValue: original.type, newValue: 'chapter', rule: 'reclassify-book-chapter' })
+  }
+  return { item: next, log }
+}
 
 export interface EnhanceProgress {
   current: number
@@ -148,63 +199,15 @@ async function enhanceByType(item: CslItem): Promise<{ item: CslItem; log: Corre
     const resolved = isDataCiteDoi(item.DOI)
       ? await resolveDataCiteDoi(item.DOI)
       : await resolveDoiWithPreprintFallback(item.DOI)
-
     if (resolved) {
-      if (!registryIdentityCompatible(item, resolved)) {
-        return { item, log: [] }
-      }
-      const replaceMetadata = metadataLooksImplausible(merged)
-      merged = mergeFields(merged, resolved, log, { replaceImplausibleAuthors: replaceMetadata })
-      if (replaceMetadata && resolved.title && merged.title !== resolved.title) {
-        const oldTitle = merged.title
-        merged.title = resolved.title
-        log.push({
-          citationId: item.id,
-          field: 'title',
-          oldValue: oldTitle,
-          newValue: resolved.title,
-          rule: 'registry-identity-repair'
-        })
-      }
-      if (!isDataCiteDoi(item.DOI) && /^10\.1101\//i.test(item.DOI ?? '') && resolved.DOI) {
-        const kIn = canonicalize1101PreprintDoi(item.DOI).toLowerCase()
-        const kResolved = canonicalize1101PreprintDoi(resolved.DOI).toLowerCase()
-        if (kIn === kResolved && merged.DOI !== resolved.DOI) {
-          const oldDoi = merged.DOI
-          merged = { ...merged, DOI: resolved.DOI }
-          log.push({
-            citationId: item.id,
-            field: 'DOI',
-            oldValue: oldDoi,
-            newValue: resolved.DOI,
-            rule: 'preprint-doi-canonical'
-          })
-        }
-      }
-      if (
-        (item.type === 'webpage' || item.type === 'post' || item.type === 'post-weblog') &&
-        resolved.type &&
-        resolved.type !== 'webpage'
-      ) {
-        merged = { ...merged, type: resolved.type }
-        log.push({
-          citationId: item.id,
-          field: 'type',
-          oldValue: item.type,
-          newValue: resolved.type,
-          rule: 'reclassify-from-doi'
-        })
-      } else if (resolved.type === 'chapter' && item.type !== 'chapter') {
-        merged = { ...merged, type: 'chapter' }
-        log.push({
-          citationId: item.id,
-          field: 'type',
-          oldValue: item.type,
-          newValue: 'chapter',
-          rule: 'reclassify-book-chapter'
-        })
-      }
-      return { item: merged, log }
+      const isWeb = item.type === 'webpage' || item.type === 'post' || item.type === 'post-weblog'
+      return applyResolvedCandidate(item, merged, resolved, log, {
+        checkIdentity: true,
+        canonicalizePreprint: true,
+        allowWebpageReclassify: isWeb,
+        allowChapterReclassify: true,
+        reclassifyRule: 'reclassify-from-doi'
+      })!
     }
   }
 
@@ -216,89 +219,31 @@ async function enhanceByType(item: CslItem): Promise<{ item: CslItem; log: Corre
   if (pmid) {
     const resolved = await resolvePmid(pmid)
     if (resolved) {
-      if (!registryIdentityCompatible(item, resolved)) {
-        return { item, log: [] }
-      }
-      const replaceMetadata = metadataLooksImplausible(merged)
-      merged = mergeFields(merged, resolved, log, { replaceImplausibleAuthors: replaceMetadata })
-      if (replaceMetadata && resolved.title) {
-        const oldTitle = merged.title
-        merged.title = resolved.title
-        log.push({
-          citationId: item.id,
-          field: 'title',
-          oldValue: oldTitle,
-          newValue: resolved.title,
-          rule: 'pubmed-fill'
-        })
-      }
-      if (
-        (item.type === 'webpage' || item.type === 'post' || item.type === 'post-weblog') &&
-        resolved.type &&
-        resolved.type !== 'webpage'
-      ) {
-        merged = { ...merged, type: resolved.type }
-        log.push({
-          citationId: item.id,
-          field: 'type',
-          oldValue: item.type,
-          newValue: resolved.type,
-          rule: 'reclassify-from-pubmed'
-        })
-      }
-      return { item: merged, log }
+      const isWeb = item.type === 'webpage' || item.type === 'post' || item.type === 'post-weblog'
+      return applyResolvedCandidate(item, merged, resolved, log, {
+        checkIdentity: true,
+        titleRule: 'pubmed-fill',
+        allowWebpageReclassify: isWeb,
+        reclassifyRule: 'reclassify-from-pubmed'
+      })!
     }
   }
 
   const isWebpageType = item.type === 'webpage' || item.type === 'post' || item.type === 'post-weblog'
 
-  // Known journal hosts (MDPI, Frontiers, Springer, Wiley, OUP, RSC, JMIR, Nature, etc.)
-  // expose a canonical DOI via <meta name="citation_doi"> on the article page. Read that
-  // directly — much safer than fuzzy title-matching against Crossref, which can return a
-  // wrong paper for short / generic titles (e.g. several MDPI titles look very similar).
   const looksLikeJournalHost = !!item.URL && isJournalArticleUrl(item.URL)
   if (!merged.DOI && looksLikeJournalHost && item.URL) {
     const oupDoi = extractDoiFromOxfordAcademicUrl(item.URL)
     if (oupDoi) {
       const oupResolved = await resolveDoi(oupDoi)
       if (oupResolved) {
-        if (!registryIdentityCompatible(item, oupResolved)) {
-          return { item, log: [] }
-        }
-        const replaceMetadata = metadataLooksImplausible(merged)
-        merged = mergeFields(merged, oupResolved, log, { replaceImplausibleAuthors: replaceMetadata })
-        if (!merged.DOI) {
-          merged.DOI = oupDoi
-          log.push({
-            citationId: item.id,
-            field: 'DOI',
-            oldValue: undefined,
-            newValue: oupDoi,
-            rule: 'oup-url-doi-fill'
-          })
-        }
-        if (replaceMetadata && oupResolved.title) {
-          const oldTitle = merged.title
-          merged.title = oupResolved.title
-          log.push({
-            citationId: item.id,
-            field: 'title',
-            oldValue: oldTitle,
-            newValue: oupResolved.title,
-            rule: 'oup-url-doi-fill'
-          })
-        }
-        if (isWebpageType && oupResolved.type && oupResolved.type !== 'webpage') {
-          merged = { ...merged, type: oupResolved.type }
-          log.push({
-            citationId: item.id,
-            field: 'type',
-            oldValue: item.type,
-            newValue: oupResolved.type,
-            rule: 'reclassify-from-oup-url-doi'
-          })
-        }
-        return { item: merged, log }
+        return applyResolvedCandidate(item, merged, oupResolved, log, {
+          checkIdentity: true,
+          fillDoi: oupDoi,
+          titleRule: 'oup-url-doi-fill',
+          allowWebpageReclassify: isWebpageType,
+          reclassifyRule: 'reclassify-from-oup-url-doi'
+        })!
       }
     }
 
@@ -306,73 +251,25 @@ async function enhanceByType(item: CslItem): Promise<{ item: CslItem; log: Corre
     if (meta?.DOI) {
       const resolved = await resolveDoiWithPreprintFallback(meta.DOI)
       if (resolved) {
-        if (!registryIdentityCompatible(item, resolved)) {
-          return { item, log: [] }
-        }
-        const replaceMetadata = metadataLooksImplausible(merged)
-        merged = mergeFields(merged, resolved, log, { replaceImplausibleAuthors: replaceMetadata })
-        if (!merged.DOI) {
-          merged.DOI = meta.DOI
-          log.push({
-            citationId: item.id,
-            field: 'DOI',
-            oldValue: undefined,
-            newValue: meta.DOI,
-            rule: 'meta-doi-fill'
-          })
-        }
-        if (replaceMetadata && resolved.title) {
-          const oldTitle = merged.title
-          merged.title = resolved.title
-          log.push({
-            citationId: item.id,
-            field: 'title',
-            oldValue: oldTitle,
-            newValue: resolved.title,
-            rule: 'meta-doi-fill'
-          })
-        }
-        if (isWebpageType && resolved.type && resolved.type !== 'webpage') {
-          merged = { ...merged, type: resolved.type }
-          log.push({
-            citationId: item.id,
-            field: 'type',
-            oldValue: item.type,
-            newValue: resolved.type,
-            rule: 'reclassify-from-meta-doi'
-          })
-        }
-        return { item: merged, log }
+        return applyResolvedCandidate(item, merged, resolved, log, {
+          checkIdentity: true,
+          fillDoi: meta.DOI,
+          titleRule: 'meta-doi-fill',
+          allowWebpageReclassify: isWebpageType,
+          reclassifyRule: 'reclassify-from-meta-doi'
+        })!
       }
       // Crossref couldn't resolve the meta DOI; still fill DOI plus meta-derived fields.
       const oldDoi = merged.DOI
       merged.DOI = meta.DOI
       if (oldDoi !== meta.DOI) {
-        log.push({
-          citationId: item.id,
-          field: 'DOI',
-          oldValue: oldDoi,
-          newValue: meta.DOI,
-          rule: 'meta-doi-fill'
-        })
+        log.push({ citationId: item.id, field: 'DOI', oldValue: oldDoi, newValue: meta.DOI, rule: 'meta-doi-fill' })
       }
-      if (
-        (!merged.author?.length || authorsLookImplausible(merged.author, merged.title)) &&
-        meta.author?.length
-      ) {
-        const oldAuthors = merged.author
+      if ((!merged.author?.length || authorsLookImplausible(merged.author, merged.title)) && meta.author?.length) {
+        log.push({ citationId: item.id, field: 'author', oldValue: merged.author, newValue: meta.author, rule: 'meta-doi-fill' })
         merged.author = meta.author
-        log.push({
-          citationId: item.id,
-          field: 'author',
-          oldValue: oldAuthors,
-          newValue: meta.author,
-          rule: 'meta-doi-fill'
-        })
       }
-      if (!merged['container-title'] && meta['container-title']) {
-        merged['container-title'] = meta['container-title']
-      }
+      if (!merged['container-title'] && meta['container-title']) merged['container-title'] = meta['container-title']
       if (!merged.issued && meta.issued) merged.issued = meta.issued
       if (!merged.volume && meta.volume) merged.volume = meta.volume
       if (!merged.issue && meta.issue) merged.issue = meta.issue
@@ -381,67 +278,24 @@ async function enhanceByType(item: CslItem): Promise<{ item: CslItem; log: Corre
     }
   }
   if (isWebpageType && looksLikeJournalHost && item.title) {
-    const crResults = await searchCrossRef(
-      buildSearchQuery(item) ?? item.title,
-      5,
-      crossrefOptsFromItem(item)
-    )
-    const crMatch = findBestMatch(item, crResults)
+    const crMatch = findBestMatch(item, await searchCrossRef(buildSearchQuery(item) ?? item.title, 5, crossrefOptsFromItem(item)))
     if (crMatch) {
-      const replaceMetadata = authorsLookImplausible(merged.author, merged.title)
-      merged = mergeFields(merged, crMatch, log, { replaceImplausibleAuthors: replaceMetadata })
-      if (replaceMetadata && crMatch.title) {
-        const oldTitle = merged.title
-        merged.title = crMatch.title
-        log.push({
-          citationId: item.id,
-          field: 'title',
-          oldValue: oldTitle,
-          newValue: crMatch.title,
-          rule: 'crossref-fill'
-        })
-      }
-      if (crMatch.type && crMatch.type !== 'webpage') {
-        merged = { ...merged, type: crMatch.type }
-        log.push({
-          citationId: item.id,
-          field: 'type',
-          oldValue: item.type,
-          newValue: crMatch.type,
-          rule: 'reclassify-from-crossref'
-        })
-      }
-      return { item: merged, log }
+      return applyResolvedCandidate(item, merged, crMatch, log, {
+        forceImplausible: authorsLookImplausible(merged.author, merged.title),
+        titleRule: 'crossref-fill',
+        allowWebpageReclassify: true,
+        reclassifyRule: 'reclassify-from-crossref'
+      })!
     }
-
     const pubMedMatch = await findDoiByTitle(item)
     if (pubMedMatch) {
-      const replaceMetadata = authorsLookImplausible(merged.author, merged.title)
-      const logStart = log.length
-      merged = mergeFields(merged, pubMedMatch, log, { replaceImplausibleAuthors: replaceMetadata })
-      relabelNewLogRules(log, logStart, 'pubmed-fill')
-      if (replaceMetadata && pubMedMatch.title) {
-        const oldTitle = merged.title
-        merged.title = pubMedMatch.title
-        log.push({
-          citationId: item.id,
-          field: 'title',
-          oldValue: oldTitle,
-          newValue: pubMedMatch.title,
-          rule: 'pubmed-fill'
-        })
-      }
-      if (pubMedMatch.type && pubMedMatch.type !== 'webpage') {
-        merged = { ...merged, type: pubMedMatch.type }
-        log.push({
-          citationId: item.id,
-          field: 'type',
-          oldValue: item.type,
-          newValue: pubMedMatch.type,
-          rule: 'reclassify-from-pubmed'
-        })
-      }
-      return { item: merged, log }
+      return applyResolvedCandidate(item, merged, pubMedMatch, log, {
+        forceImplausible: authorsLookImplausible(merged.author, merged.title),
+        rule: 'pubmed-fill',
+        titleRule: 'pubmed-fill',
+        allowWebpageReclassify: true,
+        reclassifyRule: 'reclassify-from-pubmed'
+      })!
     }
   }
 
@@ -913,8 +767,4 @@ function titleSimilarity(a: string, b: string): number {
   }
 
   return (2 * overlap) / (wordsA.size + wordsB.size)
-}
-
-function delay(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms))
 }

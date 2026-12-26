@@ -36,7 +36,7 @@ vi.mock('../../src/engine/resolver/crossref', () => ({
   searchCrossRef: vi.fn().mockResolvedValue([])
 }))
 
-import { resolveRegistry } from '../../src/engine/manuscript/verify'
+import { alignMetadata, resolveRegistry } from '../../src/engine/manuscript/verify'
 
 function item(partial: Partial<CslItem> & { id: string }): CslItem {
   return {
@@ -145,5 +145,39 @@ describe('resolveRegistry multi-registry fallbacks', () => {
       version: 'v2'
     })
     expect(resolveIdentifier).not.toHaveBeenCalled()
+  })
+
+  it('does not warn in alignMetadata when userItem omits volume or page, but flags real mismatches', async () => {
+    const canonical = item({
+      title: 'Global antimicrobial resistance',
+      issued: { 'date-parts': [[2022]] },
+      volume: '399',
+      page: '629-655'
+    })
+    const userWithoutVolPage = item({
+      title: 'Global antimicrobial resistance',
+      issued: { 'date-parts': [[2022]] }
+    })
+    const clean = await alignMetadata(userWithoutVolPage, canonical, 'openalex')
+    expect(clean.l2.status).toBe('pass')
+
+    const userWrongVol = item({
+      title: 'Global antimicrobial resistance',
+      issued: { 'date-parts': [[2022]] },
+      volume: '400',
+      page: '629-655'
+    })
+    const warned = await alignMetadata(userWrongVol, canonical, 'crossref')
+    expect(warned.l2.status).toBe('warn')
+    expect(warned.mismatchedFields).toContain('volume')
+
+    const vancouverShort = item({
+      title: 'Global antimicrobial resistance',
+      issued: { 'date-parts': [[2022]] },
+      volume: 'Volume 399',
+      page: '629–55'
+    })
+    const shortRes = await alignMetadata(vancouverShort, canonical, 'crossref')
+    expect(shortRes.l2.status).toBe('pass')
   })
 })

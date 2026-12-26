@@ -1,7 +1,7 @@
 import type { ClaimGroundingRow, ClaimSupportVerdict, EvidenceSnippet, LayerVerdict } from './types'
 import type { SourcePageBoundary } from '../../shared/source-artifact'
 import { parseGroundingJsonWithRepair } from './grounding-json-repair'
-import { foldArabicIndicDigits } from './intext'
+import { foldArabicIndicDigits } from '../shared/text'
 
 import { buildPriorRunSystemContext } from './prior-runs'
 import type { AuditRunProvenance } from './types'
@@ -419,6 +419,11 @@ export function extractCiteKeysFromClaim(claim: string): string[] {
   return Array.from(keys)
 }
 
+function normalizeNumericBibKey(key: string): string {
+  const m = key.trim().match(/^(?:ch\d+-)?ref-(\d+)(?:-\d+)?$/i)
+  return m ? m[1]! : key.trim()
+}
+
 /**
  * Drop model claims whose explicit citation set excludes the active bib key
  * (cross-cite pollution from wide passage windows). Claims with no cite markers
@@ -430,9 +435,10 @@ export function filterClaimsForActiveBibKey(
 ): { claims: ClaimGroundingRow[]; filteredCount: number; note?: string } {
   const kept: ClaimGroundingRow[] = []
   let filteredCount = 0
+  const activeNumeric = normalizeNumericBibKey(activeBibKey)
   for (const claim of claims) {
     const keys = extractCiteKeysFromClaim(claim.claim)
-    if (keys.length > 0 && !keys.includes(activeBibKey)) {
+    if (keys.length > 0 && !keys.includes(activeBibKey) && !keys.includes(activeNumeric)) {
       filteredCount++
       continue
     }

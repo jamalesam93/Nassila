@@ -19,14 +19,10 @@ use quick_xml::events::Event;
 use crate::DocxError;
 use crate::numbering::NumberingRegistry;
 use crate::styles::{StyleSheet, compute_median_body_font_size};
-use crate::xml_util::{attr_val, count_script_letters, infer_rtl, parse_w_bool, resolve_general_ref};
-
-#[derive(Debug, Clone)]
-struct PendingSpan {
-    start: usize,
-    end: usize,
-    kind: InlineSpanKind,
-}
+use crate::xml_util::{
+    PendingSpan, attr_val, count_script_letters, finalize_spans, infer_rtl, parse_w_bool,
+    push_ooxml_empty_char, resolve_general_ref,
+};
 
 #[derive(Debug, Clone)]
 struct FieldFrame {
@@ -711,10 +707,10 @@ fn handle_leaf_element(
     }
 
     if in_r {
+        if push_ooxml_empty_char(tag, run_text) {
+            return;
+        }
         match tag {
-            "tab" => run_text.push('\t'),
-            "br" | "cr" => run_text.push('\n'),
-            "noBreakHyphen" => run_text.push('-'),
             "footnoteReference" => {
                 if let (Some(p), Some(id)) = (p, attr_val(e, "id"))
                     && !id.is_empty()
@@ -989,30 +985,6 @@ fn finalize_body_paragraph(
         effective_font_size: p.dominant_font_size(),
         is_all_bold: p.is_all_bold(),
     })
-}
-
-fn finalize_spans(
-    final_text: &str,
-    trim_start: usize,
-    prefix_len: usize,
-    pending: &[PendingSpan],
-) -> Vec<InlineSpan> {
-    let body_len = final_text.len().saturating_sub(prefix_len);
-    let mut out = Vec::with_capacity(pending.len());
-    for sp in pending {
-        let adj_start = sp.start.saturating_sub(trim_start).min(body_len);
-        let adj_end = sp.end.saturating_sub(trim_start).min(body_len);
-        let is_field = matches!(sp.kind, InlineSpanKind::FieldCode { .. });
-        if adj_end > adj_start || is_field {
-            out.push(InlineSpan::from_byte_range(
-                final_text,
-                prefix_len + adj_start,
-                prefix_len + adj_end,
-                sp.kind.clone(),
-            ));
-        }
-    }
-    out
 }
 
 /// Trims leading/trailing whitespace and collapses internal runs of Unicode whitespace

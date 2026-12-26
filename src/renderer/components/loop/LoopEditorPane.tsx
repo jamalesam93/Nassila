@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LuUpload } from 'react-icons/lu'
-import { segmentManuscriptText } from '../../../engine/manuscript/segments'
 import { useAppCommands } from '../../hooks/use-app-commands'
 import { useBibliographyBridge } from '../../hooks/use-bibliography-bridge'
 import { pushToast } from '../../lib/notify'
@@ -40,6 +39,11 @@ export default function LoopEditorPane({
   const setAuditReferenceSource = useManuscriptAuditStore((s) => s.setAuditReferenceSource)
   const bibliographyCount = useCitationStore((s) => s.citations.length)
   const manuscriptSourceFormat = useManuscriptAuditStore((s) => s.manuscriptSourceFormat)
+  const documentIr = useManuscriptAuditStore((s) => s.documentIr)
+  const irTextSignature = useManuscriptAuditStore((s) => s.irTextSignature)
+  const setDocumentBundle = useManuscriptAuditStore((s) => s.setDocumentBundle)
+  const embedEnabled = useManuscriptAuditStore((s) => s.embedEnabled)
+  const embedBaseUrl = useManuscriptAuditStore((s) => s.embedBaseUrl)
   const selectedTemplateId = useManuscriptAuditStore((s) => s.selectedTemplateId)
   const setSelectedTemplateId = useManuscriptAuditStore((s) => s.setSelectedTemplateId)
   const templateStrict = useManuscriptAuditStore((s) => s.templateStrict)
@@ -106,19 +110,54 @@ export default function LoopEditorPane({
     clearManuscriptJumpTarget()
   }, [clearManuscriptJumpTarget, manuscriptJumpTarget, raw])
 
+  useEffect(() => {
+    if (!raw.trim() || irTextSignature === raw || !window.api?.maktabAnalyzeText) return
+    let cancelled = false
+    const timer = setTimeout(() => {
+      void window.api
+        .maktabAnalyzeText?.(raw)
+        .then((bundle) => {
+          if (cancelled || !bundle) return
+          if (useManuscriptAuditStore.getState().rawManuscriptText !== raw) return
+          setDocumentBundle(raw, bundle)
+          if (embedEnabled && embedBaseUrl.trim() && window.api.maktabClassifyHeadings) {
+            void window.api
+              .maktabClassifyHeadings(embedBaseUrl.trim(), bundle.ir)
+              .then((res) => {
+                if (!cancelled && useManuscriptAuditStore.getState().irTextSignature === raw) {
+                  setDocumentBundle(raw, { ...bundle, ir: res.ir })
+                }
+              })
+              .catch(() => {})
+          }
+        })
+        .catch(() => {})
+    }, 220)
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+    }
+  }, [embedBaseUrl, embedEnabled, irTextSignature, raw, setDocumentBundle])
+
   const preview = useMemo(
     () =>
       previewManuscript(raw, {
         auditReferenceSource,
-        bibliographyCount
+        bibliographyCount,
+        documentIr,
+        irTextSignature
       }),
-    [auditReferenceSource, bibliographyCount, raw]
+    [auditReferenceSource, bibliographyCount, documentIr, irTextSignature, raw]
   )
 
   const hasEmbeddedReferences = useMemo(() => {
     if (!raw.trim()) return false
-    return Boolean(segmentManuscriptText(raw).referencesText?.trim())
-  }, [raw])
+    if (preview.ok && preview.referenceSource === 'embedded') return true
+    if (documentIr && irTextSignature === raw) {
+      return documentIr.reference_sections.some((s) => s.entries.length > 0)
+    }
+    return false
+  }, [documentIr, irTextSignature, preview, raw])
 
   const handleExportRefs = useCallback(async () => {
     setBridgeMessage(null)

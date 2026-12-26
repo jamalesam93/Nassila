@@ -50,7 +50,7 @@ fn ref_header_re() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| {
         Regex::new(
-            r"(?iu)^(?:\d{1,2}(?:\.\d{1,2})?\.?\s*)?(?:references?(?:\s*[-–—:]\s*.+)?|bibliography(?:\s*[-–—:]\s*.+)?|works?\s+cited|literature\s+cited|reference\s+list|cited\s+works|selected\s+bibliography|(?:قائمه\s+|ثبت\s+|فهرس\s+|اهم\s+)?(?:ال)?(?:مراجع|مصادر)(?:\s+و(?:ال)?(?:مصادر|مراجع|دوريات))?(?:\s+(?:العربيه|الاجنبيه|الانجليزيه|الاساسيه|الرئيسيه|العلميه|المعتمده))?(?:\s*\([^)]+\))?(?:\s*[-–—:].+)?|(?:اولا|ثانيا|ثالثا)\s*[:：.]?\s*(?:ال)?(?:مراجع|مصادر).*|الهوامش\s+والمراجع|المراجع\s+والهوامش)\s*[:：.،]?\s*$",
+            r"(?iu)^(?:\d{1,2}(?:\.\d{1,2})?\.?\s*)?(?:references?(?:\s*[-–—:]\s*.+)?|bibliography(?:\s*[-–—:]\s*.+)?|works?\s+cited|literature\s+cited|reference\s+list|cited\s+works|selected\s+bibliography|(?:قائمه\s+|لائحه\s+|ثبت\s+|فهرس\s+|اهم\s+)?(?:ال)?(?:مراجع|مصادر)(?:\s+و(?:ال)?(?:مصادر|مراجع|دوريات))?(?:\s+(?:العربيه|الاجنبيه|الانجليزيه|الاساسيه|الرئيسيه|العلميه|المعتمده))?(?:\s*\([^)]+\))?(?:\s*[-–—:].+)?|(?:اولا|ثانيا|ثالثا)\s*[:：.]?\s*(?:ال)?(?:مراجع|مصادر).*|الهوامش\s+والمراجع|المراجع\s+والهوامش)\s*[:：.،]?\s*$",
         )
         .expect("valid regex")
     })
@@ -60,7 +60,7 @@ fn ref_subheading_re() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| {
         Regex::new(
-            r"(?iu)^(?:(?:اولا|ثانيا|ثالثا|رابعا|خامسا)\s*[:：.\-–—]?\s*(?:ال)?(?:مراجع|مصادر|كتب|رسائل|مقالات|دوريات|تقارير|قوانين|مواقع|بحوث|ابحاث).*|(?:ال)?(?:مراجع\s+(?:العربيه|الاجنبيه|الانجليزيه|الالكترونيه|الشرعيه)|مصادر\s+(?:العربيه|الاجنبيه|الاوليه|الثانويه)|مواقع\s+(?:الالكترونيه|الانترنت)|بحوث(?:\s+(?:الاكاديميه|العلميه))?|ابحاث(?:\s+(?:الاكاديميه|العلميه))?|كتب|رسائل(?:\s+العلميه|\s+الجامعيه)?|مقالات|دوريات|تقارير|قوانين\s+والمعاهدات|القوانين\s+والمعاهدات|وثائق)|(?:primary|secondary|online|electronic|arabic|english|foreign)\s+(?:sources|references)|websites|books|articles|journals|reports|legislation|treaties)\s*[:：.،]?\s*$",
+            r"(?iu)^(?:(?:\d{1,2}\s*[-–—.):]\s*|(?:اولا|ثانيا|ثالثا|رابعا|خامسا)\s*[:：.\-–—]?\s*)?(?:ال)?(?:مراجع|مصادر)(?:\s+(?:باللغه\s+)?(?:العربيه|الفرنسيه|الاجنبيه|الانجليزيه|الالكترونيه|الشرعيه|التراثيه|المترجمه|الاوليه|الثانويه))?|(?:اولا|ثانيا|ثالثا|رابعا|خامسا)\s*[:：.\-–—]?\s*(?:ال)?(?:كتب|رسائل|مقالات|دوريات|تقارير|قوانين|مواقع|بحوث|ابحاث).*|(?:ال)?(?:مواقع\s+(?:الالكترونيه|الانترنت)|مقالات\s+(?:ال)?الكترونيه|بحوث(?:\s+(?:الاكاديميه|العلميه))?|ابحاث(?:\s+(?:الاكاديميه|العلميه))?|كتب|رسائل(?:\s+العلميه|\s+الجامعيه)?|مقالات|دوريات|تقارير|قوانين\s+والمعاهدات|القوانين\s+والمعاهدات|وثائق)|(?:primary|secondary|online|electronic|arabic|english|french|foreign)\s+(?:sources|references)|websites|books|articles|journals|reports|legislation|treaties)\s*[:：.،]?\s*$",
         )
         .expect("valid regex")
     })
@@ -200,6 +200,22 @@ fn is_thematic_divider(s: &str) -> bool {
                 '*' | '-' | '_' | '=' | '~' | '–' | '—' | '―' | '•' | '·' | '✦' | '❖' | '◆' | '★'
             )
         })
+}
+
+fn parse_bare_entry_marker(folded: &str) -> Option<u32> {
+    let s = folded.trim();
+    let digits = if let Some(inner) = s.strip_prefix('[').and_then(|r| r.strip_suffix(']')) {
+        inner.trim()
+    } else if let Some(inner) = s.strip_prefix('(').and_then(|r| r.strip_suffix(')')) {
+        inner.trim()
+    } else {
+        s.strip_suffix('.').or_else(|| s.strip_suffix(')'))?.trim()
+    };
+    if !(1..=3).contains(&digits.len()) || !digits.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    let n = digits.parse::<u32>().ok()?;
+    (1..=999).contains(&n).then_some(n)
 }
 
 /// Parses a leading numeric reference marker from a digit-folded line:
@@ -624,11 +640,18 @@ pub fn segment_document(doc: &mut DocumentIr) {
             let mut newly_claimed: Vec<(usize, SemanticRole)> = vec![(i, prev_header_role)];
             let mut entries: Vec<RawEntry> = Vec::new();
             let mut prev_num: Option<u32> = None;
+            let mut pending_num: Option<u32> = None;
             let mut swallowed_non_ref_headings: usize = 0;
             let mut j = i + 1;
 
             while j < block_count {
                 if claimed[j] {
+                    j += 1;
+                    continue;
+                }
+
+                // Skip floating diagram/callout textboxes (e.g. PRISMA flow diagrams trailing References).
+                if matches!(doc.blocks[j].kind, BlockKind::TextBox) {
                     j += 1;
                     continue;
                 }
@@ -711,10 +734,21 @@ pub fn segment_document(doc: &mut DocumentIr) {
                 let block_id = doc.blocks[j].id;
                 let lines = split_block_entry_lines(txt);
                 for line in lines {
-                    let (explicit_num, cleaned) =
+                    if let Some(bare_n) = parse_bare_entry_marker(&fold_digits(line)) {
+                        pending_num = Some(bare_n);
+                        continue;
+                    }
+                    let (mut explicit_num, cleaned) =
                         extract_entry_number_and_text(&doc.blocks[j], line);
                     if cleaned.is_empty() {
                         continue;
+                    }
+                    if explicit_num.is_none()
+                        && let Some(pn) = pending_num.take()
+                    {
+                        explicit_num = Some(pn);
+                    } else if explicit_num.is_some() {
+                        pending_num = None;
                     }
                     if let Some(n) = explicit_num {
                         prev_num = Some(n);

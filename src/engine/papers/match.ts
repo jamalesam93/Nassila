@@ -1,4 +1,5 @@
 import type { CslItem } from '../types'
+import { cleanDoi, normalizeUnicodeText } from '../shared/text'
 
 export interface PaperIdentitySignals {
   doi?: string
@@ -24,19 +25,8 @@ export interface PaperMatch {
 const FIRST_PAGES = 2
 const DOI_TEXT_PATTERN = /(?:doi[:\s]*|https?:\/\/(?:dx\.)?doi\.org\/)?(10\.\d{4,9}\/[^\s"<>]+)/i
 
-function normalizeDoi(value: string): string {
-  return value.replace(/^https?:\/\/(?:dx\.)?doi\.org\//i, '').toLowerCase().trim()
-}
-
-function normalizeTitle(value: string): string {
-  return value
-    .toLowerCase()
-    .normalize('NFKD')
-    .replace(/\p{Diacritic}/gu, '')
-    .replace(/[^a-z0-9\s]+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-}
+const normalizeDoi = (value: string): string => cleanDoi(value).toLowerCase()
+const normalizeTitle = normalizeUnicodeText
 
 function targetDoi(target: PaperMatchTarget): string | undefined {
   return target.DOI?.trim() ? normalizeDoi(target.DOI) : undefined

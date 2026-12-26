@@ -206,91 +206,58 @@ export function withAuditTrail(
   recorder: AuditTrailRecorder,
   runId: string
 ): ManuscriptAuditServices {
-  const errorMessage = (error: unknown): string =>
-    error instanceof Error ? error.message : String(error)
+  const wrap = async <T>(
+    sourceType: AuditTrailSourceType,
+    identity: string,
+    fn: () => Promise<T>,
+    okMeta: (result: T) => { status?: AuditTrailEvent['status']; payload?: string; payloadSha256?: string },
+    errMeta?: { payload?: string; payloadSha256?: string }
+  ): Promise<T> => {
+    try {
+      const result = await fn()
+      const meta = okMeta(result)
+      makeEvent(recorder, runId, sourceType, identity, meta.status ?? 'ok', {
+        payload: meta.payload,
+        payloadSha256: meta.payloadSha256
+      })
+      return result
+    } catch (error) {
+      makeEvent(recorder, runId, sourceType, identity, 'error', {
+        ...errMeta,
+        message: error instanceof Error ? error.message : String(error)
+      })
+      throw error
+    }
+  }
 
   return {
     ...services,
-    resolveRegistry: async (item) => {
-      const identity = identityForItem(item)
-      try {
-        const result = await services.resolveRegistry(item)
-        makeEvent(recorder, runId, 'registry', identity, 'ok', {
-          payload: `source=${result.source}; l1=${result.l1.status}`
-        })
-        return result
-      } catch (error) {
-        makeEvent(recorder, runId, 'registry', identity, 'error', { message: errorMessage(error) })
-        throw error
-      }
-    },
-    alignMetadata: async (userItem, canonical, source) => {
-      const identity = identityForItem(userItem)
-      try {
-        const result = await services.alignMetadata(userItem, canonical, source)
-        makeEvent(recorder, runId, 'metadata', identity, 'ok', { payload: `l2=${result.l2.status}` })
-        return result
-      } catch (error) {
-        makeEvent(recorder, runId, 'metadata', identity, 'error', { message: errorMessage(error) })
-        throw error
-      }
-    },
-    europePmcJats: async (pmcid, signal) => {
-      try {
-        const result = await services.europePmcJats(pmcid, signal)
-        makeEvent(recorder, runId, 'europe_pmc', pmcid, 'ok', { payload: result.url })
-        return result
-      } catch (error) {
-        makeEvent(recorder, runId, 'europe_pmc', pmcid, 'error', { message: errorMessage(error) })
-        throw error
-      }
-    },
-    unpaywall: async (doi, email, signal) => {
-      try {
-        const result = await services.unpaywall(doi, email, signal)
-        makeEvent(recorder, runId, 'unpaywall', doi, 'ok')
-        return result
-      } catch (error) {
-        makeEvent(recorder, runId, 'unpaywall', doi, 'error', { message: errorMessage(error) })
-        throw error
-      }
-    },
-    fetchOaUrl: async (url, signal) => {
-      try {
-        const result = await services.fetchOaUrl(url, signal)
-        makeEvent(recorder, runId, 'oa_fetch', url, result.blocked ? 'blocked' : 'ok', {
-          payload: `kind=${result.kind}${result.status ? `; status=${result.status}` : ''}`
-        })
-        return result
-      } catch (error) {
-        makeEvent(recorder, runId, 'oa_fetch', url, 'error', { message: errorMessage(error) })
-        throw error
-      }
-    },
-    llmChat: async (config, messages, signal) => {
-      const identity = llmConfigIdentity(config)
+    resolveRegistry: (item) =>
+      wrap('registry', identityForItem(item), () => services.resolveRegistry(item), (r) => ({
+        payload: `source=${r.source}; l1=${r.l1.status}`
+      })),
+    alignMetadata: (userItem, canonical, source) =>
+      wrap('metadata', identityForItem(userItem), () => services.alignMetadata(userItem, canonical, source), (r) => ({
+        payload: `l2=${r.l2.status}`
+      })),
+    europePmcJats: (pmcid, signal) =>
+      wrap('europe_pmc', pmcid, () => services.europePmcJats(pmcid, signal), (r) => ({ payload: r.url })),
+    unpaywall: (doi, email, signal) =>
+      wrap('unpaywall', doi, () => services.unpaywall(doi, email, signal), () => ({})),
+    fetchOaUrl: (url, signal) =>
+      wrap('oa_fetch', url, () => services.fetchOaUrl(url, signal), (r) => ({
+        status: r.blocked ? 'blocked' : 'ok',
+        payload: `kind=${r.kind}${r.status ? `; status=${r.status}` : ''}`
+      })),
+    llmChat: (config, messages, signal) => {
       const { payload, sha256 } = redactLlmPayload(messages)
-      try {
-        const content = await services.llmChat(config, messages, signal)
-        makeEvent(recorder, runId, 'llm', identity, 'ok', { payload, payloadSha256: sha256 })
-        return content
-      } catch (error) {
-        makeEvent(recorder, runId, 'llm', identity, 'error', { payload, payloadSha256: sha256, message: errorMessage(error) })
-        throw error
-      }
+      const extra = { payload, payloadSha256: sha256 }
+      return wrap('llm', llmConfigIdentity(config), () => services.llmChat(config, messages, signal), () => extra, extra)
     },
-    loadSourceArtifact: async (artifact, signal) => {
-      try {
-        const result = await services.loadSourceArtifact(artifact, signal)
-        makeEvent(recorder, runId, 'source_artifact', artifact.path, 'ok', {
-          payload: `status=${result.status}; sha256=${result.artifact.sourceHash ?? ''}`
-        })
-        return result
-      } catch (error) {
-        makeEvent(recorder, runId, 'source_artifact', artifact.path, 'error', { message: errorMessage(error) })
-        throw error
-      }
-    }
+    loadSourceArtifact: (artifact, signal) =>
+      wrap('source_artifact', artifact.path, () => services.loadSourceArtifact(artifact, signal), (r) => ({
+        payload: `status=${r.status}; sha256=${r.artifact.sourceHash ?? ''}`
+      }))
   }
 }
 

@@ -18,6 +18,8 @@ import {
 } from '../../engine/webpage-field-suggestions'
 import { autocorrect } from '../../engine/autocorrect'
 import { validateCitations } from '../../engine/validator'
+import { lookupRaqimCandidates } from '../../engine/resolver/raqim-resolve'
+import { queryWaybackSnapshot, resolveWebpageMetadata } from '../../engine/resolver/webpage-metadata'
 import { useCitationStore } from '../stores/citation-store'
 
 const LOOKUP_KINDS: RaqimLookupKind[] = ['title', 'doi', 'pmid', 'pmcid', 'url']
@@ -94,12 +96,12 @@ export default function RaqimResolvePanel({ item }: RaqimResolvePanelProps) {
   }
 
   const lookup = async (manual: boolean) => {
-    if (!window.api?.lookupRaqimCandidates || networkStatus !== 'online') return
+    if (networkStatus !== 'online') return
     setBusy(true)
     setError(null)
     setSearched(true)
     try {
-      const result = await window.api.lookupRaqimCandidates({
+      const result = await lookupRaqimCandidates({
         item,
         key: manual ? key : undefined,
         kind: manual ? kind : undefined
@@ -143,12 +145,12 @@ export default function RaqimResolvePanel({ item }: RaqimResolvePanelProps) {
   )
 
   const checkWayback = async () => {
-    if (!archiveTargetUrl || !window.api?.checkWaybackAvailability || networkStatus !== 'online') {
+    if (!archiveTargetUrl || networkStatus !== 'online') {
       setWaybackSnapshot(null)
       return
     }
     try {
-      setWaybackSnapshot((await window.api.checkWaybackAvailability(archiveTargetUrl)) ?? null)
+      setWaybackSnapshot((await queryWaybackSnapshot(archiveTargetUrl)) ?? null)
     } catch {
       setWaybackSnapshot(null)
     }
@@ -162,12 +164,12 @@ export default function RaqimResolvePanel({ item }: RaqimResolvePanelProps) {
 
   /** Network webpage metadata — suggest only; never auto-apply. */
   const fetchWebpageMeta = async () => {
-    if (!webpageUrl || !window.api?.resolveWebpageMetadata || networkStatus !== 'online') return
+    if (!webpageUrl || networkStatus !== 'online') return
     setBusy(true)
     setError(null)
     clearFieldSuggestions()
     try {
-      const result = (await window.api.resolveWebpageMetadata(webpageUrl)) as {
+      const result = (await resolveWebpageMetadata(webpageUrl)) as {
         item: CslItem | null
         hostProfile?: { kind: string; stableParser: boolean }
         health: { isDead: boolean; waybackUrl: string }

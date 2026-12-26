@@ -4,7 +4,6 @@ import {
   rankRaqimCandidate,
   textSimilarity
 } from '../../src/engine/resolver/raqim-resolve'
-import { sanitizeRaqimLookupRequest } from '../../src/shared/raqim-resolve-ipc'
 import type { CslItem } from '../../src/engine/types'
 
 const query: CslItem = {
@@ -70,29 +69,4 @@ describe('Raqim candidate ranking', () => {
     })
     expect(Array.isArray(candidates)).toBe(true)
   }, 30_000)
-})
-
-describe('Raqim lookup IPC sanitizer', () => {
-  it('accepts and trims a supported lookup request', () => {
-    const result = sanitizeRaqimLookupRequest({
-      item: query,
-      kind: 'doi',
-      key: ' 10.5281/zenodo.123 '
-    })
-    expect(result?.kind).toBe('doi')
-    expect(result?.key).toBe('10.5281/zenodo.123')
-    expect(result?.item.id).toBe('row-1')
-  })
-
-  it('caps lookup keys and rejects malformed requests', () => {
-    const result = sanitizeRaqimLookupRequest({
-      item: query,
-      kind: 'title',
-      key: 'x'.repeat(600)
-    })
-    expect(result?.key).toHaveLength(500)
-    expect(sanitizeRaqimLookupRequest({ item: query, kind: 'isbn', key: '123' })).toBeNull()
-    expect(sanitizeRaqimLookupRequest({ item: {}, key: 'title' })).toBeNull()
-    expect(sanitizeRaqimLookupRequest({ item: query, key: '   ' })).toBeNull()
-  })
 })

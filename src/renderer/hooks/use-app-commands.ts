@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { APP_MENU_COMMANDS, type AppMenuCommand } from '../../shared/app-menu-commands'
 import { MAX_VERIFICATION_ITEMS } from '../../shared/verification-limits'
 import type { ExportFormat } from '../../engine/types'
+import type { NativeExtractionBundle } from '../../shared/desktop-api'
 import { exportReportJson, exportReportMarkdown } from '../../engine/audit/report'
 import { translatePdfImportWarnings } from '../utils/grounding-i18n'
 import { setAppLocale } from '../i18n/config'
@@ -25,6 +26,25 @@ import {
 
 type ThemeMode = 'light' | 'dark' | 'system'
 
+function maybeClassifyHeadings(text: string, bundle: NativeExtractionBundle): void {
+  const { embedEnabled, embedBaseUrl } = useManuscriptAuditStore.getState()
+  if (!embedEnabled || !embedBaseUrl.trim() || !window.api?.maktabClassifyHeadings) return
+  void window.api
+    .maktabClassifyHeadings(embedBaseUrl.trim(), bundle.ir)
+    .then((res) => {
+      if (useManuscriptAuditStore.getState().irTextSignature === text) {
+        useManuscriptAuditStore.getState().setDocumentBundle(text, {
+          ...bundle,
+          ir: res.ir,
+          ...(res.bodyText !== undefined ? { bodyText: res.bodyText } : {}),
+          ...(res.citationUtf16Spans ? { citationUtf16Spans: res.citationUtf16Spans } : {}),
+          ...(res.outline ? { outline: res.outline } : {})
+        })
+      }
+    })
+    .catch(() => {})
+}
+
 export function useAppCommands() {
   const { t } = useTranslation()
   const setAboutModalOpen = useShellStore((s) => s.setAboutModalOpen)
@@ -35,183 +55,116 @@ export function useAppCommands() {
   const setReviewNotice = useManuscriptAuditStore((s) => s.setReviewNotice)
   const setManuscriptSourceFormat = useManuscriptAuditStore((s) => s.setManuscriptSourceFormat)
   const setAppSurface = useShellStore((s) => s.setAppSurface)
-
-  const {
-    importFiles,
-    exportCitations,
-    runAutocorrect,
-    findMissingDoi,
-    refreshVerification
-  } = useCitationEngine()
+  const { importFiles, exportCitations, runAutocorrect, findMissingDoi, refreshVerification } = useCitationEngine()
   const themeMode = useThemeStore((s) => s.mode)
   const setThemeMode = useThemeStore((s) => s.setMode)
+
+  const saveFileWithToast = useCallback(
+    async (
+      defaultPath: string,
+      filters: { name: string; extensions: string[] }[],
+      getContent: (selectedPath: string) => Promise<string> | string
+    ) => {
+      const path = await window.api?.saveFileDialog({ defaultPath, filters })
+      if (!path) return
+      try {
+        await window.api?.writeFile(path, await getContent(path))
+        pushToast('success', t('notifications.exported', { file: path.split(/[/\\]/).pop() ?? path }))
+      } catch (e) {
+        pushToast('error', t('notifications.exportFailed', { message: (e as Error).message }))
+      }
+    },
+    [t]
+  )
+
+  const importManuscriptSource = useCallback(
+    async (source: { kind: 'path'; path: string } | { kind: 'file'; file: File }) => {
+      const name = source.kind === 'path' ? source.path : source.file.name
+      const ext = name.split('.').pop()?.toLowerCase()
+      let text = ''
+      let sourceFormat: 'docx' | 'pdf' | 'text' = 'text'
+      const setImportProgress = useManuscriptAuditStore.getState().setImportProgress
+
+      try {
+        setImportProgress({ phase: 'reading', processed: 0, total: 0, elapsedMs: 0 })
+        setAuditError(null)
+        setReviewNotice(null)
+
+        let bundle: NativeExtractionBundle | null = null
+        if (ext === 'docx') {
+          if (source.kind === 'path') {
+            if (!window.api?.maktabExtractDocxPath) throw new Error(t('manuscriptAudit.importBridgeMissing'))
+            bundle = await window.api.maktabExtractDocxPath(source.path)
+          } else {
+            if (!window.api?.maktabExtractDocxBytes) throw new Error(t('manuscriptAudit.importBridgeMissing'))
+            bundle = await window.api.maktabExtractDocxBytes(await source.file.arrayBuffer())
+          }
+          sourceFormat = 'docx'
+          if (bundle.legacy.warnings.length > 0) {
+            setReviewNotice(t('manuscriptAudit.docxWarnings', { count: bundle.legacy.warnings.length }))
+          }
+        } else if (ext === 'pdf') {
+          setImportProgress({ phase: 'checking', processed: 0, total: 0, elapsedMs: 0 })
+          const ocrEnabled = useManuscriptAuditStore.getState().enhancedOcr
+          if (source.kind === 'path') {
+            if (!window.api?.maktabExtractPdfPath) throw new Error(t('manuscriptAudit.importBridgeMissing'))
+            bundle = await window.api.maktabExtractPdfPath(source.path, { ocrEnabled })
+          } else {
+            if (!window.api?.maktabExtractPdfBytes) throw new Error(t('manuscriptAudit.importBridgeMissing'))
+            bundle = await window.api.maktabExtractPdfBytes(await source.file.arrayBuffer(), { ocrEnabled })
+          }
+          sourceFormat = 'pdf'
+          if (bundle.legacy.needsReview) {
+            setAuditError(null)
+            setReviewNotice(bundle.legacy.warnings.length > 0 ? translatePdfImportWarnings(bundle.legacy.warnings) : t('manuscriptAudit.reviewNeeded'))
+          } else if (bundle.legacy.warnings.length > 0) {
+            setReviewNotice(null)
+            setAuditError(translatePdfImportWarnings(bundle.legacy.warnings))
+          }
+        } else {
+          text = source.kind === 'path' ? ((await window.api?.readFile(source.path)) ?? '') : await source.file.text()
+        }
+
+        if (bundle) {
+          text = bundle.legacy.text
+          useManuscriptAuditStore.getState().setDocumentBundle(text, bundle)
+          maybeClassifyHeadings(text, bundle)
+        }
+        if (!text.trim()) {
+          setAuditError(t('manuscriptAudit.importEmpty'))
+          return
+        }
+        setRawManuscriptText(text)
+        setManuscriptSourceFormat(sourceFormat)
+        setAppSurface('loop')
+        if (sourceFormat !== 'pdf') setAuditError(null)
+      } catch (e) {
+        setAuditError(t('manuscriptAudit.importFailed', { message: (e as Error).message }))
+      } finally {
+        setImportProgress(null)
+      }
+    },
+    [setAppSurface, setAuditError, setManuscriptSourceFormat, setRawManuscriptText, setReviewNotice, t]
+  )
+
+  const importManuscriptFromPath = useCallback((path: string) => importManuscriptSource({ kind: 'path', path }), [importManuscriptSource])
+  const importManuscriptFromFile = useCallback((file: File) => importManuscriptSource({ kind: 'file', file }), [importManuscriptSource])
 
   const importReferences = useCallback(async () => {
     const paths = await window.api?.openFileDialog({ multiSelections: true })
     if (!paths?.length) return
-
-    const setBibliographyImportStatus = useShellStore.getState().setBibliographyImportStatus
-    setBibliographyImportStatus('')
+    const setStatus = useShellStore.getState().setBibliographyImportStatus
+    setStatus('')
     const summary = await importFiles(paths)
-    const fileLabel =
-      paths.length === 1
-        ? (paths[0].split(/[/\\]/).pop() ?? paths[0])
-        : t('inputPanel.importMultiFiles', { count: paths.length })
-
-    if (summary.totalItems > 0) {
-      setBibliographyImportStatus(
-        t('inputPanel.importStatus', { count: summary.totalItems, file: fileLabel })
-      )
-    } else if (summary.errors.length > 0) {
-      setBibliographyImportStatus(
-        t('inputPanel.parseStatusErrors', { errors: summary.errors.join('; ') })
-      )
-    } else {
-      setBibliographyImportStatus(t('inputPanel.parseStatusNone'))
-    }
+    const fileLabel = paths.length === 1 ? (paths[0].split(/[/\\]/).pop() ?? paths[0]) : t('inputPanel.importMultiFiles', { count: paths.length })
+    setStatus(
+      summary.totalItems > 0
+        ? t('inputPanel.importStatus', { count: summary.totalItems, file: fileLabel })
+        : summary.errors.length > 0
+          ? t('inputPanel.parseStatusErrors', { errors: summary.errors.join('; ') })
+          : t('inputPanel.parseStatusNone')
+    )
   }, [importFiles, t])
-
-  const importManuscriptFromPath = useCallback(
-    async (first: string) => {
-      const ext = first.split('.').pop()?.toLowerCase()
-      let text = ''
-      let sourceFormat: 'docx' | 'pdf' | 'text' = 'text'
-      const setImportProgress = useManuscriptAuditStore.getState().setImportProgress
-
-      try {
-        setImportProgress({ phase: 'reading', processed: 0, total: 0, elapsedMs: 0 })
-        setAuditError(null)
-        setReviewNotice(null)
-
-        if (ext === 'docx') {
-          if (!window.api?.maktabExtractDocxPath) {
-            throw new Error(t('manuscriptAudit.importBridgeMissing'))
-          }
-          const bundle = await window.api.maktabExtractDocxPath(first)
-          text = bundle.legacy.text
-          sourceFormat = 'docx'
-          if (bundle.legacy.warnings.length > 0) {
-            setReviewNotice(
-              t('manuscriptAudit.docxWarnings', { count: bundle.legacy.warnings.length })
-            )
-          }
-        } else if (ext === 'pdf') {
-          if (!window.api?.maktabExtractPdfPath) {
-            throw new Error(t('manuscriptAudit.importBridgeMissing'))
-          }
-          setImportProgress({ phase: 'checking', processed: 0, total: 0, elapsedMs: 0 })
-          const ocrEnabled = useManuscriptAuditStore.getState().enhancedOcr
-          const bundle = await window.api.maktabExtractPdfPath(first, { ocrEnabled })
-          const extraction = bundle.legacy
-          text = extraction.text
-          sourceFormat = 'pdf'
-          if (extraction.needsReview) {
-            setAuditError(null)
-            setReviewNotice(
-              extraction.warnings.length > 0
-                ? translatePdfImportWarnings(extraction.warnings)
-                : t('manuscriptAudit.reviewNeeded')
-            )
-          } else if (extraction.warnings.length > 0) {
-            setReviewNotice(null)
-            setAuditError(translatePdfImportWarnings(extraction.warnings))
-          } else {
-            setReviewNotice(null)
-            setAuditError(null)
-          }
-        } else {
-          text = (await window.api?.readFile(first)) ?? ''
-        }
-
-        if (!text.trim()) {
-          setAuditError(t('manuscriptAudit.importEmpty'))
-          return
-        }
-
-        setRawManuscriptText(text)
-        setManuscriptSourceFormat(sourceFormat)
-        setAppSurface('loop')
-        if (sourceFormat !== 'pdf') setAuditError(null)
-      } catch (e) {
-        setAuditError(t('manuscriptAudit.importFailed', { message: (e as Error).message }))
-      } finally {
-        setImportProgress(null)
-      }
-    },
-    [setAppSurface, setAuditError, setManuscriptSourceFormat, setRawManuscriptText, setReviewNotice, t]
-  )
-
-  const importManuscriptFromFile = useCallback(
-    async (file: File) => {
-      const ext = file.name.split('.').pop()?.toLowerCase()
-      let text = ''
-      let sourceFormat: 'docx' | 'pdf' | 'text' = 'text'
-      const setImportProgress = useManuscriptAuditStore.getState().setImportProgress
-
-      try {
-        setImportProgress({ phase: 'reading', processed: 0, total: 0, elapsedMs: 0 })
-        setAuditError(null)
-        setReviewNotice(null)
-
-        if (ext === 'docx') {
-          if (!window.api?.maktabExtractDocxBytes) {
-            throw new Error(t('manuscriptAudit.importBridgeMissing'))
-          }
-          const bundle = await window.api.maktabExtractDocxBytes(await file.arrayBuffer())
-          text = bundle.legacy.text
-          sourceFormat = 'docx'
-          if (bundle.legacy.warnings.length > 0) {
-            setReviewNotice(
-              t('manuscriptAudit.docxWarnings', { count: bundle.legacy.warnings.length })
-            )
-          }
-        } else if (ext === 'pdf') {
-          if (!window.api?.maktabExtractPdfBytes) {
-            throw new Error(t('manuscriptAudit.importBridgeMissing'))
-          }
-          setImportProgress({ phase: 'checking', processed: 0, total: 0, elapsedMs: 0 })
-          const ocrEnabled = useManuscriptAuditStore.getState().enhancedOcr
-          const bundle = await window.api.maktabExtractPdfBytes(await file.arrayBuffer(), {
-            ocrEnabled
-          })
-          const extraction = bundle.legacy
-          text = extraction.text
-          sourceFormat = 'pdf'
-          if (extraction.needsReview) {
-            setAuditError(null)
-            setReviewNotice(
-              extraction.warnings.length > 0
-                ? translatePdfImportWarnings(extraction.warnings)
-                : t('manuscriptAudit.reviewNeeded')
-            )
-          } else if (extraction.warnings.length > 0) {
-            setReviewNotice(null)
-            setAuditError(translatePdfImportWarnings(extraction.warnings))
-          } else {
-            setReviewNotice(null)
-            setAuditError(null)
-          }
-        } else {
-          text = await file.text()
-        }
-
-        if (!text.trim()) {
-          setAuditError(t('manuscriptAudit.importEmpty'))
-          return
-        }
-
-        setRawManuscriptText(text)
-        setManuscriptSourceFormat(sourceFormat)
-        setAppSurface('loop')
-        if (sourceFormat !== 'pdf') setAuditError(null)
-      } catch (e) {
-        setAuditError(t('manuscriptAudit.importFailed', { message: (e as Error).message }))
-      } finally {
-        setImportProgress(null)
-      }
-    },
-    [setAppSurface, setAuditError, setManuscriptSourceFormat, setRawManuscriptText, setReviewNotice, t]
-  )
 
   const importManuscript = useCallback(async () => {
     try {
@@ -227,60 +180,73 @@ export function useAppCommands() {
           { name: 'Plain Text', extensions: ['txt', 'md'] }
         ]
       })
-      if (!paths || paths.length === 0) return
-
-      await importManuscriptFromPath(paths[0])
+      if (paths?.[0]) await importManuscriptFromPath(paths[0])
     } catch (e) {
       setAuditError(t('manuscriptAudit.importFailed', { message: (e as Error).message }))
     }
   }, [importManuscriptFromPath, setAuditError, t])
 
   const exportCslJson = useCallback(async () => {
-    const store = useCitationStore.getState()
-    if (store.citations.length === 0) return
+    if (useCitationStore.getState().citations.length === 0) return
+    await saveFileWithToast('citations.json', [{ name: 'CSL-JSON', extensions: ['json'] }], () => exportCitations('csl-json'))
+  }, [exportCitations, saveFileWithToast])
 
-    const path = await window.api?.saveFileDialog({
-      defaultPath: 'citations.json',
-      filters: [{ name: 'CSL-JSON', extensions: ['json'] }]
-    })
-    if (!path) return
+  const exportBibliographyWithNotify = useCallback(
+    async (overrideFormat?: ExportFormat) => {
+      if (useCitationStore.getState().citations.length === 0) return
+      const defaultPath = overrideFormat === 'bibtex' ? 'references.bib' : overrideFormat === 'csl-json' ? 'references.json' : overrideFormat === 'plain-text' ? 'references.txt' : 'references.ris'
+      await saveFileWithToast(
+        defaultPath,
+        [
+          { name: 'RIS Bibliography', extensions: ['ris'] },
+          { name: 'BibTeX Bibliography', extensions: ['bib'] },
+          { name: 'CSL-JSON', extensions: ['json'] },
+          { name: 'Formatted Plain Text', extensions: ['txt'] }
+        ],
+        (path) => {
+          const ext = path.split('.').pop()?.toLowerCase()
+          const fmt: ExportFormat = overrideFormat ?? (ext === 'bib' ? 'bibtex' : ext === 'json' ? 'csl-json' : ext === 'txt' ? 'plain-text' : 'ris')
+          return exportCitations(fmt)
+        }
+      )
+    },
+    [exportCitations, saveFileWithToast]
+  )
 
-    try {
-      await window.api?.writeFile(path, await exportCitations('csl-json'))
-      const file = path.split(/[/\\]/).pop() ?? path
-      pushToast('success', t('notifications.exported', { file }))
-    } catch (e) {
-      pushToast('error', t('notifications.exportFailed', { message: (e as Error).message }))
-    }
-  }, [exportCitations, t])
+  const exportRis = useCallback(() => exportBibliographyWithNotify('ris'), [exportBibliographyWithNotify])
+  const exportBibtex = useCallback(() => exportBibliographyWithNotify('bibtex'), [exportBibliographyWithNotify])
+
+  const exportManuscriptAuditJson = useCallback(async () => {
+    const report = useManuscriptAuditStore.getState().report
+    if (!report) return
+    await saveFileWithToast(`manuscript-audit_${manuscriptAuditExportTimestamp()}.json`, [{ name: 'JSON', extensions: ['json'] }], () => exportReportJson(report))
+  }, [saveFileWithToast])
+
+  const exportManuscriptAuditMarkdown = useCallback(async () => {
+    const report = useManuscriptAuditStore.getState().report
+    if (!report) return
+    await saveFileWithToast(`manuscript-audit_${manuscriptAuditExportTimestamp()}.md`, [{ name: 'Markdown', extensions: ['md'] }], () => exportReportMarkdown(report))
+  }, [saveFileWithToast])
 
   const findMissingDois = useCallback(async () => {
     const store = useCitationStore.getState()
-    if (store.networkStatus !== 'online') {
-      pushToast('warn', t('notifications.offline'))
-      return
-    }
+    if (store.networkStatus !== 'online') return pushToast('warn', t('notifications.offline'))
     const missing = store.citations.filter((item) => !item.DOI)
     let found = 0
-    for (const item of missing) {
-      const logs = await findMissingDoi(item.id)
-      if (logs.length > 0) found += 1
-    }
+    for (const item of missing) if ((await findMissingDoi(item.id)).length > 0) found += 1
     pushToast('success', t('notifications.doiFound', { found, total: missing.length }))
   }, [findMissingDoi, t])
 
   const verifyReferences = useCallback(async () => {
     const store = useCitationStore.getState()
-    if (store.networkStatus !== 'online') {
-      pushToast('warn', t('notifications.offline'))
-      return
-    }
+    if (store.networkStatus !== 'online') return pushToast('warn', t('notifications.offline'))
     if (store.citations.length === 0) return
     try {
       await refreshVerification(store.citations)
-      const mismatches = useCitationStore.getState().verificationMismatches.length
-      const verified = Math.min(store.citations.length, MAX_VERIFICATION_ITEMS)
-      pushToast('success', t('notifications.verifyComplete', { verified, mismatches }))
+      pushToast('success', t('notifications.verifyComplete', {
+        verified: Math.min(store.citations.length, MAX_VERIFICATION_ITEMS),
+        mismatches: useCitationStore.getState().verificationMismatches.length
+      }))
     } catch (e) {
       pushToast('error', t('notifications.verifyFailed', { message: (e as Error).message }))
     }
@@ -298,243 +264,79 @@ export function useAppCommands() {
     }
   }, [t])
 
-  const exportManuscriptAuditJson = useCallback(async () => {
-    const report = useManuscriptAuditStore.getState().report
-    if (!report) return
-    const stamp = manuscriptAuditExportTimestamp()
-    const path = await window.api?.saveFileDialog({
-      defaultPath: `manuscript-audit_${stamp}.json`,
-      filters: [{ name: 'JSON', extensions: ['json'] }]
-    })
-    if (!path) return
-    try {
-      await window.api?.writeFile(path, exportReportJson(report))
-      const file = path.split(/[/\\]/).pop() ?? path
-      pushToast('success', t('notifications.exported', { file }))
-    } catch (e) {
-      pushToast('error', t('notifications.exportFailed', { message: (e as Error).message }))
-    }
-  }, [t])
-
-  const exportManuscriptAuditMarkdown = useCallback(async () => {
-    const report = useManuscriptAuditStore.getState().report
-    if (!report) return
-    const stamp = manuscriptAuditExportTimestamp()
-    const path = await window.api?.saveFileDialog({
-      defaultPath: `manuscript-audit_${stamp}.md`,
-      filters: [{ name: 'Markdown', extensions: ['md'] }]
-    })
-    if (!path) return
-    try {
-      await window.api?.writeFile(path, exportReportMarkdown(report))
-      const file = path.split(/[/\\]/).pop() ?? path
-      pushToast('success', t('notifications.exported', { file }))
-    } catch (e) {
-      pushToast('error', t('notifications.exportFailed', { message: (e as Error).message }))
-    }
-  }, [t])
-
   const runAutocorrectWithNotify = useCallback(async (useOnline = true) => {
     const log = await runAutocorrect(useOnline)
-    if (log.length > 0) {
-      pushToast('success', t('notifications.autocorrectComplete', { count: log.length }))
-    } else {
-      pushToast('info', t('notifications.autocorrectNone'))
-    }
+    pushToast(log.length > 0 ? 'success' : 'info', log.length > 0 ? t('notifications.autocorrectComplete', { count: log.length }) : t('notifications.autocorrectNone'))
     return log
   }, [runAutocorrect, t])
 
-  const exportBibliographyWithNotify = useCallback(async (overrideFormat?: ExportFormat): Promise<void> => {
-    const store = useCitationStore.getState()
-    if (store.citations.length === 0) return
-
-    const defaultPath =
-      overrideFormat === 'bibtex'
-        ? 'references.bib'
-        : overrideFormat === 'csl-json'
-          ? 'references.json'
-          : overrideFormat === 'plain-text'
-            ? 'references.txt'
-            : 'references.ris'
-
-    const path = await window.api?.saveFileDialog({
-      defaultPath,
-      filters: [
-        { name: 'RIS Bibliography', extensions: ['ris'] },
-        { name: 'BibTeX Bibliography', extensions: ['bib'] },
-        { name: 'CSL-JSON', extensions: ['json'] },
-        { name: 'Formatted Plain Text', extensions: ['txt'] }
-      ]
-    })
-    if (!path) return
-
-    const ext = path.split('.').pop()?.toLowerCase()
-    let format: ExportFormat = overrideFormat ?? 'ris'
-    if (!overrideFormat) {
-      if (ext === 'bib') format = 'bibtex'
-      else if (ext === 'json') format = 'csl-json'
-      else if (ext === 'txt') format = 'plain-text'
-      else if (ext === 'ris') format = 'ris'
-    }
-
-    try {
-      const content = await exportCitations(format)
-      await window.api?.writeFile(path, content)
-      const file = path.split(/[/\\]/).pop() ?? path
-      pushToast('success', t('notifications.exported', { file }))
-    } catch (e) {
-      pushToast('error', t('notifications.exportFailed', { message: (e as Error).message }))
-    }
-  }, [exportCitations, t])
-
-  const exportRis = useCallback(async () => {
-    await exportBibliographyWithNotify('ris')
-  }, [exportBibliographyWithNotify])
-
-  const exportBibtex = useCallback(async () => {
-    await exportBibliographyWithNotify('bibtex')
-  }, [exportBibliographyWithNotify])
-
   const cycleTheme = useCallback(() => {
-    const next: Record<ThemeMode, ThemeMode> = {
-      system: 'light',
-      light: 'dark',
-      dark: 'system'
-    }
+    const next: Record<ThemeMode, ThemeMode> = { system: 'light', light: 'dark', dark: 'system' }
     setThemeMode(next[themeMode])
   }, [setThemeMode, themeMode])
 
-  const executeCommand = useCallback(async (command: AppMenuCommand) => {
-    const store = useCitationStore.getState()
-
-    switch (command) {
-      case APP_MENU_COMMANDS.NEW_SESSION:
-        if (sessionIsDirty()) {
-          const ok = window.confirm(t('project.newSessionConfirm'))
-          if (!ok) return
+  const executeCommand = useCallback(
+    async (command: AppMenuCommand) => {
+      const store = useCitationStore.getState()
+      switch (command) {
+        case APP_MENU_COMMANDS.NEW_SESSION:
+          if (sessionIsDirty() && !window.confirm(t('project.newSessionConfirm'))) return
+          clearFullSession()
+          return
+        case APP_MENU_COMMANDS.OPEN_PROJECT: {
+          if (sessionIsDirty() && !window.confirm(t('project.openConfirmDirty'))) return
+          const paths = await window.api?.openFileDialog({ filters: [{ name: 'Nassila project', extensions: ['nassila', 'json'] }], multiSelections: false })
+          if (!paths?.[0] || !window.api) return
+          try {
+            applyNassilaProject(parseNassilaProject(await window.api.readFile(paths[0])))
+            pushToast('success', t('project.opened'))
+          } catch (err) {
+            pushToast('error', err instanceof Error ? err.message : t('project.openFailed'))
+          }
+          return
         }
-        clearFullSession()
-        return
-      case APP_MENU_COMMANDS.OPEN_PROJECT: {
-        if (sessionIsDirty()) {
-          const ok = window.confirm(t('project.openConfirmDirty'))
-          if (!ok) return
+        case APP_MENU_COMMANDS.SAVE_PROJECT: {
+          if (!window.api) return
+          const path = await window.api.saveFileDialog({ defaultPath: 'manuscript.nassila', filters: [{ name: 'Nassila project', extensions: ['nassila'] }] })
+          if (!path) return
+          try {
+            await window.api.writeFile(path, serializeNassilaProject(snapshotNassilaProject()))
+            markSessionClean()
+            pushToast('success', t('project.saved'))
+          } catch (err) {
+            pushToast('error', err instanceof Error ? err.message : t('project.saveFailed'))
+          }
+          return
         }
-        const paths = await window.api?.openFileDialog({
-          filters: [{ name: 'Nassila project', extensions: ['nassila', 'json'] }],
-          multiSelections: false
-        })
-        if (!paths?.[0] || !window.api) return
-        try {
-          const raw = await window.api.readFile(paths[0])
-          applyNassilaProject(parseNassilaProject(raw))
-          pushToast('success', t('project.opened'))
-        } catch (err) {
-          pushToast('error', err instanceof Error ? err.message : t('project.openFailed'))
-        }
-        return
+        case APP_MENU_COMMANDS.IMPORT_REFERENCES: return importReferences()
+        case APP_MENU_COMMANDS.EXPORT_BIBLIOGRAPHY: return exportBibliographyWithNotify()
+        case APP_MENU_COMMANDS.EXPORT_CSL_JSON: return exportCslJson()
+        case APP_MENU_COMMANDS.UNDO: return store.undo()
+        case APP_MENU_COMMANDS.REDO: return store.redo()
+        case APP_MENU_COMMANDS.CLEAR_CITATIONS: return store.clearCitations()
+        case APP_MENU_COMMANDS.RUN_AUTOCORRECT: await runAutocorrectWithNotify(true); return
+        case APP_MENU_COMMANDS.FIND_MISSING_DOIS: return findMissingDois()
+        case APP_MENU_COMMANDS.VERIFY_ONLINE: return verifyReferences()
+        case APP_MENU_COMMANDS.DETECT_DUPLICATES: return detectDuplicates()
+        case APP_MENU_COMMANDS.SELECT_STYLE:
+          useShellStore.getState().setAppSurface('bibliography')
+          useShellStore.getState().setBibliographyDrawerOpen(true)
+          requestAnimationFrame(() => document.querySelector<HTMLInputElement>('[data-style-search-input]')?.focus())
+          return
+        case APP_MENU_COMMANDS.SET_THEME_SYSTEM: return setThemeMode('system')
+        case APP_MENU_COMMANDS.SET_THEME_LIGHT: return setThemeMode('light')
+        case APP_MENU_COMMANDS.SET_THEME_DARK: return setThemeMode('dark')
+        case APP_MENU_COMMANDS.TOGGLE_THEME: return cycleTheme()
+        case APP_MENU_COMMANDS.SHOW_SETTINGS: return setSettingsModalOpen(true)
+        case APP_MENU_COMMANDS.CHECK_FOR_UPDATES: return openAboutForUpdateCheck()
+        case APP_MENU_COMMANDS.SHOW_ABOUT: return setAboutModalOpen(true)
+        case APP_MENU_COMMANDS.SET_LOCALE_EN: return setAppLocale('en')
+        case APP_MENU_COMMANDS.SET_LOCALE_AR: return setAppLocale('ar')
+        default: return
       }
-      case APP_MENU_COMMANDS.SAVE_PROJECT: {
-        if (!window.api) return
-        const path = await window.api.saveFileDialog({
-          defaultPath: 'manuscript.nassila',
-          filters: [{ name: 'Nassila project', extensions: ['nassila'] }]
-        })
-        if (!path) return
-        try {
-          await window.api.writeFile(path, serializeNassilaProject(snapshotNassilaProject()))
-          markSessionClean()
-          pushToast('success', t('project.saved'))
-        } catch (err) {
-          pushToast('error', err instanceof Error ? err.message : t('project.saveFailed'))
-        }
-        return
-      }
-      case APP_MENU_COMMANDS.IMPORT_REFERENCES:
-        await importReferences()
-        return
-      case APP_MENU_COMMANDS.EXPORT_BIBLIOGRAPHY:
-        await exportBibliographyWithNotify()
-        return
-      case APP_MENU_COMMANDS.EXPORT_CSL_JSON:
-        await exportCslJson()
-        return
-      case APP_MENU_COMMANDS.UNDO:
-        store.undo()
-        return
-      case APP_MENU_COMMANDS.REDO:
-        store.redo()
-        return
-      case APP_MENU_COMMANDS.CLEAR_CITATIONS:
-        store.clearCitations()
-        return
-      case APP_MENU_COMMANDS.OPEN_DOCS:
-      case APP_MENU_COMMANDS.REPORT_ISSUE:
-        return
-      case APP_MENU_COMMANDS.RUN_AUTOCORRECT:
-        await runAutocorrectWithNotify(true)
-        return
-      case APP_MENU_COMMANDS.FIND_MISSING_DOIS:
-        await findMissingDois()
-        return
-      case APP_MENU_COMMANDS.VERIFY_ONLINE:
-        await verifyReferences()
-        return
-      case APP_MENU_COMMANDS.DETECT_DUPLICATES:
-        detectDuplicates()
-        return
-      case APP_MENU_COMMANDS.SELECT_STYLE:
-        useShellStore.getState().setAppSurface('bibliography')
-        useShellStore.getState().setBibliographyDrawerOpen(true)
-        requestAnimationFrame(() => {
-          document.querySelector<HTMLInputElement>('[data-style-search-input]')?.focus()
-        })
-        return
-      case APP_MENU_COMMANDS.SET_THEME_SYSTEM:
-        setThemeMode('system')
-        return
-      case APP_MENU_COMMANDS.SET_THEME_LIGHT:
-        setThemeMode('light')
-        return
-      case APP_MENU_COMMANDS.SET_THEME_DARK:
-        setThemeMode('dark')
-        return
-      case APP_MENU_COMMANDS.TOGGLE_THEME:
-        cycleTheme()
-        return
-      case APP_MENU_COMMANDS.SHOW_SETTINGS:
-        setSettingsModalOpen(true)
-        return
-      case APP_MENU_COMMANDS.CHECK_FOR_UPDATES:
-        openAboutForUpdateCheck()
-        return
-      case APP_MENU_COMMANDS.SHOW_ABOUT:
-        setAboutModalOpen(true)
-        return
-      case APP_MENU_COMMANDS.SET_LOCALE_EN:
-        setAppLocale('en')
-        return
-      case APP_MENU_COMMANDS.SET_LOCALE_AR:
-        setAppLocale('ar')
-        return
-      default:
-        return
-    }
-  }, [
-    cycleTheme,
-    detectDuplicates,
-    exportCslJson,
-    exportBibliographyWithNotify,
-    findMissingDois,
-    importReferences,
-    runAutocorrectWithNotify,
-    setAboutModalOpen,
-    openAboutForUpdateCheck,
-    setSettingsModalOpen,
-    setThemeMode,
-    t,
-    verifyReferences
-  ])
+    },
+    [cycleTheme, detectDuplicates, exportBibliographyWithNotify, exportCslJson, findMissingDois, importReferences, openAboutForUpdateCheck, runAutocorrectWithNotify, setAboutModalOpen, setSettingsModalOpen, setThemeMode, t, verifyReferences]
+  )
 
   return {
     cycleTheme,

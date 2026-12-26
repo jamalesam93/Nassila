@@ -5,12 +5,14 @@
 
 use std::collections::HashMap;
 
-use maktab_ir::{InlineSpan, InlineSpanKind, NoteIr};
+use maktab_ir::{InlineSpanKind, NoteIr};
 use quick_xml::Reader;
 use quick_xml::events::Event;
 
 use crate::DocxError;
-use crate::xml_util::{attr_val, resolve_general_ref};
+use crate::xml_util::{
+    PendingSpan, attr_val, finalize_spans, push_ooxml_empty_char, resolve_general_ref,
+};
 
 /// Parses `word/footnotes.xml` into isolated [`NoteIr`] items.
 pub(crate) fn parse_footnotes(
@@ -26,12 +28,6 @@ pub(crate) fn parse_endnotes(
     rels: &HashMap<String, String>,
 ) -> Result<Vec<NoteIr>, DocxError> {
     parse_notes_xml(xml, "endnote", rels)
-}
-
-struct PendingSpan {
-    start: usize,
-    end: usize,
-    kind: InlineSpanKind,
 }
 
 fn parse_notes_xml(
@@ -132,9 +128,9 @@ fn parse_notes_xml(
                             run_is_sup = true;
                         }
                     }
-                    "tab" if in_r => run_text.push('\t'),
-                    "br" | "cr" if in_r => run_text.push('\n'),
-                    "noBreakHyphen" if in_r => run_text.push('-'),
+                    "tab" | "br" | "cr" | "noBreakHyphen" if in_r => {
+                        push_ooxml_empty_char(e.local_name().as_ref(), &mut run_text);
+                    }
                     _ => {}
                 }
             }
@@ -164,7 +160,7 @@ fn parse_notes_xml(
                         let trimmed_start = note_text.len() - note_text.trim_start().len();
                         let trimmed = note_text.trim();
                         if !trimmed.is_empty() {
-                            let spans = finalize_spans(trimmed, trimmed_start, &note_spans);
+                            let spans = finalize_spans(trimmed, trimmed_start, 0, &note_spans);
                             notes.push(NoteIr {
                                 id,
                                 text: trimmed.to_owned(),
@@ -266,23 +262,6 @@ fn parse_notes_xml(
     }
 
     Ok(notes)
-}
-
-fn finalize_spans(trimmed: &str, trim_start: usize, pending: &[PendingSpan]) -> Vec<InlineSpan> {
-    let mut out = Vec::with_capacity(pending.len());
-    for sp in pending {
-        let start = sp.start.saturating_sub(trim_start).min(trimmed.len());
-        let end = sp.end.saturating_sub(trim_start).min(trimmed.len());
-        if end > start {
-            out.push(InlineSpan::from_byte_range(
-                trimmed,
-                start,
-                end,
-                sp.kind.clone(),
-            ));
-        }
-    }
-    out
 }
 
 #[cfg(test)]

@@ -1,9 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('../../src/engine/network/http', () => ({
-  fetchWithPolicy: vi.fn(),
-  readJsonResponse: vi.fn(async (response: Response) => response.json())
-}))
+vi.mock('../../src/engine/network/http', () => {
+  const fetchWithPolicy = vi.fn()
+  const readJsonResponse = vi.fn(async (response: Response) => response.json())
+  const fetchJsonOrNull = async (input: string | URL, init?: RequestInit, policy?: unknown) => {
+    try {
+      const response = await fetchWithPolicy(input, init, policy)
+      if (!response?.ok) return null
+      return await readJsonResponse(response)
+    } catch {
+      return null
+    }
+  }
+  return { fetchWithPolicy, readJsonResponse, fetchJsonOrNull }
+})
 
 import { fetchWithPolicy } from '../../src/engine/network/http'
 import {

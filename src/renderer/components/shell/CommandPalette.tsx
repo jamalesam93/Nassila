@@ -2,27 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import {
-  LuBookMarked,
-  LuCopyCheck,
-  LuDownload,
-  LuFileText,
-  LuInfo,
-  LuLanguages,
-  LuLayoutGrid,
-  LuMaximize2,
-  LuMonitor,
-  LuMoon,
-  LuPanelLeft,
-  LuPanelRight,
-  LuRedo2,
-  LuSearch,
-  LuSettings,
-  LuShieldCheck,
-  LuSparkles,
-  LuSun,
-  LuTable2,
-  LuUndo2,
-  LuUpload
+  LuBookMarked, LuCopyCheck, LuDownload, LuFileText, LuInfo, LuLanguages,
+  LuLayoutGrid, LuMaximize2, LuMonitor, LuMoon, LuPanelLeft, LuPanelRight,
+  LuRedo2, LuSearch, LuSettings, LuShieldCheck, LuSparkles, LuSun,
+  LuTable2, LuUndo2, LuUpload
 } from 'react-icons/lu'
 import { useAppCommands } from '../../hooks/use-app-commands'
 import i18n, { setAppLocale } from '../../i18n/config'
@@ -38,11 +21,17 @@ interface PaletteCommand {
   group: string
   label: string
   keywords: string
-  shortcut?: string
   icon: typeof LuFileText
-  disabled?: boolean
   run: () => void
+  shortcut?: string
+  disabled?: boolean
 }
+
+const cmd = (
+  id: string, group: string, label: string, keywords: string,
+  icon: typeof LuFileText, run: () => void,
+  opts?: { shortcut?: string; disabled?: boolean }
+): PaletteCommand => ({ id, group, label, keywords, icon, run, ...opts })
 
 /** Keyboard-first Ctrl+K command palette with bilingual fuzzy filtering. */
 export default function CommandPalette() {
@@ -68,21 +57,7 @@ export default function CommandPalette() {
   const networkStatus = useCitationStore((s) => s.networkStatus)
   const report = useManuscriptAuditStore((s) => s.report)
 
-  const {
-    detectDuplicates,
-    exportBibliography,
-    exportBibtex,
-    exportCslJson,
-    exportManuscriptAuditJson,
-    exportManuscriptAuditMarkdown,
-    exportRis,
-    findMissingDois,
-    importManuscript,
-    importReferences,
-    runAutocorrect,
-    verifyReferences
-  } = useAppCommands()
-
+  const app = useAppCommands()
   const [query, setQuery] = useState('')
   const [activeIndex, setActiveIndex] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -101,318 +76,59 @@ export default function CommandPalette() {
     const gExp = t('shell.commandGroupExport')
     const gPref = t('shell.commandGroupPrefs')
     const online = networkStatus === 'online'
+    const noCites = citationCount === 0
 
-    const list: PaletteCommand[] = [
-      {
-        id: 'nav-loop',
-        group: gNav,
-        label: t('shell.mode.manuscript'),
-        keywords: 'manuscript loop audit مخطوطة تدقيق',
-        icon: LuFileText,
-        run: () => setLoopTab('manuscript')
-      },
-      {
-        id: 'nav-table',
-        group: gNav,
-        label: t('shell.tabs.table'),
-        keywords: 'sources table citations audit جدول مصادر',
-        icon: LuTable2,
-        run: () => setLoopTab('table')
-      },
-      {
-        id: 'nav-visuals',
-        group: gNav,
-        label: t('shell.tabs.visuals'),
-        keywords: 'visuals figures tables shahid مرئيات أشكال جداول شاهد',
-        icon: LuLayoutGrid,
-        run: () => setLoopTab('visuals')
-      },
-      {
-        id: 'nav-sidebar',
-        group: gNav,
-        label: t('shell.sidebarToggle'),
-        keywords: 'sidebar outline collapse طي شريط فهرس',
-        icon: LuPanelLeft,
-        run: () => toggleSidebarCollapsed()
-      },
-      {
-        id: 'nav-bib',
-        group: gNav,
-        label: t('shell.mode.bibliography'),
-        keywords: 'bibliography raqim references مراجع رقيم',
-        icon: LuBookMarked,
-        run: () => setAppSurface('bibliography')
-      },
-      {
-        id: 'nav-focus',
-        group: gNav,
-        label: focusMode ? t('shell.focusExit') : t('shell.focusEnter'),
-        keywords: 'focus distraction free zen reading تركيز قراءة',
-        shortcut: 'Ctrl+Shift+F',
-        icon: LuMaximize2,
-        run: () => {
-          if (!focusMode && appSurface !== 'loop') setAppSurface('loop')
-          setFocusMode(!focusMode)
-        }
-      },
-      {
-        id: 'nav-drawer',
-        group: gNav,
-        label: t('shell.drawerToggle'),
-        keywords: 'style issues drawer panel أسلوب مشكلات لوحة',
-        icon: LuPanelRight,
-        run: () => {
-          if (appSurface !== 'bibliography') setAppSurface('bibliography')
-          toggleBibliographyDrawer()
-        }
-      },
-      {
-        id: 'act-import-ms',
-        group: gAct,
-        label: t('loop.importManuscript'),
-        keywords: 'import manuscript docx pdf markdown استيراد مخطوطة',
-        icon: LuFileText,
-        run: () => void importManuscript()
-      },
-      {
-        id: 'act-import-refs',
-        group: gAct,
-        label: t('toolbar.import'),
-        keywords: 'import references ris bibtex json استيراد مراجع',
-        shortcut: 'Ctrl+I',
-        icon: LuUpload,
-        run: () => void importReferences()
-      },
-      {
-        id: 'act-verify',
-        group: gAct,
-        label: t('toolbar.verifyRegistry'),
-        keywords: 'verify registry crossref check تحقق سجل',
-        shortcut: 'Ctrl+Shift+V',
-        icon: LuShieldCheck,
-        disabled: citationCount === 0 || !online,
-        run: () => void verifyReferences()
-      },
-      {
-        id: 'act-dois',
-        group: gAct,
-        label: t('toolbar.findDois'),
-        keywords: 'find missing doi lookup معرف',
-        shortcut: 'Ctrl+Shift+D',
-        icon: LuSearch,
-        disabled: citationCount === 0 || !online,
-        run: () => void findMissingDois()
-      },
-      {
-        id: 'act-autocorrect',
-        group: gAct,
-        label: t('toolbar.autocorrect'),
-        keywords: 'autocorrect fix clean تصحيح',
-        shortcut: 'Ctrl+Shift+A',
-        icon: LuSparkles,
-        disabled: citationCount === 0,
-        run: () => void runAutocorrect(true)
-      },
-      {
-        id: 'act-duplicates',
-        group: gAct,
-        label: t('toolbar.duplicates'),
-        keywords: 'duplicates merge dedup مكرر تكرار',
-        icon: LuCopyCheck,
-        disabled: citationCount < 2,
-        run: () => detectDuplicates()
-      },
-      {
-        id: 'act-undo',
-        group: gAct,
-        label: t('toolbar.undo'),
-        keywords: 'undo تراجع',
-        shortcut: 'Ctrl+Z',
-        icon: LuUndo2,
-        disabled: !canUndo,
-        run: () => undo()
-      },
-      {
-        id: 'act-redo',
-        group: gAct,
-        label: t('toolbar.redo'),
-        keywords: 'redo إعادة',
-        shortcut: 'Ctrl+Y',
-        icon: LuRedo2,
-        disabled: !canRedo,
-        run: () => redo()
-      },
-      {
-        id: 'exp-ris',
-        group: gExp,
-        label: t('toolbar.exportRis', { defaultValue: 'Export RIS (.ris)' }),
-        keywords: 'export ris تصدير',
-        icon: LuDownload,
-        disabled: citationCount === 0,
-        run: () => void exportRis()
-      },
-      {
-        id: 'exp-bib',
-        group: gExp,
-        label: t('toolbar.exportBibtex', { defaultValue: 'Export BibTeX (.bib)' }),
-        keywords: 'export bibtex bib تصدير',
-        icon: LuDownload,
-        disabled: citationCount === 0,
-        run: () => void exportBibtex()
-      },
-      {
-        id: 'exp-csl',
-        group: gExp,
-        label: t('toolbar.exportCslJson', { defaultValue: 'Export CSL-JSON (.json)' }),
-        keywords: 'export csl json تصدير',
-        shortcut: 'Ctrl+Shift+E',
-        icon: LuDownload,
-        disabled: citationCount === 0,
-        run: () => void exportCslJson()
-      },
-      {
-        id: 'exp-txt',
-        group: gExp,
-        label: t('toolbar.exportOther', { defaultValue: 'Export plain text (.txt)' }),
-        keywords: 'export plain text txt تصدير نص',
-        shortcut: 'Ctrl+E',
-        icon: LuDownload,
-        disabled: citationCount === 0,
-        run: () => void exportBibliography()
-      }
+    return [
+      cmd('nav-loop', gNav, t('shell.mode.manuscript'), 'manuscript loop audit مخطوطة تدقيق', LuFileText, () => setLoopTab('manuscript')),
+      cmd('nav-table', gNav, t('shell.tabs.table'), 'sources table citations audit جدول مصادر', LuTable2, () => setLoopTab('table')),
+      cmd('nav-visuals', gNav, t('shell.tabs.visuals'), 'visuals figures tables shahid مرئيات أشكال جداول شاهد', LuLayoutGrid, () => setLoopTab('visuals')),
+      cmd('nav-sidebar', gNav, t('shell.sidebarToggle'), 'sidebar outline collapse طي شريط فهرس', LuPanelLeft, () => toggleSidebarCollapsed()),
+      cmd('nav-bib', gNav, t('shell.mode.bibliography'), 'bibliography raqim references مراجع رقيم', LuBookMarked, () => setAppSurface('bibliography')),
+      cmd('nav-focus', gNav, focusMode ? t('shell.focusExit') : t('shell.focusEnter'), 'focus distraction free zen reading تركيز قراءة', LuMaximize2, () => {
+        if (!focusMode && appSurface !== 'loop') setAppSurface('loop')
+        setFocusMode(!focusMode)
+      }, { shortcut: 'Ctrl+Shift+F' }),
+      cmd('nav-drawer', gNav, t('shell.drawerToggle'), 'style issues drawer panel أسلوب مشكلات لوحة', LuPanelRight, () => {
+        if (appSurface !== 'bibliography') setAppSurface('bibliography')
+        toggleBibliographyDrawer()
+      }),
+      cmd('act-import-ms', gAct, t('loop.importManuscript'), 'import manuscript docx pdf markdown استيراد مخطوطة', LuFileText, () => void app.importManuscript()),
+      cmd('act-import-refs', gAct, t('toolbar.import'), 'import references ris bibtex json استيراد مراجع', LuUpload, () => void app.importReferences(), { shortcut: 'Ctrl+I' }),
+      cmd('act-verify', gAct, t('toolbar.verifyRegistry'), 'verify registry crossref check تحقق سجل', LuShieldCheck, () => void app.verifyReferences(), { shortcut: 'Ctrl+Shift+V', disabled: noCites || !online }),
+      cmd('act-dois', gAct, t('toolbar.findDois'), 'find missing doi lookup معرف', LuSearch, () => void app.findMissingDois(), { shortcut: 'Ctrl+Shift+D', disabled: noCites || !online }),
+      cmd('act-autocorrect', gAct, t('toolbar.autocorrect'), 'autocorrect fix clean تصحيح', LuSparkles, () => void app.runAutocorrect(true), { shortcut: 'Ctrl+Shift+A', disabled: noCites }),
+      cmd('act-duplicates', gAct, t('toolbar.duplicates'), 'duplicates merge dedup مكرر تكرار', LuCopyCheck, () => app.detectDuplicates(), { disabled: citationCount < 2 }),
+      cmd('act-undo', gAct, t('toolbar.undo'), 'undo تراجع', LuUndo2, () => undo(), { shortcut: 'Ctrl+Z', disabled: !canUndo }),
+      cmd('act-redo', gAct, t('toolbar.redo'), 'redo إعادة', LuRedo2, () => redo(), { shortcut: 'Ctrl+Y', disabled: !canRedo }),
+      cmd('exp-ris', gExp, t('toolbar.exportRis', { defaultValue: 'Export RIS (.ris)' }), 'export ris تصدير', LuDownload, () => void app.exportRis(), { disabled: noCites }),
+      cmd('exp-bib', gExp, t('toolbar.exportBibtex', { defaultValue: 'Export BibTeX (.bib)' }), 'export bibtex bib تصدير', LuDownload, () => void app.exportBibtex(), { disabled: noCites }),
+      cmd('exp-csl', gExp, t('toolbar.exportCslJson', { defaultValue: 'Export CSL-JSON (.json)' }), 'export csl json تصدير', LuDownload, () => void app.exportCslJson(), { shortcut: 'Ctrl+Shift+E', disabled: noCites }),
+      cmd('exp-txt', gExp, t('toolbar.exportOther', { defaultValue: 'Export plain text (.txt)' }), 'export plain text txt تصدير نص', LuDownload, () => void app.exportBibliography(), { shortcut: 'Ctrl+E', disabled: noCites }),
+      ...(report ? [
+        cmd('exp-audit-json', gExp, t('manuscriptAudit.exportJson'), 'export audit json report تصدير تقرير تدقيق', LuDownload, () => void app.exportManuscriptAuditJson()),
+        cmd('exp-audit-md', gExp, t('manuscriptAudit.exportMarkdown'), 'export audit markdown report تصدير تقرير تدقيق', LuDownload, () => void app.exportManuscriptAuditMarkdown())
+      ] : []),
+      cmd('pref-theme-light', gPref, t('shell.themeLabel', { mode: t('shell.themeLight') }), 'theme light paper birch مظهر فاتح ورق', LuSun, () => setThemeMode('light')),
+      cmd('pref-theme-dark', gPref, t('shell.themeLabel', { mode: t('shell.themeDark') }), 'theme dark basalt مظهر داكن', LuMoon, () => setThemeMode('dark')),
+      cmd('pref-theme-system', gPref, t('shell.themeLabel', { mode: t('shell.themeSystem') }), 'theme system auto مظهر نظام', LuMonitor, () => setThemeMode('system')),
+      cmd('pref-lang-en', gPref, t('shell.switchLanguage', { lang: 'English' }), 'language english en لغة إنجليزي', LuLanguages, () => setAppLocale('en')),
+      cmd('pref-lang-ar', gPref, t('shell.switchLanguage', { lang: 'العربية' }), 'language arabic ar لغة عربي', LuLanguages, () => setAppLocale('ar')),
+      cmd('pref-settings', gPref, t('shell.settingsLabel'), 'settings preferences models ocr إعدادات', LuSettings, () => openSettingsModal()),
+      cmd('pref-about', gPref, t('shell.aboutLabel'), 'about version license عن ناسيلا', LuInfo, () => setAboutModalOpen(true))
     ]
-
-    if (report) {
-      list.push(
-        {
-          id: 'exp-audit-json',
-          group: gExp,
-          label: t('manuscriptAudit.exportJson'),
-          keywords: 'export audit json report تصدير تقرير تدقيق',
-          icon: LuDownload,
-          run: () => void exportManuscriptAuditJson()
-        },
-        {
-          id: 'exp-audit-md',
-          group: gExp,
-          label: t('manuscriptAudit.exportMarkdown'),
-          keywords: 'export audit markdown report تصدير تقرير تدقيق',
-          icon: LuDownload,
-          run: () => void exportManuscriptAuditMarkdown()
-        }
-      )
-    }
-
-    list.push(
-      {
-        id: 'pref-theme-light',
-        group: gPref,
-        label: t('shell.themeLabel', { mode: t('shell.themeLight') }),
-        keywords: 'theme light paper birch مظهر فاتح ورق',
-        icon: LuSun,
-        run: () => setThemeMode('light')
-      },
-      {
-        id: 'pref-theme-dark',
-        group: gPref,
-        label: t('shell.themeLabel', { mode: t('shell.themeDark') }),
-        keywords: 'theme dark basalt مظهر داكن',
-        icon: LuMoon,
-        run: () => setThemeMode('dark')
-      },
-      {
-        id: 'pref-theme-system',
-        group: gPref,
-        label: t('shell.themeLabel', { mode: t('shell.themeSystem') }),
-        keywords: 'theme system auto مظهر نظام',
-        icon: LuMonitor,
-        run: () => setThemeMode('system')
-      },
-      {
-        id: 'pref-lang-en',
-        group: gPref,
-        label: t('shell.switchLanguage', { lang: 'English' }),
-        keywords: 'language english en لغة إنجليزي',
-        icon: LuLanguages,
-        run: () => setAppLocale('en')
-      },
-      {
-        id: 'pref-lang-ar',
-        group: gPref,
-        label: t('shell.switchLanguage', { lang: 'العربية' }),
-        keywords: 'language arabic ar لغة عربي',
-        icon: LuLanguages,
-        run: () => setAppLocale('ar')
-      },
-      {
-        id: 'pref-settings',
-        group: gPref,
-        label: t('shell.settingsLabel'),
-        keywords: 'settings preferences models ocr إعدادات',
-        icon: LuSettings,
-        run: () => openSettingsModal()
-      },
-      {
-        id: 'pref-about',
-        group: gPref,
-        label: t('shell.aboutLabel'),
-        keywords: 'about version license عن ناسيلا',
-        icon: LuInfo,
-        run: () => setAboutModalOpen(true)
-      }
-    )
-
-    return list
-  }, [
-    appSurface,
-    canRedo,
-    canUndo,
-    citationCount,
-    detectDuplicates,
-    exportBibliography,
-    exportBibtex,
-    exportCslJson,
-    exportManuscriptAuditJson,
-    exportManuscriptAuditMarkdown,
-    exportRis,
-    findMissingDois,
-    focusMode,
-    importManuscript,
-    importReferences,
-    networkStatus,
-    openSettingsModal,
-    redo,
-    report,
-    runAutocorrect,
-    setAboutModalOpen,
-    setAppSurface,
-    setFocusMode,
-    setLoopTab,
-    setThemeMode,
-    t,
-    toggleBibliographyDrawer,
-    toggleSidebarCollapsed,
-    undo,
-    verifyReferences
-  ])
+  }, [app, appSurface, canRedo, canUndo, citationCount, focusMode, networkStatus, openSettingsModal, redo, report, setAboutModalOpen, setAppSurface, setFocusMode, setLoopTab, setThemeMode, t, toggleBibliographyDrawer, toggleSidebarCollapsed, undo])
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
     if (!q) return commands
-    return commands.filter(
-      (cmd) =>
-        cmd.label.toLowerCase().includes(q) ||
-        cmd.group.toLowerCase().includes(q) ||
-        cmd.keywords.toLowerCase().includes(q)
-    )
+    return commands.filter((c) => `${c.label} ${c.group} ${c.keywords}`.toLowerCase().includes(q))
   }, [commands, query])
 
   const safeIndex = filtered.length === 0 ? -1 : Math.min(activeIndex, filtered.length - 1)
-
-  const runCommand = (cmd: PaletteCommand | undefined) => {
-    if (!cmd || cmd.disabled) return
+  const runCommand = (item: PaletteCommand | undefined) => {
+    if (!item || item.disabled) return
     setOpen(false)
-    cmd.run()
+    item.run()
   }
 
   if (!open || typeof document === 'undefined') return null
@@ -430,19 +146,10 @@ export default function CommandPalette() {
         className="w-full max-w-lg overflow-hidden rounded-lg border border-border bg-surface-elevated shadow-xl"
         onClick={(e) => e.stopPropagation()}
         onKeyDown={(e) => {
-          if (e.key === 'Escape') {
-            e.preventDefault()
-            setOpen(false)
-          } else if (e.key === 'ArrowDown' && filtered.length > 0) {
-            e.preventDefault()
-            setActiveIndex((prev) => (prev + 1) % filtered.length)
-          } else if (e.key === 'ArrowUp' && filtered.length > 0) {
-            e.preventDefault()
-            setActiveIndex((prev) => (prev - 1 + filtered.length) % filtered.length)
-          } else if (e.key === 'Enter' && safeIndex >= 0) {
-            e.preventDefault()
-            runCommand(filtered[safeIndex])
-          }
+          if (e.key === 'Escape') { e.preventDefault(); setOpen(false) }
+          else if (e.key === 'ArrowDown' && filtered.length > 0) { e.preventDefault(); setActiveIndex((prev) => (prev + 1) % filtered.length) }
+          else if (e.key === 'ArrowUp' && filtered.length > 0) { e.preventDefault(); setActiveIndex((prev) => (prev - 1 + filtered.length) % filtered.length) }
+          else if (e.key === 'Enter' && safeIndex >= 0) { e.preventDefault(); runCommand(filtered[safeIndex]) }
         }}
       >
         <div className="flex items-center gap-2 border-b border-border px-3 py-2.5">
@@ -451,10 +158,7 @@ export default function CommandPalette() {
             ref={inputRef}
             type="text"
             value={query}
-            onChange={(e) => {
-              setQuery(e.target.value)
-              setActiveIndex(0)
-            }}
+            onChange={(e) => { setQuery(e.target.value); setActiveIndex(0) }}
             placeholder={t('shell.commandPalettePlaceholder')}
             aria-label={t('shell.commandPalettePlaceholder')}
             className="min-w-0 flex-1 bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
@@ -464,39 +168,33 @@ export default function CommandPalette() {
 
         <div className="max-h-80 overflow-y-auto py-1.5" role="listbox">
           {filtered.length === 0 ? (
-            <p className="px-3 py-6 text-center text-xs text-muted-foreground">
-              {t('shell.commandPaletteEmpty')}
-            </p>
+            <p className="px-3 py-6 text-center text-xs text-muted-foreground">{t('shell.commandPaletteEmpty')}</p>
           ) : (
-            filtered.map((cmd, idx) => {
-              const showGroupHeader = idx === 0 || filtered[idx - 1]?.group !== cmd.group
+            filtered.map((item, idx) => {
+              const showGroupHeader = idx === 0 || filtered[idx - 1]?.group !== item.group
               const isSelected = idx === safeIndex
               return (
-                <div key={cmd.id}>
+                <div key={item.id}>
                   {showGroupHeader ? (
-                    <p className="px-3 pb-1 pt-2 text-[11px] font-medium text-muted-foreground">
-                      {cmd.group}
-                    </p>
+                    <p className="px-3 pb-1 pt-2 text-[11px] font-medium text-muted-foreground">{item.group}</p>
                   ) : null}
                   <button
                     type="button"
                     role="option"
                     aria-selected={isSelected}
-                    disabled={cmd.disabled}
+                    disabled={item.disabled}
                     onMouseEnter={() => setActiveIndex(idx)}
-                    onClick={() => runCommand(cmd)}
+                    onClick={() => runCommand(item)}
                     className={[
                       'flex w-full items-center justify-between gap-2 px-3 py-1.5 text-start text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-40',
-                      isSelected
-                        ? 'bg-accent-warm-soft text-foreground'
-                        : 'text-foreground hover:bg-accent/60'
+                      isSelected ? 'bg-accent-warm-soft text-foreground' : 'text-foreground hover:bg-accent/60'
                     ].join(' ')}
                   >
                     <span className="flex min-w-0 items-center gap-2">
-                      <Icon icon={cmd.icon} size={14} className="shrink-0 text-muted-foreground" />
-                      <span className="truncate">{cmd.label}</span>
+                      <Icon icon={item.icon} size={14} className="shrink-0 text-muted-foreground" />
+                      <span className="truncate">{item.label}</span>
                     </span>
-                    {cmd.shortcut ? <Kbd>{cmd.shortcut}</Kbd> : null}
+                    {item.shortcut ? <Kbd>{item.shortcut}</Kbd> : null}
                   </button>
                 </div>
               )

@@ -4,8 +4,7 @@
 //! Provides:
 //! - [`backend`]: Pluggable [`TextEmbedder`] trait, exact EmbeddingGemma-2 [`PromptKind`] prefixes,
 //!   MRL [`truncate_and_l2_normalize`] with explicit `NaN`/`Inf`/zero-norm guards (against `fp16`
-//!   silent corruption), pure-Rust localhost HTTP/1.1 [`LlamaServerEmbedder`], and persistent
-//!   JSON-lines [`PythonBridgeEmbedder`] for local `D:\Models\embeddinggemma-2` benchmarking.
+//!   silent corruption), and pure-Rust localhost HTTP/1.1 [`LlamaServerEmbedder`].
 //! - [`classifier`]: Embedded `<10 KB` calibrated 256d heading prototype centroids + structural
 //!   and positional priors stamping [`maktab_ir::SemanticRole`] onto document headings.
 //! - [`retrieve`]: Block/table-preserving [`chunk_document`], serializable [`ChunkIndex`], and
@@ -19,8 +18,7 @@ pub mod error;
 pub mod retrieve;
 
 pub use backend::{
-    DEFAULT_EG2_BRIDGE_SCRIPT, DEFAULT_EG2_MODEL_DIR, DEFAULT_EG2_PYTHON, DEFAULT_MRL_DIM,
-    LlamaServerEmbedder, NATIVE_EG2_DIM, PromptKind, PythonBridgeEmbedder, TextEmbedder,
+    DEFAULT_MRL_DIM, LlamaServerEmbedder, NATIVE_EG2_DIM, PromptKind, TextEmbedder,
     cosine_similarity, truncate_and_l2_normalize,
 };
 pub use classifier::{

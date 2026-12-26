@@ -3,6 +3,7 @@
 use std::collections::HashMap;
 use std::io::{Cursor, Read};
 
+use maktab_ir::{InlineSpan, InlineSpanKind};
 use quick_xml::{Reader, XmlVersion};
 use quick_xml::events::{BytesRef, BytesStart, Event};
 use zip::ZipArchive;
@@ -137,4 +138,47 @@ pub(crate) fn infer_rtl(explicit_bidi: Option<bool>, text: &str) -> bool {
     }
     let (ar, en) = count_script_letters(text);
     ar > 0 && ar >= en
+}
+
+#[derive(Debug, Clone)]
+pub(crate) struct PendingSpan {
+    pub(crate) start: usize,
+    pub(crate) end: usize,
+    pub(crate) kind: InlineSpanKind,
+}
+
+/// Maps OOXML empty whitespace/break elements (`tab`, `br`, `cr`, `noBreakHyphen`) to text chars.
+pub(crate) fn push_ooxml_empty_char(tag: &str, buf: &mut String) -> bool {
+    match tag {
+        "tab" => buf.push('\t'),
+        "br" | "cr" => buf.push('\n'),
+        "noBreakHyphen" => buf.push('-'),
+        _ => return false,
+    }
+    true
+}
+
+/// Adjusts pending UTF-8 byte-range spans after trimming leading whitespace and optional prefix.
+pub(crate) fn finalize_spans(
+    final_text: &str,
+    trim_start: usize,
+    prefix_len: usize,
+    pending: &[PendingSpan],
+) -> Vec<InlineSpan> {
+    let body_len = final_text.len().saturating_sub(prefix_len);
+    let mut out = Vec::with_capacity(pending.len());
+    for sp in pending {
+        let adj_start = sp.start.saturating_sub(trim_start).min(body_len);
+        let adj_end = sp.end.saturating_sub(trim_start).min(body_len);
+        let is_field = matches!(sp.kind, InlineSpanKind::FieldCode { .. });
+        if adj_end > adj_start || is_field {
+            out.push(InlineSpan::from_byte_range(
+                final_text,
+                prefix_len + adj_start,
+                prefix_len + adj_end,
+                sp.kind.clone(),
+            ));
+        }
+    }
+    out
 }

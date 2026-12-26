@@ -7,8 +7,7 @@ import { pmcidToPmid, resolvePubMedByDoi, resolvePmid } from '../resolver/pubmed
 import { isDataCiteDoi, resolveDataCiteDoi } from '../resolver/datacite'
 import { normalizeDoiFromMeta } from '../resolver/url'
 import { searchCrossRef } from '../resolver/crossref'
-import { verifyAgainstCrossRef } from '../verifier/crossref-verify'
-import { verifyAgainstPubMed } from '../verifier/pubmed-verify'
+import { normalizedLevenshtein } from '../shared/text'
 
 export type RegistrySource = 'crossref' | 'datacite' | 'pubmed' | 'openalex' | 'none'
 
@@ -211,32 +210,93 @@ export function bibliographySupportsRegistryTitle(rawLine: string, canonicalTitl
   return containmentScore(title, raw) >= 0.35
 }
 
-export async function alignMetadata(userItem: CslItem, canonical: CslItem, source: RegistrySource): Promise<MetadataAlignment> {
-  if (source === 'crossref') {
-    const mismatches = await verifyAgainstCrossRef(userItem)
-    return mismatchesToVerdict(mismatches.map((m) => m.field))
-  }
+let mismatchIdCounter = 0
 
-  if (source === 'pubmed') {
-    const mismatches = await verifyAgainstPubMed(userItem)
-    return mismatchesToVerdict(mismatches.map((m) => m.field))
-  }
-
-  if (source === 'openalex') {
-    const fields: string[] = []
-    if (userItem.title && canonical.title && titleSimilarity(userItem.title, canonical.title) < 0.9) {
-      fields.push('title')
-    }
-    const uy = userItem.issued?.['date-parts']?.[0]?.[0]
-    const cy = canonical.issued?.['date-parts']?.[0]?.[0]
-    if (uy && cy && uy !== cy) fields.push('year')
-    return mismatchesToVerdict(fields)
-  }
-
-  return { l2: { status: 'skipped', reason: 'not_applicable' }, mismatchedFields: [] }
+function normalizeVolume(v: string): string {
+  return v.trim().replace(/^vol(?:ume)?\.?\s*/i, '').trim()
 }
 
-/** Single network pass: L1 registry resolution + L2 metadata check + field mismatches for patch UX (no L3). */
+/** Normalize dashes, collapse `X-X`, and expand Vancouver short ranges (`1404-12` -> `1404-1412`). */
+function normalizePageRange(p: string): string {
+  const cleaned = p
+    .trim()
+    .replace(/^pp?\.?\s*/i, '')
+    .replace(/[\u2013–—−]/g, '-')
+    .replace(/\s*-\s*/g, '-')
+    .replace(/\.$/, '')
+  const m = cleaned.match(/^(\d+)-(\d+)$/)
+  if (!m) return cleaned.toLowerCase()
+  const [, start, end] = m
+  if (start === end) return start!
+  if (end!.length < start!.length) {
+    return `${start}-${start!.slice(0, start!.length - end!.length)}${end}`
+  }
+  return `${start}-${end}`
+}
+
+function diffCslMetadata(
+  userItem: CslItem,
+  canonical: CslItem,
+  source: RegistrySource,
+  options: { includeMissingFields?: boolean; checkContainer?: boolean; checkPage?: boolean } = {}
+): VerificationMismatch[] {
+  const mismatches: VerificationMismatch[] = []
+  const push = (field: VerificationMismatch['field'], userValue: string, canonicalValue: string) => {
+    mismatches.push({
+      id: `mismatch-${++mismatchIdCounter}`,
+      citationId: userItem.id,
+      field,
+      userValue,
+      canonicalValue,
+      source: source === 'pubmed' ? 'pubmed' : source === 'openalex' ? 'openalex' : 'crossref'
+    })
+  }
+
+  if (canonical.title && userItem.title && titleSimilarity(canonical.title, userItem.title) < 0.9) {
+    push('title', userItem.title, canonical.title)
+  }
+  const cy = canonical.issued?.['date-parts']?.[0]?.[0]
+  const uy = userItem.issued?.['date-parts']?.[0]?.[0]
+  if (cy && uy && cy !== uy) {
+    push('year', String(uy), String(cy))
+  }
+  if (options.checkContainer && canonical['container-title'] && userItem['container-title']) {
+    const nc = canonical['container-title'].toLowerCase().trim()
+    const nu = userItem['container-title'].toLowerCase().trim()
+    if (nc !== nu && !nc.includes(nu) && !nu.includes(nc)) {
+      push('container-title', userItem['container-title'], canonical['container-title'])
+    }
+  }
+  if (canonical.volume) {
+    if (userItem.volume && normalizeVolume(userItem.volume) !== normalizeVolume(canonical.volume)) {
+      push('volume', userItem.volume, canonical.volume)
+    } else if (!userItem.volume && options.includeMissingFields) {
+      push('volume', '(missing)', canonical.volume)
+    }
+  }
+  if (canonical.page && options.checkPage !== false) {
+    if (userItem.page && normalizePageRange(canonical.page) !== normalizePageRange(userItem.page)) {
+      push('page', userItem.page, canonical.page)
+    } else if (!userItem.page && options.includeMissingFields) {
+      push('page', '(missing)', canonical.page)
+    }
+  }
+  return mismatches
+}
+
+export async function alignMetadata(userItem: CslItem, canonical: CslItem, source: RegistrySource): Promise<MetadataAlignment> {
+  if (source === 'none') {
+    return { l2: { status: 'skipped', reason: 'not_applicable' }, mismatchedFields: [] }
+  }
+  const mismatches = diffCslMetadata(userItem, canonical, source, {
+    includeMissingFields: false,
+    checkContainer: source === 'pubmed',
+    checkPage: source !== 'openalex'
+  })
+  return mismatchesToVerdict(mismatches.map((m) => m.field))
+}
+
+/** Single network pass: L1 registry resolution + L2 metadata diff against the resolved canonical record (no duplicate HTTP calls). */
 export async function registryCheckOneItem(item: CslItem): Promise<{
   citationId: string
   l1: LayerVerdict
@@ -257,25 +317,21 @@ export async function registryCheckOneItem(item: CslItem): Promise<{
     }
   }
 
-  if (resolution.source === 'crossref') {
-    const mismatches = await verifyAgainstCrossRef(item)
-    const meta = mismatchesToVerdict(mismatches.map((m) => m.field))
-    return { citationId, l1: resolution.l1, l2: meta.l2, source: resolution.source, mismatches }
-  }
-
-  if (resolution.source === 'pubmed') {
-    const mismatches = await verifyAgainstPubMed(item)
-    const meta = mismatchesToVerdict(mismatches.map((m) => m.field))
-    return { citationId, l1: resolution.l1, l2: meta.l2, source: resolution.source, mismatches }
-  }
-
+  const mismatches =
+    resolution.source === 'crossref' || resolution.source === 'pubmed'
+      ? diffCslMetadata(item, resolution.canonical, resolution.source, {
+          includeMissingFields: Boolean(item.DOI || item.PMID),
+          checkContainer: resolution.source === 'pubmed'
+        })
+      : []
   const meta = await alignMetadata(item, resolution.canonical, resolution.source)
+
   return {
     citationId,
     l1: resolution.l1,
     l2: meta.l2,
     source: resolution.source,
-    mismatches: []
+    mismatches
   }
 }
 
@@ -362,30 +418,6 @@ function authorFamilyMatches(userFamily: string, canonicalFamily: string): boole
 }
 
 function titleSimilarity(a: string, b: string): number {
-  const na = normalize(a)
-  const nb = normalize(b)
-  if (na === nb) return 1
-  const maxLen = Math.max(na.length, nb.length)
-  if (maxLen === 0) return 1
-  return 1 - levenshtein(na, nb) / maxLen
-}
-
-function levenshtein(a: string, b: string): number {
-  const matrix: number[][] = []
-  for (let i = 0; i <= a.length; i++) {
-    matrix[i] = [i]
-    for (let j = 1; j <= b.length; j++) {
-      if (i === 0) matrix[i][j] = j
-      else {
-        const cost = a[i - 1] === b[j - 1] ? 0 : 1
-        matrix[i][j] = Math.min(
-          matrix[i - 1][j] + 1,
-          matrix[i][j - 1] + 1,
-          matrix[i - 1][j - 1] + cost
-        )
-      }
-    }
-  }
-  return matrix[a.length][b.length]
+  return normalizedLevenshtein(normalize(a), normalize(b))
 }
 

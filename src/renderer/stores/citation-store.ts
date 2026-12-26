@@ -118,17 +118,15 @@ function uniquifyCitationIds(items: CslItem[], taken: Set<string>): CslItem[] {
   })
 }
 
-function buildValidationStatuses(
+export function buildValidationStatuses(
   items: CslItem[],
   issues: ValidationIssue[]
 ): Record<string, CitationStatus> {
+  const issueIds = new Set(issues.map((issue) => issue.citationId))
   const statuses: Record<string, CitationStatus> = {}
   for (const item of items) {
-    statuses[item.id] = issues.some((issue) => issue.citationId === item.id)
-      ? 'has-issues'
-      : 'pending'
+    statuses[item.id] = issueIds.has(item.id) ? 'has-issues' : 'pending'
   }
-
   return statuses
 }
 
@@ -163,7 +161,7 @@ function verifyStateFromStore(state: {
   }
 }
 
-function refreshDerivedCitationState(
+export function refreshDerivedCitationState(
   items: CslItem[],
   styleId: string | null,
   setState: (partial: Partial<CitationState>) => void,
@@ -171,11 +169,12 @@ function refreshDerivedCitationState(
   verifyState: {
     verificationMismatches: VerificationMismatch[]
     registryLayerByCitationId: Record<string, RegistryLayerSnapshot>
-  }
-): void {
-  const issues = validateCitations(items, styleId ?? undefined)
+  },
+  overrides?: { issues?: ValidationIssue[]; statuses?: Record<string, CitationStatus> }
+): ValidationIssue[] {
+  const issues = overrides?.issues ?? validateCitations(items, styleId ?? undefined)
   const duplicates = findDuplicates(items)
-  const citationStatuses = buildValidationStatuses(items, issues)
+  const citationStatuses = overrides?.statuses ?? buildValidationStatuses(items, issues)
   const rawPredatory = checkPredatory(items)
   const predatoryFlags = rawPredatory.filter((f) => !dismissedPredatoryIds.has(f.citationId))
 
@@ -203,7 +202,7 @@ function refreshDerivedCitationState(
   if (!xml || items.length === 0) {
     bibliographyRequestId += 1
     setState({ formattedBibliography: '' })
-    return
+    return issues
   }
 
   const requestId = ++bibliographyRequestId
@@ -219,6 +218,7 @@ function refreshDerivedCitationState(
         setState({ formattedBibliography: '' })
       }
     })
+  return issues
 }
 
 export const useCitationStore = create<CitationState>((set, get) => {

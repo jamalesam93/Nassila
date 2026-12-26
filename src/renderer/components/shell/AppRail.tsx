@@ -79,10 +79,21 @@ export default function AppRail() {
   const setAboutModalOpen = useShellStore((s) => s.setAboutModalOpen)
   const themeMode = useThemeStore((s) => s.mode)
   const rawManuscriptText = useManuscriptAuditStore((s) => s.rawManuscriptText)
+  const irOutline = useManuscriptAuditStore((s) => s.irOutline)
+  const irTextSignature = useManuscriptAuditStore((s) => s.irTextSignature)
   const report = useManuscriptAuditStore((s) => s.report)
   const { cycleTheme } = useAppCommands()
 
-  const outline = useMemo(() => extractOutline(rawManuscriptText), [rawManuscriptText])
+  const outline = useMemo<OutlineItem[]>(() => {
+    if (irTextSignature === rawManuscriptText && irOutline.length > 0) {
+      return irOutline.map((item) => ({
+        label: item.label,
+        offset: item.utf16Offset,
+        length: item.utf16Length
+      }))
+    }
+    return extractOutline(rawManuscriptText)
+  }, [irOutline, irTextSignature, rawManuscriptText])
   const findingCount = report?.findings.length ?? 0
 
   const isArabic = i18n.language === 'ar'

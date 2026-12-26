@@ -15,7 +15,6 @@ import { useAppCommands } from './hooks/use-app-commands'
 import { useDirtyCloseGuard } from './hooks/use-dirty-close-guard'
 import { useKeyboardShortcuts } from './hooks/use-keyboard-shortcuts'
 import { useNetworkStatus } from './hooks/use-network-status'
-import { usePredatoryListLifecycle } from './hooks/use-predatory-list-sync'
 import { useTaskNotifier } from './hooks/use-task-notifier'
 import { readStoredLocale } from './i18n/config'
 import { useAppSettingsStore } from './stores/app-settings-store'
@@ -71,7 +70,6 @@ export default function App() {
 
   useKeyboardShortcuts()
   useNetworkStatus()
-  usePredatoryListLifecycle()
 
   useEffect(() => {
     return window.api?.onMenuCommand((command) => {

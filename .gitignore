@@ -56,5 +56,11 @@ dist-tauri/
 src-tauri/target/
 src-tauri/gen/
 maktab-core/target/
+maktab-core/Cargo.lock
 
 .eval-arabic-ocr/
+
+# Local-only agent skill installer scripts (kept on disk, untracked from Git)
+scripts/install-cursor-skills.mjs
+scripts/install-antigravity-skills.mjs
+scripts/scan-skills.mjs

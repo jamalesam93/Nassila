@@ -19,7 +19,7 @@ use ort::value::TensorRef;
 use crate::layout::{box_area, box_center, intersection_area, median_f32};
 use crate::manifest::OcrError;
 use crate::preproc::{Box4, GrayBuf};
-use crate::runtime::build_session;
+use crate::runtime::{build_session, first_input_name, required_meta};
 
 const SIZE: usize = 488;
 const PAD: usize = 8;
@@ -53,22 +53,8 @@ pub struct TableRecognizer {
 impl TableRecognizer {
     pub fn load(env: &Environment, model_path: &Path, threads: usize) -> Result<Self, OcrError> {
         let session = build_session(env, model_path, threads)?;
-        let input_name = session
-            .inputs()
-            .first()
-            .map(|o| o.name().to_owned())
-            .unwrap_or_else(|| "x".to_owned());
-        let meta = session
-            .metadata()
-            .map_err(|e| OcrError::Ort(format!("tables metadata lookup failed: {e}")))?;
-        let char_raw = meta
-            .custom("character")
-            .ok_or_else(|| OcrError::InvalidMetadata {
-                model: model_path.display().to_string(),
-                key: "character".to_owned(),
-                reason: "missing custom metadata key".to_owned(),
-            })?;
-        drop(meta);
+        let input_name = first_input_name(&session, "x");
+        let char_raw = required_meta(&session, model_path, "tables", "character")?;
 
         let mut chars: Vec<String> = char_raw.lines().map(ToOwned::to_owned).collect();
         if !chars.iter().any(|c| c == "<td></td>") {

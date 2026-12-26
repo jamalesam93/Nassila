@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
+import { searchJournalsCrossRef } from '../../engine/resolver/journal-search'
 import { useCitationStore } from '../stores/citation-store'
 import { useCitationEngine } from '../hooks/use-citation-engine'
 import { findJournalByName, getStyleForJournal } from '../../engine/target/journal-database'
@@ -95,7 +96,7 @@ export default function TargetSelector() {
     if (networkStatus === 'online') {
       setSearching(true)
       try {
-        const crossrefResults = await window.api.searchJournals(query, CROSSREF_JOURNAL_ROWS)
+        const crossrefResults = await searchJournalsCrossRef(query, CROSSREF_JOURNAL_ROWS)
         const localNames = new Set(localResults.map((r) => r.name.toLowerCase()))
 
         const crossrefSuggestions: JournalSuggestion[] = crossrefResults

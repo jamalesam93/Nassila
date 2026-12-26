@@ -144,3 +144,44 @@ pub fn build_session(
         ))
     })
 }
+
+/// Returns the first input tensor name, or `default` if metadata is unavailable.
+pub fn first_input_name(session: &Session, default: &str) -> String {
+    session
+        .inputs()
+        .first()
+        .map(|o| o.name().to_owned())
+        .unwrap_or_else(|| default.to_owned())
+}
+
+/// Reads a required custom ONNX metadata string key.
+pub fn required_meta(
+    session: &Session,
+    model_path: &Path,
+    label: &str,
+    key: &str,
+) -> Result<String, OcrError> {
+    let meta = session
+        .metadata()
+        .map_err(|e| OcrError::Ort(format!("{label} metadata lookup failed: {e}")))?;
+    meta.custom(key).ok_or_else(|| OcrError::InvalidMetadata {
+        model: model_path.display().to_string(),
+        key: key.to_owned(),
+        reason: "missing custom metadata key".to_owned(),
+    })
+}
+
+/// Reads and JSON-deserializes a required custom ONNX metadata key.
+pub fn required_json_meta<T: serde::de::DeserializeOwned>(
+    session: &Session,
+    model_path: &Path,
+    label: &str,
+    key: &str,
+) -> Result<T, OcrError> {
+    let raw = required_meta(session, model_path, label, key)?;
+    serde_json::from_str(&raw).map_err(|e| OcrError::InvalidMetadata {
+        model: model_path.display().to_string(),
+        key: key.to_owned(),
+        reason: e.to_string(),
+    })
+}

@@ -1,8 +1,12 @@
 import type { CslItem, CslName } from '../types'
-import { fetchWithPolicy, readJsonResponse } from '../network/http'
+import { fetchJsonOrNull } from '../network/http'
+import { slugId } from '../shared/text'
 
 const CROSSREF_API = 'https://api.crossref.org/works'
-const USER_AGENT = 'Nassila/1.0 (mailto:nassila-app@users.noreply.github.com)'
+const HEADERS = {
+  'User-Agent': 'Nassila/1.0 (mailto:nassila-app@users.noreply.github.com)',
+  Accept: 'application/json'
+}
 
 interface CrossRefWork {
   DOI: string
@@ -22,81 +26,66 @@ interface CrossRefWork {
   'publisher-location'?: string
   abstract?: string
   URL?: string
-  edition?: string
-  subject?: string[]
 }
 
-function mapCrossRefType(type: string): string {
-  const typeMap: Record<string, string> = {
-    'journal-article': 'article-journal',
-    'book-chapter': 'chapter',
-    'proceedings-article': 'paper-conference',
-    'posted-content': 'article',
-    'monograph': 'book',
-    'edited-book': 'book',
-    'reference-book': 'book',
-    'book': 'book',
-    'report': 'report',
-    'dataset': 'dataset',
-    'dissertation': 'thesis',
-    'standard': 'standard',
-    'peer-review': 'review'
-  }
-  return typeMap[type] ?? 'article'
+const CROSSREF_TYPES: Record<string, string> = {
+  'journal-article': 'article-journal',
+  'book-chapter': 'chapter',
+  'proceedings-article': 'paper-conference',
+  'posted-content': 'article',
+  monograph: 'book',
+  'edited-book': 'book',
+  'reference-book': 'book',
+  book: 'book',
+  report: 'report',
+  dataset: 'dataset',
+  dissertation: 'thesis',
+  standard: 'standard',
+  'peer-review': 'review'
 }
 
 function mapAuthors(authors?: CrossRefWork['author']): CslName[] {
-  if (!authors) return []
-  return authors.map((a) => {
-    if (a.name) return { literal: a.name }
-    return { family: a.family ?? '', given: a.given ?? '' }
-  })
+  return (authors ?? []).map((a) => (a.name ? { literal: a.name } : { family: a.family ?? '', given: a.given ?? '' }))
+}
+
+function workToCsl(work: CrossRefWork, idDoi: string, full: boolean): CslItem {
+  const dateParts =
+    work.published?.['date-parts'] ??
+    work['published-print']?.['date-parts'] ??
+    (full ? work['published-online']?.['date-parts'] : undefined)
+
+  return {
+    id: slugId('doi', idDoi),
+    type: (CROSSREF_TYPES[work.type] ?? 'article') as CslItem['type'],
+    title: work.title?.[0],
+    author: mapAuthors(work.author),
+    'container-title': work['container-title']?.[0],
+    volume: work.volume,
+    issue: work.issue,
+    page: work.page,
+    DOI: work.DOI,
+    ...(full
+      ? {
+          ISSN: work.ISSN?.[0],
+          ISBN: work.ISBN?.[0],
+          publisher: work.publisher,
+          'publisher-place': work['publisher-location'],
+          URL: work.URL,
+          abstract: work.abstract
+        }
+      : {}),
+    issued: dateParts ? { 'date-parts': dateParts } : undefined,
+    _sourceFormat: 'doi',
+    _parseConfidence: 1.0
+  }
 }
 
 export async function resolveDoi(doi: string): Promise<CslItem | null> {
-  try {
-    const response = await fetchWithPolicy(`${CROSSREF_API}/${encodeURIComponent(doi)}`, {
-      headers: {
-        'User-Agent': USER_AGENT,
-        'Accept': 'application/json'
-      }
-    })
-
-    if (!response.ok) return null
-
-    const data = await readJsonResponse<{ message: CrossRefWork }>(response)
-    const work = data.message
-
-    const dateParts =
-      work.published?.['date-parts'] ??
-      work['published-print']?.['date-parts'] ??
-      work['published-online']?.['date-parts']
-
-    const item: CslItem = {
-      id: `doi-${doi.replace(/[^a-zA-Z0-9]/g, '-')}`,
-      type: mapCrossRefType(work.type) as CslItem['type'],
-      title: work.title?.[0],
-      author: mapAuthors(work.author),
-      'container-title': work['container-title']?.[0],
-      volume: work.volume,
-      issue: work.issue,
-      page: work.page,
-      DOI: work.DOI,
-      ISSN: work.ISSN?.[0],
-      ISBN: work.ISBN?.[0],
-      publisher: work.publisher,
-      'publisher-place': work['publisher-location'],
-      URL: work.URL,
-      abstract: work.abstract,
-      issued: dateParts ? { 'date-parts': dateParts } : undefined,
-      _sourceFormat: 'doi',
-      _parseConfidence: 1.0
-    }
-
-    return item
-  } catch {
-    return null
-  }
+  const data = await fetchJsonOrNull<{ message: CrossRefWork }>(
+    `${CROSSREF_API}/${encodeURIComponent(doi)}`,
+    { headers: HEADERS }
+  )
+  return data?.message ? workToCsl(data.message, doi, true) : null
 }
 
 export async function searchCrossRef(
@@ -104,51 +93,12 @@ export async function searchCrossRef(
   rows = 5,
   options: { bibliographic?: boolean } = {}
 ): Promise<CslItem[]> {
-  try {
-    // `query.bibliographic` is Crossref's purpose-built endpoint for messy raw
-    // citation strings (whole references). It tolerates wrong order, missing
-    // fields, and Vancouver vs APA formatting better than the generic `query`.
-    const param = options.bibliographic ? 'query.bibliographic' : 'query'
-    const response = await fetchWithPolicy(
-      `${CROSSREF_API}?${param}=${encodeURIComponent(query)}&rows=${rows}`,
-      {
-        headers: {
-          'User-Agent': USER_AGENT,
-          'Accept': 'application/json'
-        }
-      }
-    )
-
-    if (!response.ok) return []
-
-    const data = await readJsonResponse<{ message: { items: CrossRefWork[] } }>(response)
-    const results: CslItem[] = []
-
-    for (const work of data.message.items) {
-      if (work.DOI) {
-        const dateParts =
-          work.published?.['date-parts'] ??
-          work['published-print']?.['date-parts']
-
-        results.push({
-          id: `doi-${work.DOI.replace(/[^a-zA-Z0-9]/g, '-')}`,
-          type: mapCrossRefType(work.type) as CslItem['type'],
-          title: work.title?.[0],
-          author: mapAuthors(work.author),
-          'container-title': work['container-title']?.[0],
-          volume: work.volume,
-          issue: work.issue,
-          page: work.page,
-          DOI: work.DOI,
-          issued: dateParts ? { 'date-parts': dateParts } : undefined,
-          _sourceFormat: 'doi',
-          _parseConfidence: 1.0
-        })
-      }
-    }
-
-    return results
-  } catch {
-    return []
-  }
+  // `query.bibliographic` tolerates messy whole-reference strings better than generic `query`.
+  const param = options.bibliographic ? 'query.bibliographic' : 'query'
+  const data = await fetchJsonOrNull<{ message: { items: CrossRefWork[] } }>(
+    `${CROSSREF_API}?${param}=${encodeURIComponent(query)}&rows=${rows}`,
+    { headers: HEADERS }
+  )
+  if (!data?.message?.items) return []
+  return data.message.items.filter((w) => w.DOI).map((w) => workToCsl(w, w.DOI, false))
 }

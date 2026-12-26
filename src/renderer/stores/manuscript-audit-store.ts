@@ -1,11 +1,14 @@
 import { create } from 'zustand'
 import { NASSILA_MODEL_ARTIFACTS } from '../../shared/nassila-agent-tasks'
 import type { AuditReport, CitationFinding, UserAction } from '../../engine/manuscript/types'
+import type { DocumentIr, IrOutlineItem } from '../../engine/manuscript/ir-adapter'
 import type {
   ManuscriptAuditItemStage,
   ManuscriptAuditProgressEvent
 } from '../../shared/manuscript-audit-contract'
 import { LLAMA_CPP_DEFAULT_URL } from '../utils/llm-config-utils'
+
+export const DEFAULT_EMBED_BASE_URL = 'http://127.0.0.1:8090'
 
 export type AuditStep = 'idle' | 'parsing' | 'l1' | 'l2' | 'oa_fetch' | 'l3' | 'llm' | 'done' | 'error'
 
@@ -36,10 +39,18 @@ interface ManuscriptAuditState {
   llmPresetId: string
   llmBaseUrl: string
   llmModel: string
+  embedEnabled: boolean
+  embedBaseUrl: string
   unpaywallEmail: string
   llmPrefsHydrated: boolean
   enhancedOcr: boolean
   manuscriptSourceFormat: 'docx' | 'pdf' | 'text' | null
+  /** Native maktab-core DocumentIr synced to rawManuscriptText. */
+  documentIr: DocumentIr | null
+  irBodyText: string | null
+  irCitationSpans: [number, number][]
+  irOutline: IrOutlineItem[]
+  irTextSignature: string | null
   /** When `bibliography`, audit uses Raqim store rows instead of re-parsing embedded refs. */
   auditReferenceSource: AuditReferenceSource
 
@@ -64,10 +75,21 @@ interface ManuscriptAuditState {
   setLlmPresetId: (id: string) => void
   setLlmBaseUrl: (url: string) => void
   setLlmModel: (model: string) => void
+  setEmbedEnabled: (enabled: boolean) => void
+  setEmbedBaseUrl: (url: string) => void
   setUnpaywallEmail: (email: string) => void
   setLlmPrefsHydrated: (hydrated: boolean) => void
   setEnhancedOcr: (enabled: boolean) => void
   setManuscriptSourceFormat: (format: 'docx' | 'pdf' | 'text' | null) => void
+  setDocumentBundle: (
+    signature: string,
+    bundle: {
+      ir: DocumentIr
+      bodyText?: string
+      citationUtf16Spans?: [number, number][]
+      outline?: IrOutlineItem[]
+    }
+  ) => void
   setAuditReferenceSource: (source: AuditReferenceSource) => void
   setSelectedTemplateId: (id: string) => void
   setTemplateStrict: (strict: boolean) => void
@@ -92,10 +114,17 @@ export const useManuscriptAuditStore = create<ManuscriptAuditState>((set, get) =
   llmPresetId: 'llamacpp',
   llmBaseUrl: LLAMA_CPP_DEFAULT_URL,
   llmModel: NASSILA_MODEL_ARTIFACTS.sanad7b,
+  embedEnabled: false,
+  embedBaseUrl: DEFAULT_EMBED_BASE_URL,
   unpaywallEmail: '',
   llmPrefsHydrated: false,
   enhancedOcr: true,
   manuscriptSourceFormat: null,
+  documentIr: null,
+  irBodyText: null,
+  irCitationSpans: [],
+  irOutline: [],
+  irTextSignature: null,
   auditReferenceSource: 'manuscript',
 
   selectedTemplateId: 'imrad',
@@ -222,10 +251,20 @@ export const useManuscriptAuditStore = create<ManuscriptAuditState>((set, get) =
   setLlmPresetId: (llmPresetId) => set({ llmPresetId }),
   setLlmBaseUrl: (llmBaseUrl) => set({ llmBaseUrl }),
   setLlmModel: (llmModel) => set({ llmModel }),
+  setEmbedEnabled: (embedEnabled) => set({ embedEnabled }),
+  setEmbedBaseUrl: (embedBaseUrl) => set({ embedBaseUrl }),
   setUnpaywallEmail: (unpaywallEmail) => set({ unpaywallEmail }),
   setLlmPrefsHydrated: (llmPrefsHydrated) => set({ llmPrefsHydrated }),
   setEnhancedOcr: (enhancedOcr) => set({ enhancedOcr }),
   setManuscriptSourceFormat: (manuscriptSourceFormat) => set({ manuscriptSourceFormat }),
+  setDocumentBundle: (signature, bundle) =>
+    set({
+      documentIr: bundle.ir,
+      irBodyText: bundle.bodyText ?? null,
+      irCitationSpans: bundle.citationUtf16Spans ?? [],
+      irOutline: bundle.outline ?? [],
+      irTextSignature: signature
+    }),
   setAuditReferenceSource: (auditReferenceSource) => set({ auditReferenceSource }),
   setSelectedTemplateId: (selectedTemplateId) => set({ selectedTemplateId }),
   setTemplateStrict: (templateStrict) => set({ templateStrict }),
@@ -245,7 +284,12 @@ export const useManuscriptAuditStore = create<ManuscriptAuditState>((set, get) =
       auditItemStages: {},
       auditFindingSlots: [],
       userActionsByBibKey: {},
-      manuscriptSourceFormat: null
+      manuscriptSourceFormat: null,
+      documentIr: null,
+      irBodyText: null,
+      irCitationSpans: [],
+      irOutline: [],
+      irTextSignature: null
     })
 }))
 

@@ -3,7 +3,6 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 
-use regex::Regex;
 use serde::{Deserialize, Serialize};
 use tauri::AppHandle;
 use tauri::ipc::Response as IpcResponse;
@@ -320,58 +319,55 @@ fn write_json_file(path: &Path, value: &serde_json::Value, max_bytes: usize, lab
     fs::write(path, serialized).map_err(|e| format!("Failed to write {label}: {e}"))
 }
 
-#[tauri::command]
-pub fn presets_load() -> Result<serde_json::Value, String> {
-    let path = resolve_config_dir()?.join("presets.json");
-    read_json_file(&path, serde_json::json!([]))
-}
-
-#[tauri::command]
-pub fn presets_save(presets: serde_json::Value) -> Result<(), String> {
-    if !presets.is_array() {
-        return Err("Invalid presets payload".to_owned());
-    }
-    let path = resolve_config_dir()?.join("presets.json");
-    write_json_file(&path, &presets, MAX_CONFIG_BYTES, "Presets")
-}
-
-#[tauri::command]
-pub fn settings_load() -> Result<serde_json::Value, String> {
-    let path = resolve_config_dir()?.join("settings.json");
-    read_json_file(&path, serde_json::json!({}))
-}
-
-#[tauri::command]
-pub fn settings_save(settings: serde_json::Value) -> Result<(), String> {
-    if !settings.is_object() {
-        return Err("Invalid settings payload".to_owned());
-    }
-    let path = resolve_config_dir()?.join("settings.json");
-    write_json_file(&path, &settings, MAX_CONFIG_BYTES, "Settings")
-}
-
-#[tauri::command]
-pub fn manuscript_audit_load_prefs() -> Result<serde_json::Value, String> {
-    let path = resolve_config_dir()?.join("manuscript-audit-preferences.json");
-    match read_json_file(&path, serde_json::json!({ "version": 1 })) {
-        Ok(val) if val.is_object() => Ok(val),
-        _ => Ok(serde_json::json!({ "version": 1 })),
+fn config_spec(key: &str) -> Result<(&'static str, usize, bool), String> {
+    match key {
+        "presets" => Ok(("presets.json", MAX_CONFIG_BYTES, true)),
+        "settings" => Ok(("settings.json", MAX_CONFIG_BYTES, false)),
+        "manuscript-audit-prefs" => Ok(("manuscript-audit-preferences.json", MAX_PREFS_BYTES, false)),
+        _ => Err(format!("Unknown config key: {key}")),
     }
 }
 
 #[tauri::command]
-pub fn manuscript_audit_save_prefs(prefs: serde_json::Value) -> Result<(), String> {
-    if !prefs.is_object() {
-        return Err("Invalid preferences".to_owned());
+pub fn config_read(key: String) -> Result<serde_json::Value, String> {
+    let (file, _, is_array) = config_spec(&key)?;
+    let fallback = if is_array {
+        serde_json::json!([])
+    } else if key == "manuscript-audit-prefs" {
+        serde_json::json!({ "version": 1 })
+    } else {
+        serde_json::json!({})
+    };
+    let path = resolve_config_dir()?.join(file);
+    match read_json_file(&path, fallback.clone()) {
+        Ok(val) if (is_array && val.is_array()) || (!is_array && val.is_object()) => Ok(val),
+        _ if key == "manuscript-audit-prefs" => Ok(fallback),
+        Err(e) => Err(e),
+        Ok(_) => Err(format!("Invalid {key} payload on disk")),
     }
-    let path = resolve_config_dir()?.join("manuscript-audit-preferences.json");
-    write_json_file(&path, &prefs, MAX_PREFS_BYTES, "Preferences")
+}
+
+#[tauri::command]
+pub fn config_write(key: String, value: serde_json::Value) -> Result<(), String> {
+    let (file, max_bytes, is_array) = config_spec(&key)?;
+    if (is_array && !value.is_array()) || (!is_array && !value.is_object()) {
+        return Err(format!("Invalid {key} payload"));
+    }
+    let path = resolve_config_dir()?.join(file);
+    write_json_file(&path, &value, max_bytes, &key)
+}
+
+fn is_safe_id(raw: &str, min_len: usize, max_len: usize) -> bool {
+    raw.len() >= min_len
+        && raw.len() <= max_len
+        && raw
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
 }
 
 fn validate_template_id(id: &str) -> Result<String, String> {
     let trimmed = id.trim();
-    let re = Regex::new(r"^[a-zA-Z0-9_-]{2,64}$").unwrap();
-    if !re.is_match(trimmed) {
+    if !is_safe_id(trimmed, 2, 64) {
         return Err("Invalid template id format".to_owned());
     }
     Ok(trimmed.to_owned())
@@ -400,53 +396,12 @@ pub fn templates_list() -> Result<Vec<StructureTemplate>, String> {
     Ok(templates)
 }
 
-#[tauri::command]
-pub fn templates_save(template: StructureTemplate) -> Result<(), String> {
-    let id = validate_template_id(&template.id)?;
-    let name = template.name.trim().to_owned();
-    if name.len() < 2 {
-        return Err("Invalid template name".to_owned());
-    }
-    let dir = ensure_subdir("manuscript-templates")?;
-    let clean = StructureTemplate {
-        id: id.clone(),
-        name,
-        headings: template.headings,
-    };
-    let path = dir.join(format!("{id}.json"));
-    let val = serde_json::to_value(clean).map_err(|e| format!("Invalid template: {e}"))?;
-    write_json_file(&path, &val, MAX_CONFIG_BYTES, "Template")
-}
-
-#[tauri::command]
-pub fn templates_delete(id: String) -> Result<(), String> {
-    let safe = validate_template_id(&id)?;
-    let path = ensure_subdir("manuscript-templates")?.join(format!("{safe}.json"));
-    if path.exists() {
-        let _ = fs::remove_file(path);
-    }
-    Ok(())
-}
-
 fn validate_run_id(run_id: &str) -> Result<String, String> {
     let trimmed = run_id.trim();
-    let re = Regex::new(r"^[a-zA-Z0-9_-]{4,120}$").unwrap();
-    if !re.is_match(trimmed) {
+    if !is_safe_id(trimmed, 4, 120) {
         return Err("Invalid audit run id".to_owned());
     }
     Ok(trimmed.to_owned())
-}
-
-#[tauri::command]
-pub fn audit_trail_read(run_id: String) -> Result<Option<String>, String> {
-    let safe = validate_run_id(&run_id)?;
-    let path = ensure_subdir("audit-trails")?.join(format!("{safe}.jsonl"));
-    if !path.exists() {
-        return Ok(None);
-    }
-    fs::read_to_string(&path)
-        .map(Some)
-        .map_err(|e| format!("Failed to read audit trail: {e}"))
 }
 
 #[tauri::command]

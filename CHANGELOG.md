@@ -8,6 +8,33 @@ All notable changes to **Nassila** are documented here.
 
 - **License changed from MIT to MITNC-1.1 (`LicenseRef-MITNC-1.1`).** Nassila is now source-available under the MIT + No Capture License: MIT-style terms for everyone except Excluded Parties (AI labs that restrict public research or VIP-gate frontier models). Copies obtained under MIT keep their MIT rights.
 
+## [3.0.2] — 2026-12-26 · Native Intelligence Wiring & Codebase Hardening
+
+App version **3.0.2**. Completes native in-process wiring of vendored Rust **`maktab-cite`** and optional local **`maktab-embed`** (EmbeddingGemma-2) across the Tauri v2 desktop app, trims redundant TypeScript/Rust/i18n layers (`−8,064` raw LOC / `−12.1%`, zero new dependencies), and ships 6 verified accuracy fixes from a live 8-manuscript EN/AR re-audit.
+
+### Added
+
+- **Native Rust `maktab-cite` Pipeline End-to-End:** DOCX, PDF, and plain-text manuscript ingestion now flows through `maktab_cite::analyze_document` (`DocumentIr`), returning exact Rust-computed UTF-16 `citationUtf16Spans` and live `outline` headings without duplicating citation parsers in TypeScript (`src/engine/manuscript/ir-adapter.ts`).
+- **Optional Local `maktab-embed` Integration (Loopback-Only):**
+  - Added **Settings → Local Embedding Server** (`http://127.0.0.1:8090` default, loopback-only validation, graceful offline fallback) with EN/AR i18n and connection test.
+  - Wired optional local EmbeddingGemma-2 (`Q8_0`) semantic heading classification (`maktab_classify_headings`), cross-script citation-to-bibliography resolution (`maktab_resolve_cross_script`), and session-cached hybrid dense+lexical excerpt retrieval (`maktab_retrieve_excerpts`) for L3 passage grounding.
+
+### Changed
+
+- **Codebase Simplification & Deduplication (Waves 1–3):**
+  - Retired duplicated TypeScript citation parsers (`segments.ts`, `intext.ts`, `index.ts`), legacy Electron bridge shims, unused helper scripts, and `221` orphaned EN/AR i18n keys (`−8,064` raw LOC / `−5,302` production LOC, `−17.5%` under `src/`, `−22.1%` in locale JSON).
+  - Consolidated shared HTTP/JSON fetch helpers, CSL metadata normalization, and Rust OCR/DOCX/PDF utilities while preserving full `sloplint --strict` compliance (`0` Floor / `0` Reflex / `0` Finish).
+
+### Fixed
+
+- **Sanad L3 Numeric Citation Key Matching (`grounding-llm.ts`):** Normalized `ref-N` / `chX-ref-N` bibliography keys in `filterClaimsForActiveBibKey` so claims citing `[27]` match their active bibliography row instead of being dropped.
+- **L2 Metadata Verification & Vancouver Shorthand (`verify.ts`):** Prevented false missing-volume/missing-page warnings in `alignMetadata` while preserving DOI/PMID patch suggestions in `registryCheckOneItem`; normalized Vancouver short page ranges (`1404–12` → `1404-1412`), single-page spans (`X-X`), and `Volume ` prefixes.
+- **Semantic Heading Re-Analysis (`maktab_bridge.rs`, `use-app-commands.ts`):** `maktab_classify_headings` now re-runs `analyze_document` whenever heading roles change and returns refreshed `bodyText`, `citationUtf16Spans`, and `outline`.
+- **Arabic & Multi-Layout Citation Extraction (`maktab-cite`):**
+  - Recognized Arabic `لائحة المصادر والمراجع` bibliography headers and numbered Arabic language subheadings (`1- المراجع باللغة العربية:`).
+  - Skipped `TextBox` flowcharts (e.g., PRISMA boxes) inside reference sections and merged detached PDF `[N]` marker lines with their following reference block.
+  - Suppressed front-matter author/affiliation `<sup>1</sup>` superscripts from false in-text citation extraction.
+
 ## [3.0.1] — 2026-12-26 · Native Stability & Audit Accuracy
 
 App version **3.0.1**. Hardening and bug-fix release following real-world multi-manuscript EN/AR audits and interactive UI QA on **Nassila 3.0.0 Native** (`28` verified fixes across Rust/Tauri, `maktab-core` grounding/parsing, Editorial Studio UI, and Arabic RTL).

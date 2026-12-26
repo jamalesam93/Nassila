@@ -357,12 +357,6 @@ pub fn extract_pdf_file(
     extract_pdf_bytes_with_name(&bytes, filename_hint, opts)
 }
 
-/// Inspects a PDF payload in memory and returns its [`DocumentIr`] with per-page routing
-/// (convenience wrapper used by `maktab-cli`).
-pub fn inspect_pdf_bytes(bytes: &[u8]) -> Result<DocumentIr, PdfError> {
-    extract_pdf_bytes(bytes, &PdfOptions::default()).map(|out| out.document)
-}
-
 #[cfg(feature = "raster-hayro")]
 fn rasterize_with_default_backend(
     bytes: &[u8],

@@ -1,8 +1,12 @@
 import type { CslItem, PredatoryFlag, PredatoryMatchKind, PredatoryTier } from '../types'
 import { normalizePredatoryPhrase, normalizedLevenshtein } from '../shared/text'
 import type { PredatoryJournalRecord, PredatoryList, PredatoryPublisherRecord } from '../../shared/predatory'
-import { normalizeIssnKey } from './sources/mirror'
 import { getActivePredatoryListSync } from './list-store'
+
+function normalizeIssnKey(raw: string): string | null {
+  const u = raw.toUpperCase().replace(/[^0-9X]/g, '')
+  return u.length === 8 ? u : null
+}
 
 const FUZZY_THRESHOLD = 0.92
 

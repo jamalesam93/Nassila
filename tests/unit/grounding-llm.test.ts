@@ -562,6 +562,21 @@ describe('filterClaimsForActiveBibKey', () => {
     expect(scoped.filteredCount).toBe(0)
     expect(scoped.claims).toHaveLength(1)
   })
+
+  it('matches maktab-cite ref-N and chK-ref-N keys against [N] claim markers', () => {
+    const claims = [
+      { claim: 'Predictors of mortality [27].', verdict: 'supported' as const, sourceQuotes: ['age >65'] },
+      { claim: 'Unrelated citation [2].', verdict: 'not_in_source' as const, sourceQuotes: [] }
+    ]
+    const scoped = filterClaimsForActiveBibKey(claims, 'ref-27')
+    expect(scoped.filteredCount).toBe(1)
+    expect(scoped.claims).toHaveLength(1)
+    expect(scoped.claims[0].claim).toContain('[27]')
+
+    const chapterScoped = filterClaimsForActiveBibKey(claims, 'ch2-ref-27')
+    expect(chapterScoped.filteredCount).toBe(1)
+    expect(chapterScoped.claims[0].claim).toContain('[27]')
+  })
 })
 
 describe('isVerbatimQuoteSubstring — Arabic orthographic folding (FT-7)', () => {

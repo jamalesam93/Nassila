@@ -4,12 +4,10 @@ import { LuCopy, LuFlag } from 'react-icons/lu'
 import { useCitationStore, type CitationStatus } from '../stores/citation-store'
 import { useShellStore } from '../stores/shell-store'
 import { requestConfirm } from '../stores/confirm-store'
-import { pushToast } from '../lib/notify'
 import type { PredatoryFlag } from '../../engine/types'
 import type { LayerVerdict } from '../../engine/manuscript/types'
 import type { OutputListFilter } from '../utils/output-filters'
 import { getCitationStatus } from '../utils/output-filters'
-import { setPredatoryListCache } from '../../engine/predatory/list-store'
 import { duplicateColors } from '../utils/duplicate-colors'
 import { Icon } from './ui/icon'
 import { SeverityIcon } from './ui/severity-icon'
@@ -76,12 +74,8 @@ export default function IssuePanel() {
   const deleteCitation = useCitationStore((s) => s.deleteCitation)
   const keepDuplicateCitation = useCitationStore((s) => s.keepDuplicateCitation)
   const predatoryFlags = useCitationStore((s) => s.predatoryFlags)
-  const predatoryUpdateAvailable = useCitationStore((s) => s.predatoryUpdateAvailable)
   const predatoryListMeta = useCitationStore((s) => s.predatoryListMeta)
-  const networkStatus = useCitationStore((s) => s.networkStatus)
   const dismissPredatoryCitation = useCitationStore((s) => s.dismissPredatoryCitation)
-  const setPredatoryListMeta = useCitationStore((s) => s.setPredatoryListMeta)
-  const setPredatoryUpdateAvailable = useCitationStore((s) => s.setPredatoryUpdateAvailable)
   const registryKeyCount = Object.keys(registryLayerByCitationId).length
   const totalCount =
     issues.length + mismatches.length + duplicates.length + registryKeyCount + predatoryFlags.length
@@ -251,31 +245,6 @@ export default function IssuePanel() {
           </div>
         ) : (
           <div className="space-y-2 px-3 py-2">
-            {predatoryUpdateAvailable && (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border-s-2 border-verdict-info bg-verdict-info-soft px-3 py-2">
-                <p className="text-[11px] text-foreground/90">{t('predatoryPanel.updateAvailableBanner')}</p>
-                <button
-                  type="button"
-                  className="shrink-0 rounded border border-border bg-background px-2 py-1 text-xs font-medium hover:bg-muted disabled:opacity-50"
-                  disabled={networkStatus !== 'online'}
-                  onClick={() => {
-                    void (async () => {
-                      try {
-                        if (!window.api?.predatory) return
-                        const { meta, list } = await window.api.predatory.applyUpdate()
-                        setPredatoryListCache(list)
-                        setPredatoryListMeta(meta)
-                        setPredatoryUpdateAvailable(false)
-                      } catch {
-                        pushToast('error', t('predatoryPanel.updateFailed'))
-                      }
-                    })()
-                  }}
-                >
-                  {t('predatoryPanel.updateNow')}
-                </button>
-              </div>
-            )}
             {registryKeyCount > 0 && (
               <p className="rounded-md border border-border/80 bg-muted/20 px-2 py-1.5 text-xs leading-snug text-muted-foreground">
                 {t('issuePanel.registryLegend')}

@@ -33,43 +33,25 @@ export interface SharhLiteSummary {
   nextActions: string[]
 }
 
-function countClaimVerdict(findings: CitationFinding[], verdict: ClaimSupportVerdict): number {
-  let n = 0
+function allClaims(findings: CitationFinding[]): ClaimGroundingRow[] {
+  const out: ClaimGroundingRow[] = []
   for (const f of findings) {
     for (const site of f.citeSites ?? []) {
-      for (const claim of site.claimGrounding ?? []) {
-        if (claim.verdict === verdict) n++
-      }
+      if (site.claimGrounding) out.push(...site.claimGrounding)
     }
   }
-  return n
+  return out
 }
 
-function countInvalidQuotes(findings: CitationFinding[]): number {
-  let n = 0
-  for (const f of findings) {
-    for (const site of f.citeSites ?? []) {
-      for (const claim of site.claimGrounding ?? []) {
-        if (claim.quoteValidation?.status === 'not_found') n++
-      }
-    }
-  }
-  return n
-}
-
-function countVerdictInClaimList(claims: ClaimGroundingRow[], verdict: ClaimSupportVerdict): number {
-  let n = 0
-  for (const claim of claims) {
-    if (claim.verdict === verdict) n++
-  }
-  return n
-}
+const countClaimVerdict = (findings: CitationFinding[], verdict: ClaimSupportVerdict) =>
+  allClaims(findings).filter((c) => c.verdict === verdict).length
+const countInvalidQuotes = (findings: CitationFinding[]) =>
+  allClaims(findings).filter((c) => c.quoteValidation?.status === 'not_found').length
+const countVerdictInClaimList = (claims: ClaimGroundingRow[], verdict: ClaimSupportVerdict) =>
+  claims.filter((c) => c.verdict === verdict).length
 
 function buildFindingClaimBreakdown(finding: CitationFinding): FindingClaimBreakdown | null {
-  const claims: ClaimGroundingRow[] = []
-  for (const site of finding.citeSites ?? []) {
-    if (site.claimGrounding) claims.push(...site.claimGrounding)
-  }
+  const claims = allClaims([finding])
   if (claims.length === 0) return null
 
   const topRationale: string[] = []

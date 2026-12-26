@@ -14,4 +14,7 @@ export type ManuscriptAuditPrefsV1 = {
   sanadConnectionTested?: boolean
   /** Prefer OCR (tier B) when extracting PDFs — Enhanced OCR. */
   enhancedOcr?: boolean
+  /** Optional local EmbeddingGemma-2 loopback server for headings, cross-script, and hybrid retrieval. */
+  embedEnabled?: boolean
+  embedBaseUrl?: string
 }

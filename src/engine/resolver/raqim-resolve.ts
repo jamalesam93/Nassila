@@ -6,7 +6,8 @@ import type {
   RaqimLookupRequest,
   RaqimResolveCandidate
 } from '../../shared/raqim-resolve'
-import { fetchWithPolicy, readJsonResponse } from '../network/http'
+import { fetchJsonOrNull } from '../network/http'
+import { cleanDoi, diceSimilarity, issuedYear, normalizeUnicodeText } from '../shared/text'
 import { searchCrossRef, resolveDoi } from './crossref'
 import { pmcidToPmid, resolvePmid, searchPubMed } from './pubmed'
 import { resolveOpenAlexDoi, resolveOpenAlexPmid, searchOpenAlex } from './openalex'
@@ -81,42 +82,14 @@ type RawCandidate = {
   exact?: boolean
 }
 
-function normalizeText(value: string | undefined): string {
-  return (value ?? '')
-    .toLocaleLowerCase()
-    .normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9]+/g, ' ')
-    .trim()
-}
-
-function tokens(value: string | undefined): Set<string> {
-  return new Set(normalizeText(value).split(/\s+/).filter((word) => word.length > 2))
-}
-
-export function textSimilarity(a: string | undefined, b: string | undefined): number {
-  const left = tokens(a)
-  const right = tokens(b)
-  if (left.size === 0 || right.size === 0) return 0
-  let overlap = 0
-  for (const word of left) {
-    if (right.has(word)) overlap += 1
-  }
-  return (2 * overlap) / (left.size + right.size)
-}
-
-function year(item: CslItem): number | undefined {
-  return item.issued?.['date-parts']?.[0]?.[0]
-}
+export const textSimilarity = diceSimilarity
 
 function firstAuthor(item: CslItem): string | undefined {
   const name = item.author?.[0]
   return name?.family ?? name?.literal
 }
 
-function normalizedDoi(value: string | undefined): string {
-  return (value ?? '').replace(/^https?:\/\/(?:dx\.)?doi\.org\//i, '').toLowerCase().trim()
-}
+const normalizedDoi = (value: string | undefined): string => (value ? cleanDoi(value).toLowerCase() : '')
 
 export function rankRaqimCandidate(
   queryItem: CslItem,
@@ -151,8 +124,8 @@ export function rankRaqimCandidate(
     }
   }
 
-  const queryYear = year(queryItem)
-  const candidateYear = year(candidate)
+  const queryYear = issuedYear(queryItem)
+  const candidateYear = issuedYear(candidate)
   if (queryYear && candidateYear) {
     if (queryYear === candidateYear) {
       confidence += 0.1
@@ -276,52 +249,28 @@ function literalAuthor(name: string | null | undefined): CslName[] | undefined {
 }
 
 async function searchHuggingFace(query: string): Promise<RawCandidate[]> {
-  try {
-    const [modelsResponse, datasetsResponse] = await Promise.all([
-      fetchWithPolicy(`https://huggingface.co/api/models?search=${encodeURIComponent(query)}&limit=3`),
-      fetchWithPolicy(`https://huggingface.co/api/datasets?search=${encodeURIComponent(query)}&limit=3`)
-    ])
-    const results: RawCandidate[] = []
-    if (modelsResponse.ok) {
-      const models = await readJsonResponse<{ id: string; author?: string; lastModified?: string }[]>(modelsResponse)
-      for (const model of models) {
-        results.push({
-          provider: 'huggingface',
-          kind: 'model_card',
-          item: {
-            id: `hf-model-${model.id}`,
-            type: 'software',
-            title: model.id,
-            author: literalAuthor(model.author),
-            publisher: 'Hugging Face',
-            URL: `https://huggingface.co/${model.id}`,
-            issued: model.lastModified ? { raw: model.lastModified } : undefined
-          }
-        })
-      }
+  type HfEntry = { id: string; author?: string; lastModified?: string }
+  const [models, datasets] = await Promise.all([
+    fetchJsonOrNull<HfEntry[]>(`https://huggingface.co/api/models?search=${encodeURIComponent(query)}&limit=3`),
+    fetchJsonOrNull<HfEntry[]>(`https://huggingface.co/api/datasets?search=${encodeURIComponent(query)}&limit=3`)
+  ])
+  const toCandidate = (entry: HfEntry, isDataset: boolean): RawCandidate => ({
+    provider: 'huggingface',
+    kind: isDataset ? 'dataset' : 'model_card',
+    item: {
+      id: `hf-${isDataset ? 'dataset' : 'model'}-${entry.id}`,
+      type: isDataset ? 'dataset' : 'software',
+      title: entry.id,
+      author: literalAuthor(entry.author),
+      publisher: 'Hugging Face',
+      URL: `https://huggingface.co/${isDataset ? 'datasets/' : ''}${entry.id}`,
+      issued: entry.lastModified ? { raw: entry.lastModified } : undefined
     }
-    if (datasetsResponse.ok) {
-      const datasets = await readJsonResponse<{ id: string; author?: string; lastModified?: string }[]>(datasetsResponse)
-      for (const dataset of datasets) {
-        results.push({
-          provider: 'huggingface',
-          kind: 'dataset',
-          item: {
-            id: `hf-dataset-${dataset.id}`,
-            type: 'dataset',
-            title: dataset.id,
-            author: literalAuthor(dataset.author),
-            publisher: 'Hugging Face',
-            URL: `https://huggingface.co/datasets/${dataset.id}`,
-            issued: dataset.lastModified ? { raw: dataset.lastModified } : undefined
-          }
-        })
-      }
-    }
-    return results
-  } catch {
-    return []
-  }
+  })
+  return [
+    ...(models ?? []).map((m) => toCandidate(m, false)),
+    ...(datasets ?? []).map((d) => toCandidate(d, true))
+  ]
 }
 
 async function resolveHostUrl(rawUrl: string): Promise<RawCandidate[]> {
@@ -346,9 +295,8 @@ async function resolveHostUrl(rawUrl: string): Promise<RawCandidate[]> {
     if (idParts.length < 2) return []
     const id = idParts.join('/')
     const endpoint = isDataset ? 'datasets' : 'models'
-    const response = await fetchWithPolicy(`https://huggingface.co/api/${endpoint}/${id}`)
-    if (!response.ok) return []
-    const data = await readJsonResponse<{ id: string; author?: string; lastModified?: string }>(response)
+    const data = await fetchJsonOrNull<{ id: string; author?: string; lastModified?: string }>(`https://huggingface.co/api/${endpoint}/${id}`)
+    if (!data) return []
     return [{
       provider: 'huggingface',
       kind: isDataset ? 'dataset' : 'model_card',
@@ -368,9 +316,8 @@ async function resolveHostUrl(rawUrl: string): Promise<RawCandidate[]> {
   const kaggle = url.hostname.endsWith('kaggle.com') && url.pathname.match(/^\/datasets\/([^/]+)\/([^/]+)/)
   if (kaggle) {
     const [, owner, slug] = kaggle
-    const response = await fetchWithPolicy(`https://www.kaggle.com/api/v1/datasets/view/${owner}/${slug}`)
-    if (!response.ok) return []
-    const data = await readJsonResponse<{ title?: string; subtitleNullable?: string; ownerName?: string; lastUpdated?: string }>(response)
+    const data = await fetchJsonOrNull<{ title?: string; subtitleNullable?: string; ownerName?: string; lastUpdated?: string }>(`https://www.kaggle.com/api/v1/datasets/view/${owner}/${slug}`)
+    if (!data) return []
     return [{
       provider: 'kaggle',
       kind: 'dataset',
@@ -399,9 +346,8 @@ async function resolveHostUrl(rawUrl: string): Promise<RawCandidate[]> {
     const endpoint = tag
       ? `https://api.github.com/repos/${owner}/${repo}/releases/tags/${encodeURIComponent(tag)}`
       : `https://api.github.com/repos/${owner}/${repo}/releases/latest`
-    const response = await fetchWithPolicy(endpoint, { headers: { 'Accept': 'application/vnd.github+json' } })
-    if (!response.ok) return []
-    const data = await readJsonResponse<{ name?: string; tag_name: string; published_at?: string; html_url: string; author?: { login?: string } }>(response)
+    const data = await fetchJsonOrNull<{ name?: string; tag_name: string; published_at?: string; html_url: string; author?: { login?: string } }>(endpoint, { headers: { Accept: 'application/vnd.github+json' } })
+    if (!data) return []
     return [{
       provider: 'github',
       kind: 'software_release',
@@ -427,8 +373,8 @@ function deduplicate(candidates: RaqimResolveCandidate[]): RaqimResolveCandidate
   return candidates.filter((candidate) => {
     const key = normalizedDoi(candidate.item.DOI) ||
       candidate.item.PMID ||
-      normalizeText(candidate.item.URL) ||
-      `${normalizeText(candidate.item.title)}:${year(candidate.item) ?? ''}`
+      normalizeUnicodeText(candidate.item.URL ?? '') ||
+      `${normalizeUnicodeText(candidate.item.title ?? '')}:${issuedYear(candidate.item) ?? ''}`
     if (!key || seen.has(key)) return false
     seen.add(key)
     return true

@@ -1,9 +1,6 @@
 import type { CslItem, CslName } from '../types'
-import {
-  fetchWithPolicy,
-  readTextResponse
-} from '../network/http'
-import { fetchWithValidatedRedirects } from '../network/redirect-fetch'
+import { fetchWithPolicy, readTextResponse, validateExternalUrl } from '../network/http'
+import { cleanDoi, stripHtml } from '../shared/text'
 
 const MAX_HTML_BYTES = 2 * 1024 * 1024
 
@@ -26,85 +23,34 @@ export async function resolveUrl(url: string): Promise<CslItem | null> {
   }
 }
 
-interface ElectronApiWithFetchHtml {
-  fetchHtml: (url: string) => Promise<{
-    ok: boolean
-    status: number
-    contentType: string | null
-    finalUrl: string
-    html: string
-    error?: string
-  }>
-}
-
-function getElectronApi(): ElectronApiWithFetchHtml | null {
-  if (typeof globalThis === 'undefined') return null
-  const win = globalThis as unknown as { api?: ElectronApiWithFetchHtml }
-  if (win.api && typeof win.api.fetchHtml === 'function') return win.api
-  return null
-}
-
 export async function fetchUrlMetadata(url: string): Promise<Partial<CslItem> | null> {
-  // Prefer the main-process bridge in Electron — it uses `net.fetch` which sends
-  // a real browser User-Agent and bypasses renderer-side CORS, so we can actually
-  // read `<meta name="citation_doi">` on MDPI / Springer / OUP / PMC / etc.
-  const api = getElectronApi()
-  if (api) {
-    try {
-      const result = await api.fetchHtml(url)
-      if (result.ok && result.html) {
-        return extractPartialMeta(result.html, result.finalUrl || url)
-      }
-      return null
-    } catch {
-      return null
-    }
-  }
-
   try {
     const response = await fetchHtmlResponse(url)
-
     if (!response.ok) return null
-
     const html = await readTextResponse(response, { maxBytes: MAX_HTML_BYTES })
-    return extractPartialMeta(html, url)
+    return extractPartialMeta(html, response.url || url)
   } catch {
     return null
   }
 }
 
 async function fetchHtmlResponse(url: string): Promise<Response> {
-  const { response } = await fetchWithValidatedRedirects(
-    (parsed, init) => fetchWithPolicy(parsed, init),
-    url,
-    { headers: { Accept: 'text/html' } },
-    { allowHttp: true }
-  )
-
+  const validated = validateExternalUrl(url, { allowHttp: true })
+  const response = await fetchWithPolicy(validated, { headers: { Accept: 'text/html' } })
   const contentType = response.headers.get('content-type')?.toLowerCase() ?? ''
   if (contentType && !contentType.includes('text/html') && !contentType.includes('application/xhtml+xml')) {
     throw new Error('URL did not return HTML')
   }
-
   return response
 }
 
 /** Highwire/dc `<meta>` DOI values may be `doi:10.x/...`, a doi.org URL, or bare `10.x/...`. */
 export function normalizeDoiFromMeta(raw: string | undefined): string | undefined {
   if (!raw) return undefined
-  let s = raw.trim()
+  const s = raw.trim()
   const fromDoiOrg = s.match(/(?:https?:\/\/)?(?:dx\.)?doi\.org\/(10\.\d{4,}\/[^\s'"<>]+)/i)
-  if (fromDoiOrg?.[1]) return stripDoiNoise(fromDoiOrg[1])
-  const low = s.toLowerCase()
-  if (low.startsWith('doi:')) s = s.slice(4).trim()
-  else if (low.startsWith('urn:doi:')) s = s.slice(8).trim()
-  if (/^10\.\d{4,}\//.test(s)) return stripDoiNoise(s)
-  return undefined
-}
-
-function stripDoiNoise(doi: string): string {
-  const noQuery = doi.split(/[?#]/)[0]
-  return noQuery.replace(/[.)]+$/, '').replace(/\/$/, '')
+  const candidate = fromDoiOrg?.[1] ? cleanDoi(fromDoiOrg[1]) : cleanDoi(s)
+  return /^10\.\d{4,}\//.test(candidate) ? candidate : undefined
 }
 
 /**
@@ -218,10 +164,6 @@ function isAccessWallHtml(html: string): boolean {
   return false
 }
 
-function stripHtmlNoise(s: string): string {
-  return s.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim()
-}
-
 function extractJsonLdGraph(html: string): unknown[] {
   const out: unknown[] = []
   const re = /<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi
@@ -240,39 +182,28 @@ function extractJsonLdGraph(html: string): unknown[] {
 
 function flattenLdThings(data: unknown): Record<string, unknown>[] {
   if (data === null || data === undefined) return []
-  if (Array.isArray(data)) {
-    return data.flatMap(flattenLdThings)
-  }
+  if (Array.isArray(data)) return data.flatMap(flattenLdThings)
   if (typeof data !== 'object') return []
   const o = data as Record<string, unknown>
-  if (Array.isArray(o['@graph'])) {
-    return (o['@graph'] as unknown[]).flatMap(flattenLdThings)
-  }
-  return [o]
+  return Array.isArray(o['@graph']) ? (o['@graph'] as unknown[]).flatMap(flattenLdThings) : [o]
 }
 
-const JSON_LD_ARTICLE_TYPES = new Set([
-  'article',
-  'newsarticle',
-  'scholarlyarticle',
-  'blogposting',
-  'webpage',
-  'medicalwebpage',
-  'report'
-])
+const JSON_LD_TYPE_RANKS: Record<string, number> = {
+  scholarlyarticle: 5,
+  newsarticle: 5,
+  article: 4,
+  blogposting: 3,
+  webpage: 2,
+  medicalwebpage: 2,
+  report: 1
+}
 
 function ldTypeRank(t: unknown): number {
-  const types = (Array.isArray(t) ? t : [t]).filter((x) => typeof x === 'string') as string[]
   let best = 0
-  for (const x of types) {
+  for (const x of Array.isArray(t) ? t : [t]) {
+    if (typeof x !== 'string') continue
     const low = x.toLowerCase().replace(/^https?:\/\/schema\.org\//i, '')
-    if (JSON_LD_ARTICLE_TYPES.has(low)) {
-      if (low === 'scholarlyarticle' || low === 'newsarticle') best = Math.max(best, 5)
-      else if (low === 'article') best = Math.max(best, 4)
-      else if (low === 'blogposting') best = Math.max(best, 3)
-      else if (low === 'webpage' || low === 'medicalwebpage') best = Math.max(best, 2)
-      else if (low === 'report') best = Math.max(best, 1)
-    }
+    best = Math.max(best, JSON_LD_TYPE_RANKS[low] ?? 0)
   }
   return best
 }
@@ -283,9 +214,9 @@ function sortJsonLdNodes(nodes: Record<string, unknown>[]): Record<string, unkno
 
 function getHeadlineOrName(node: Record<string, unknown>): string | undefined {
   const h = node.headline
-  if (typeof h === 'string' && h.trim()) return stripHtmlNoise(h)
+  if (typeof h === 'string' && h.trim()) return stripHtml(h)
   const n = node.name
-  if (typeof n === 'string' && n.trim()) return stripHtmlNoise(n)
+  if (typeof n === 'string' && n.trim()) return stripHtml(n)
   return undefined
 }
 

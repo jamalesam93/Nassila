@@ -94,6 +94,57 @@ pub fn maktab_ocr_status() -> Result<OcrStatusPayload, String> {
     Ok(build_status(&dir))
 }
 
+struct DownloadProgressCtx<'a> {
+    pack: &'a str,
+    file_label: &'a str,
+    completed: usize,
+    total: usize,
+    emit_step: u64,
+    error_label: &'a str,
+}
+
+async fn stream_download_with_progress(
+    app: &AppHandle,
+    resp: reqwest::Response,
+    part_path: &Path,
+    ctx: DownloadProgressCtx<'_>,
+) -> Result<u64, String> {
+    if !resp.status().is_success() {
+        return Err(format!("Download failed for {}: HTTP {}", ctx.error_label, resp.status()));
+    }
+    let total_bytes = resp.content_length();
+    let mut out_file = File::create(part_path)
+        .map_err(|e| format!("Failed to create temp file for {}: {e}", ctx.error_label))?;
+    let mut downloaded = 0u64;
+    let mut last_emit = 0u64;
+    let mut stream = resp.bytes_stream();
+    while let Some(chunk_res) = stream.next().await {
+        let chunk = chunk_res.map_err(|e| format!("Stream error downloading {}: {e}", ctx.error_label))?;
+        out_file
+            .write_all(&chunk)
+            .map_err(|e| format!("Disk write error for {}: {e}", ctx.error_label))?;
+        downloaded += chunk.len() as u64;
+        if downloaded - last_emit >= ctx.emit_step || total_bytes == Some(downloaded) {
+            last_emit = downloaded;
+            let _ = app.emit(
+                OCR_PROGRESS_EVENT,
+                OcrDownloadProgressPayload {
+                    pack: ctx.pack.to_owned(),
+                    file: ctx.file_label.to_owned(),
+                    completed: ctx.completed,
+                    total: ctx.total,
+                    bytes_downloaded: downloaded,
+                    total_bytes,
+                },
+            );
+        }
+    }
+    out_file
+        .flush()
+        .map_err(|e| format!("Failed to flush {}: {e}", ctx.error_label))?;
+    Ok(downloaded)
+}
+
 #[tauri::command]
 pub async fn maktab_ocr_download_pack(
     app: AppHandle,
@@ -151,43 +202,21 @@ pub async fn maktab_ocr_download_pack(
             Err(e) => return Err(format!("Failed to download {rel}: {e}")),
         };
 
-        if !resp.status().is_success() {
-            return Err(format!("Download failed for {rel}: HTTP {}", resp.status()));
-        }
-
-        let total_bytes = resp.content_length();
         let part_path = dest.with_extension("onnx.part");
-        let mut out_file = File::create(&part_path)
-            .map_err(|e| format!("Failed to create temp file for {rel}: {e}"))?;
-
-        let mut downloaded = 0u64;
-        let mut last_emit = 0u64;
-        let mut stream = resp.bytes_stream();
-        while let Some(chunk_res) = stream.next().await {
-            let chunk = chunk_res.map_err(|e| format!("Stream error downloading {rel}: {e}"))?;
-            out_file
-                .write_all(&chunk)
-                .map_err(|e| format!("Disk write error for {rel}: {e}"))?;
-            downloaded += chunk.len() as u64;
-            if downloaded - last_emit >= 256 * 1024 || total_bytes == Some(downloaded) {
-                last_emit = downloaded;
-                let _ = app.emit(
-                    OCR_PROGRESS_EVENT,
-                    OcrDownloadProgressPayload {
-                        pack: pack.clone(),
-                        file: (*rel).to_owned(),
-                        completed: idx,
-                        total,
-                        bytes_downloaded: downloaded,
-                        total_bytes,
-                    },
-                );
-            }
-        }
-        out_file
-            .flush()
-            .map_err(|e| format!("Failed to flush {rel}: {e}"))?;
-        drop(out_file);
+        let downloaded = stream_download_with_progress(
+            &app,
+            resp,
+            &part_path,
+            DownloadProgressCtx {
+                pack: &pack,
+                file_label: rel,
+                completed: idx,
+                total,
+                emit_step: 256 * 1024,
+                error_label: rel,
+            },
+        )
+        .await?;
 
         fs::rename(&part_path, &dest)
             .map_err(|e| format!("Failed to finalize {rel}: {e}"))?;
@@ -235,45 +264,20 @@ async fn download_and_extract_ort_dll(
         .await
         .map_err(|e| format!("Failed to download ONNX Runtime: {e}"))?;
 
-    if !resp.status().is_success() {
-        return Err(format!(
-            "Download failed for onnxruntime.dll: HTTP {}",
-            resp.status()
-        ));
-    }
-
-    let total_bytes = resp.content_length();
-    let mut out_zip = File::create(&zip_part)
-        .map_err(|e| format!("Failed to create temp ONNX Runtime archive: {e}"))?;
-
-    let mut downloaded = 0u64;
-    let mut last_emit = 0u64;
-    let mut stream = resp.bytes_stream();
-    while let Some(chunk_res) = stream.next().await {
-        let chunk = chunk_res.map_err(|e| format!("Stream error downloading ONNX Runtime: {e}"))?;
-        out_zip
-            .write_all(&chunk)
-            .map_err(|e| format!("Disk write error for ONNX Runtime archive: {e}"))?;
-        downloaded += chunk.len() as u64;
-        if downloaded - last_emit >= 512 * 1024 || total_bytes == Some(downloaded) {
-            last_emit = downloaded;
-            let _ = app.emit(
-                OCR_PROGRESS_EVENT,
-                OcrDownloadProgressPayload {
-                    pack: pack.to_owned(),
-                    file: "runtime/onnxruntime.dll".to_owned(),
-                    completed: completed_before,
-                    total,
-                    bytes_downloaded: downloaded,
-                    total_bytes,
-                },
-            );
-        }
-    }
-    out_zip
-        .flush()
-        .map_err(|e| format!("Failed to flush ONNX Runtime archive: {e}"))?;
-    drop(out_zip);
+    let downloaded = stream_download_with_progress(
+        app,
+        resp,
+        &zip_part,
+        DownloadProgressCtx {
+            pack,
+            file_label: "runtime/onnxruntime.dll",
+            completed: completed_before,
+            total,
+            emit_step: 512 * 1024,
+            error_label: "ONNX Runtime",
+        },
+    )
+    .await?;
 
     let extract_res = (|| -> Result<(), String> {
         let archive_file = File::open(&zip_part)

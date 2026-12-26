@@ -14,7 +14,6 @@ import {
 } from '../../src/engine/manuscript/audit-trail'
 import type { ManuscriptAuditServices } from '../../src/engine/manuscript/audit-runner'
 import type { CitationFinding } from '../../src/engine/manuscript/types'
-import { sanitizeAuditTrailExportRequest } from '../../src/shared/manuscript-audit-contract'
 import type { CslItem } from '../../src/engine/types'
 
 function finding(bibKey: string): CitationFinding {
@@ -261,22 +260,5 @@ describe('provenance bundle', () => {
     for (const name of ['audit-timeline.ndjson', 'audit-report.json']) {
       expect(bundle['manifest.sha256']).toContain(`${sha256Hex(bundle[name]!)}  ${name}`)
     }
-  })
-})
-
-describe('sanitizeAuditTrailExportRequest', () => {
-  it('accepts a well-formed export request', () => {
-    expect(sanitizeAuditTrailExportRequest({ runId: 'run-0001', report: { generatedAt: 't' } })).toEqual({
-      runId: 'run-0001',
-      report: { generatedAt: 't' }
-    })
-  })
-
-  it('rejects malformed run ids and missing report timestamps', () => {
-    expect(sanitizeAuditTrailExportRequest(null)).toBeNull()
-    expect(sanitizeAuditTrailExportRequest({ runId: 'short', report: { generatedAt: 't' } })).toBeNull()
-    expect(sanitizeAuditTrailExportRequest({ runId: 'run-0001' })).toBeNull()
-    expect(sanitizeAuditTrailExportRequest({ runId: 'run-0001', report: {} })).toBeNull()
-    expect(sanitizeAuditTrailExportRequest({ runId: 'run-0001', report: 'not-an-object' })).toBeNull()
   })
 })

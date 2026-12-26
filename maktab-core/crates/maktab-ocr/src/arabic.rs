@@ -15,7 +15,7 @@ use unicode_normalization::UnicodeNormalization;
 
 use crate::manifest::OcrError;
 use crate::preproc::{GrayBuf, normalize_contrast, scale_to_height};
-use crate::runtime::build_session;
+use crate::runtime::{build_session, required_json_meta};
 
 const DEFAULT_LINE_HEIGHT: usize = 64;
 const DEFAULT_MAX_WIDTH: usize = 2048;
@@ -46,21 +46,10 @@ pub struct ArabicReader {
 impl ArabicReader {
     pub fn load(env: &Environment, model_path: &Path, threads: usize) -> Result<Self, OcrError> {
         let session = build_session(env, model_path, threads)?;
+        let alphabet: Vec<String> = required_json_meta(&session, model_path, "arabic", "alphabet")?;
         let meta = session
             .metadata()
             .map_err(|e| OcrError::Ort(format!("metadata lookup failed: {e}")))?;
-
-        let alpha_raw = meta.custom("alphabet").ok_or_else(|| OcrError::InvalidMetadata {
-            model: model_path.display().to_string(),
-            key: "alphabet".to_owned(),
-            reason: "missing custom metadata key".to_owned(),
-        })?;
-        let alphabet: Vec<String> =
-            serde_json::from_str(&alpha_raw).map_err(|e| OcrError::InvalidMetadata {
-                model: model_path.display().to_string(),
-                key: "alphabet".to_owned(),
-                reason: e.to_string(),
-            })?;
 
         let line_height = meta
             .custom("line_height")

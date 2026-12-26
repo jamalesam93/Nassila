@@ -1,10 +1,11 @@
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::{Component, Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::atomic::AtomicBool;
 use std::time::Duration;
 
+use maktab_embed::ChunkIndex;
 use reqwest::redirect::Policy;
 
 pub const CONFIG_DIR_NAME: &str = ".nassila";
@@ -16,6 +17,7 @@ pub struct AppState {
     pub allow_close: AtomicBool,
     pub http_client: reqwest::Client,
     pub llm_client: reqwest::Client,
+    pub embed_index_cache: Mutex<HashMap<String, ChunkIndex>>,
 }
 
 impl AppState {
@@ -40,6 +42,7 @@ impl AppState {
             allow_close: AtomicBool::new(false),
             http_client,
             llm_client,
+            embed_index_cache: Mutex::new(HashMap::new()),
         })
     }
 

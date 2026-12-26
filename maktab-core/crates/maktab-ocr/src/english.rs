@@ -17,7 +17,7 @@ use ort::value::TensorRef;
 
 use crate::manifest::OcrError;
 use crate::preproc::{GrayBuf, normalize_contrast};
-use crate::runtime::build_session;
+use crate::runtime::{build_session, first_input_name, required_json_meta};
 
 const LINE_HEIGHT: usize = 48;
 const MIN_WIDTH: usize = 320;
@@ -33,28 +33,9 @@ pub struct EnglishReader {
 impl EnglishReader {
     pub fn load(env: &Environment, model_path: &Path, threads: usize) -> Result<Self, OcrError> {
         let session = build_session(env, model_path, threads)?;
-        let input_name = session
-            .inputs()
-            .first()
-            .map(|o| o.name().to_owned())
-            .unwrap_or_else(|| "x".to_owned());
-        let meta = session
-            .metadata()
-            .map_err(|e| OcrError::Ort(format!("english metadata lookup failed: {e}")))?;
-        let chars_raw = meta
-            .custom("characters")
-            .ok_or_else(|| OcrError::InvalidMetadata {
-                model: model_path.display().to_string(),
-                key: "characters".to_owned(),
-                reason: "missing custom metadata key".to_owned(),
-            })?;
-        drop(meta);
+        let input_name = first_input_name(&session, "x");
         let parsed: Vec<String> =
-            serde_json::from_str(&chars_raw).map_err(|e| OcrError::InvalidMetadata {
-                model: model_path.display().to_string(),
-                key: "characters".to_owned(),
-                reason: e.to_string(),
-            })?;
+            required_json_meta(&session, model_path, "english", "characters")?;
         let mut characters = Vec::with_capacity(parsed.len() + 2);
         characters.push(String::new()); // class 0 = CTC blank
         characters.extend(parsed);
